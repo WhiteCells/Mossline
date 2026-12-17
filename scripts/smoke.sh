@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# 验证已启动的 Mossline API，测试参数统一使用 MOSSLINE_SMOKE_* 前缀
-# 用法：MOSSLINE_SMOKE_API_URL=http://localhost:8081 MOSSLINE_SMOKE_ADMIN_USERNAME=admin \
-# 密码通过 MOSSLINE_SMOKE_ADMIN_PASSWORD 设置，然后运行 bash scripts/smoke.sh
+# 验证已启动的 Mossline API，测试参数统一使用 ML_SMOKE_* 前缀
+# 用法：ML_SMOKE_API_URL=http://localhost:8081 ML_SMOKE_ADMIN_USERNAME=admin \
+# 密码通过 ML_SMOKE_ADMIN_PASSWORD 设置，然后运行 bash scripts/smoke.sh
 set -euo pipefail
 
-api=${MOSSLINE_SMOKE_API_URL:-http://localhost:8081}
-username=${MOSSLINE_SMOKE_ADMIN_USERNAME:?请设置 MOSSLINE_SMOKE_ADMIN_USERNAME}
-password=${MOSSLINE_SMOKE_ADMIN_PASSWORD:?请设置 MOSSLINE_SMOKE_ADMIN_PASSWORD}
-suffix=${MOSSLINE_SMOKE_SUFFIX:-$(date +%s)}
+api=${ML_SMOKE_API_URL:-http://localhost:8081}
+username=${ML_SMOKE_ADMIN_USERNAME:?请设置 ML_SMOKE_ADMIN_USERNAME}
+password=${ML_SMOKE_ADMIN_PASSWORD:?请设置 ML_SMOKE_ADMIN_PASSWORD}
+suffix=${ML_SMOKE_SUFFIX:-$(date +%s)}
 response=$(mktemp /tmp/mossline-smoke-response-XXXXXX)
 trap 'rm -f "$response"' EXIT
 

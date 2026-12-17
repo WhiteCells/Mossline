@@ -2,6 +2,7 @@ package user
 
 import (
 	"database/sql"
+	"time"
 
 	"mossline/internal/apidoc"
 	"mossline/internal/auth"
@@ -9,9 +10,9 @@ import (
 )
 
 // RegisterRoutes 注册用户管理接口，所有操作仅允许管理员访问
-func RegisterRoutes(api *apidoc.Router, db *sql.DB) {
+func RegisterRoutes(api *apidoc.Router, db *sql.DB, sessionTTL time.Duration) {
 	handler := NewHandler(NewService(db))
-	guard := auth.Middleware(db, "admin")
+	guard := auth.Middleware(db, sessionTTL, "admin")
 	api.GET("/users", apidoc.Operation{
 		Summary:   "分页查询用户",
 		Tag:       "用户管理",

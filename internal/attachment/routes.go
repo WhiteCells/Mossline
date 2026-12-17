@@ -2,6 +2,7 @@ package attachment
 
 import (
 	"database/sql"
+	"time"
 
 	"mossline/internal/apidoc"
 	"mossline/internal/auth"
@@ -10,9 +11,9 @@ import (
 )
 
 // RegisterRoutes 注册需要登录权限的附件库和上传接口
-func RegisterRoutes(api *apidoc.Router, db *sql.DB, storage config.Storage) {
+func RegisterRoutes(api *apidoc.Router, db *sql.DB, storage config.Storage, sessionTTL time.Duration) {
 	handler := NewHandler(NewService(db, storage))
-	guard := auth.Middleware(db, "admin", "editor")
+	guard := auth.Middleware(db, sessionTTL, "admin", "editor")
 	api.GET("/attachment", apidoc.Operation{
 		Summary:   "分页查询附件",
 		Tag:       "附件",

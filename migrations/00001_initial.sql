@@ -1,3 +1,5 @@
+-- +goose Up
+
 CREATE TABLE users (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     username VARCHAR(64) NOT NULL,
@@ -113,7 +115,7 @@ CREATE TABLE moments (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id BIGINT UNSIGNED NOT NULL,
     content LONGTEXT NOT NULL,
-    status ENUM('draft', 'published', 'offline') NOT NULL DEFAULT 'draft',
+    status ENUM('draft', 'published', 'scheduled', 'offline') NOT NULL DEFAULT 'draft',
     visibility ENUM('public', 'private', 'unlisted') NOT NULL DEFAULT 'public',
     attachments_json JSON NULL,
     published_at DATETIME(6) NULL,
@@ -161,6 +163,17 @@ CREATE TABLE about (
 
 INSERT INTO about (id, content, content_type, status) VALUES (1, '', 'markdown', 'draft');
 
+CREATE TABLE site_appearance (
+    id TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    desktop_background_url VARCHAR(1000) NOT NULL DEFAULT '',
+    mobile_background_url VARCHAR(1000) NOT NULL DEFAULT '',
+    overlay_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (id),
+    CONSTRAINT chk_site_appearance_singleton CHECK (id = 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO site_appearance (id) VALUES (1);
+
 CREATE TABLE attachments (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id BIGINT UNSIGNED NULL,
@@ -184,7 +197,7 @@ CREATE TABLE attachments (
 CREATE TABLE attachment_refs (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     attachment_id BIGINT UNSIGNED NOT NULL,
-    owner_type ENUM('post', 'moment', 'about', 'user', 'friend') NOT NULL,
+    owner_type ENUM('post', 'moment', 'about', 'user', 'friend', 'site') NOT NULL,
     owner_id BIGINT UNSIGNED NULL,
     relation_key VARCHAR(64) NOT NULL DEFAULT 'content',
     title VARCHAR(255) NULL,

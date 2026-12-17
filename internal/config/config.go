@@ -1,5 +1,5 @@
 // config 负责加载和校验运行配置
-// 只读取 MOSSLINE_* 进程环境变量，开发环境需自行加载 .env，生产环境由部署工具注入配置
+// 只读取 ML_* 进程环境变量，开发环境需自行加载 .env，生产环境由部署工具注入配置
 package config
 
 import (
@@ -31,11 +31,10 @@ type Config struct {
 }
 
 type Server struct {
-	Address          string
-	ReadTimeout      time.Duration
-	WriteTimeout     time.Duration
-	ShutdownTimeout  time.Duration
-	TrustedProxyCIDR []string
+	Address         string
+	ReadTimeout     time.Duration
+	WriteTimeout    time.Duration
+	ShutdownTimeout time.Duration
 }
 
 type Database struct {
@@ -46,14 +45,14 @@ type Database struct {
 	User            string
 	Password        string
 	Charset         string
-	Location        string
+	Location        *time.Location
 	MaxOpenConns    int
 	MaxIdleConns    int
 	ConnMaxLifetime time.Duration
 	ConnMaxIdleTime time.Duration
 }
 
-// DSN 生成 MySQL 连接串，优先使用 MOSSLINE_DATABASE_DSN 提供的完整配置
+// DSN 生成 MySQL 连接串，优先使用 ML_DATABASE_DSN 提供的完整配置
 func (c Database) DSN() string {
 	if c.URL != "" {
 		return c.URL
@@ -66,25 +65,38 @@ func (c Database) DSN() string {
 	cfg.Addr = fmt.Sprintf("%s:%d", c.Host, c.Port)
 	cfg.DBName = c.Name
 	cfg.ParseTime = true
-	cfg.Loc = time.UTC
+	location := c.Location
+	if location == nil {
+		location = time.UTC
+	}
+	cfg.Loc = location
 	cfg.Collation = c.Charset + "_unicode_ci"
 	cfg.Params = map[string]string{
 		"charset":   c.Charset,
-		"time_zone": "'+00:00'",
+		"time_zone": "'" + zoneOffset(location) + "'",
 	}
 	return cfg.FormatDSN()
 }
 
+// zoneOffset 返回指定时区当前与 UTC 的偏移，供 MySQL 会话时区使用
+func zoneOffset(location *time.Location) string {
+	_, offset := time.Now().In(location).Zone()
+	sign := "+"
+	if offset < 0 {
+		sign = "-"
+		offset = -offset
+	}
+	return fmt.Sprintf("%s%02d:%02d", sign, offset/3600, (offset%3600)/60)
+}
+
 type Auth struct {
 	SessionTTL             time.Duration
-	TokenBytes             int
 	BootstrapAdminUsername string
 	BootstrapAdminPassword string
 	BootstrapAdminEmail    string
 }
 
 type Storage struct {
-	Driver           string
 	LocalDirectory   string
 	PublicURLPrefix  string
 	MaxUploadBytes   int64
@@ -100,70 +112,67 @@ type CORS struct {
 func Load() (Config, error) {
 	var errs []error
 
-	dbPort, err := uint16Value("MOSSLINE_DATABASE_PORT", 3306)
+	dbPort, err := uint16Value("ML_DATABASE_PORT", 3306)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	maxOpen, err := intValue("MOSSLINE_DATABASE_MAX_OPEN_CONNS", 25)
+	maxOpen, err := intValue("ML_DATABASE_MAX_OPEN_CONNS", 25)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	maxIdle, err := intValue("MOSSLINE_DATABASE_MAX_IDLE_CONNS", 10)
+	maxIdle, err := intValue("ML_DATABASE_MAX_IDLE_CONNS", 10)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	tokenBytes, err := intValue("MOSSLINE_AUTH_TOKEN_BYTES", 32)
+	location, err := locationValue("ML_DATABASE_TIMEZONE", "UTC")
 	if err != nil {
 		errs = append(errs, err)
 	}
-	maxUpload, err := int64Value("MOSSLINE_STORAGE_MAX_UPLOAD_BYTES", 20<<20)
+	maxUpload, err := int64Value("ML_STORAGE_MAX_UPLOAD_BYTES", 20<<20)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	allowCredentials, err := boolValue("MOSSLINE_CORS_ALLOW_CREDENTIALS", false)
+	allowCredentials, err := boolValue("ML_CORS_ALLOW_CREDENTIALS", false)
 	if err != nil {
 		errs = append(errs, err)
 	}
 
 	cfg := Config{
-		Environment: stringValue("MOSSLINE_ENV", Development),
+		Environment: stringValue("ML_ENV", Development),
 		Server: Server{
-			Address:          stringValue("MOSSLINE_HTTP_ADDR", ":8081"),
-			ReadTimeout:      durationValue("MOSSLINE_HTTP_READ_TIMEOUT", 15*time.Second, &errs),
-			WriteTimeout:     durationValue("MOSSLINE_HTTP_WRITE_TIMEOUT", 30*time.Second, &errs),
-			ShutdownTimeout:  durationValue("MOSSLINE_HTTP_SHUTDOWN_TIMEOUT", 10*time.Second, &errs),
-			TrustedProxyCIDR: listValue("MOSSLINE_HTTP_TRUSTED_PROXY_CIDRS", nil),
+			Address:         ":8081",
+			ReadTimeout:     15 * time.Second,
+			WriteTimeout:    30 * time.Second,
+			ShutdownTimeout: 10 * time.Second,
 		},
 		Database: Database{
-			URL:             strings.TrimSpace(os.Getenv("MOSSLINE_DATABASE_DSN")),
-			Host:            stringValue("MOSSLINE_DATABASE_HOST", "127.0.0.1"),
+			URL:             strings.TrimSpace(os.Getenv("ML_DATABASE_DSN")),
+			Host:            stringValue("ML_DATABASE_HOST", "127.0.0.1"),
 			Port:            dbPort,
-			Name:            stringValue("MOSSLINE_DATABASE_NAME", "mossline"),
-			User:            stringValue("MOSSLINE_DATABASE_USERNAME", "mossline"),
-			Password:        os.Getenv("MOSSLINE_DATABASE_PASSWORD"),
-			Charset:         stringValue("MOSSLINE_DATABASE_CHARSET", "utf8mb4"),
-			Location:        stringValue("MOSSLINE_DATABASE_TIMEZONE", "UTC"),
+			Name:            stringValue("ML_DATABASE_NAME", "mossline"),
+			User:            stringValue("ML_DATABASE_USERNAME", "mossline"),
+			Password:        os.Getenv("ML_DATABASE_PASSWORD"),
+			Charset:         stringValue("ML_DATABASE_CHARSET", "utf8mb4"),
+			Location:        location,
 			MaxOpenConns:    maxOpen,
 			MaxIdleConns:    maxIdle,
-			ConnMaxLifetime: durationValue("MOSSLINE_DATABASE_CONN_MAX_LIFETIME", 30*time.Minute, &errs),
-			ConnMaxIdleTime: durationValue("MOSSLINE_DATABASE_CONN_MAX_IDLE_TIME", 5*time.Minute, &errs),
+			ConnMaxLifetime: durationValue("ML_DATABASE_CONN_MAX_LIFETIME", 30*time.Minute, &errs),
+			ConnMaxIdleTime: durationValue("ML_DATABASE_CONN_MAX_IDLE_TIME", 5*time.Minute, &errs),
 		},
 		Auth: Auth{
-			SessionTTL:             durationValue("MOSSLINE_AUTH_SESSION_TTL", 24*time.Hour, &errs),
-			TokenBytes:             tokenBytes,
-			BootstrapAdminUsername: strings.TrimSpace(os.Getenv("MOSSLINE_BOOTSTRAP_ADMIN_USERNAME")),
-			BootstrapAdminPassword: os.Getenv("MOSSLINE_BOOTSTRAP_ADMIN_PASSWORD"),
-			BootstrapAdminEmail:    strings.TrimSpace(os.Getenv("MOSSLINE_BOOTSTRAP_ADMIN_EMAIL")),
+			SessionTTL:             durationValue("ML_AUTH_SESSION_TTL", 24*time.Hour, &errs),
+			BootstrapAdminUsername: strings.TrimSpace(os.Getenv("ML_BOOTSTRAP_ADMIN_USERNAME")),
+			BootstrapAdminPassword: os.Getenv("ML_BOOTSTRAP_ADMIN_PASSWORD"),
+			BootstrapAdminEmail:    strings.TrimSpace(os.Getenv("ML_BOOTSTRAP_ADMIN_EMAIL")),
 		},
 		Storage: Storage{
-			Driver:           stringValue("MOSSLINE_STORAGE_DRIVER", "local"),
-			LocalDirectory:   filepath.Clean(stringValue("MOSSLINE_STORAGE_LOCAL_DIR", "./data/uploads")),
-			PublicURLPrefix:  strings.TrimRight(stringValue("MOSSLINE_STORAGE_PUBLIC_URL", "/uploads"), "/"),
+			LocalDirectory:   filepath.Clean(stringValue("ML_STORAGE_LOCAL_DIR", "./data/uploads")),
+			PublicURLPrefix:  strings.TrimRight(stringValue("ML_STORAGE_PUBLIC_URL", "/uploads"), "/"),
 			MaxUploadBytes:   maxUpload,
-			AllowedMIMETypes: listValue("MOSSLINE_STORAGE_ALLOWED_MIME_TYPES", []string{"image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf", "text/plain"}),
+			AllowedMIMETypes: listValue("ML_STORAGE_ALLOWED_MIME_TYPES", []string{"image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf", "text/plain"}),
 		},
 		CORS: CORS{
-			AllowedOrigins:   listValue("MOSSLINE_CORS_ALLOWED_ORIGINS", []string{"http://localhost:5173", "http://localhost:5174"}),
+			AllowedOrigins:   listValue("ML_CORS_ALLOWED_ORIGINS", []string{"http://localhost:5173", "http://localhost:5174"}),
 			AllowCredentials: allowCredentials,
 		},
 	}
@@ -180,42 +189,39 @@ func (c Config) Validate() error {
 	switch c.Environment {
 	case Development, Test, Production:
 	default:
-		errs = append(errs, fmt.Errorf("MOSSLINE_ENV must be development, test, or production"))
+		errs = append(errs, fmt.Errorf("ML_ENV must be development, test, or production"))
 	}
 	if c.Database.URL == "" {
 		if c.Database.Host == "" || c.Database.Name == "" || c.Database.User == "" {
-			errs = append(errs, fmt.Errorf("MOSSLINE_DATABASE_HOST, MOSSLINE_DATABASE_NAME, and MOSSLINE_DATABASE_USERNAME are required when MOSSLINE_DATABASE_DSN is empty"))
+			errs = append(errs, fmt.Errorf("ML_DATABASE_HOST, ML_DATABASE_NAME, and ML_DATABASE_USERNAME are required when ML_DATABASE_DSN is empty"))
 		}
 	} else if _, err := mysql.ParseDSN(c.Database.URL); err != nil {
-		errs = append(errs, fmt.Errorf("MOSSLINE_DATABASE_DSN: %w", err))
+		errs = append(errs, fmt.Errorf("ML_DATABASE_DSN: %w", err))
 	}
 	if c.Database.MaxOpenConns < 1 {
-		errs = append(errs, fmt.Errorf("MOSSLINE_DATABASE_MAX_OPEN_CONNS must be positive"))
+		errs = append(errs, fmt.Errorf("ML_DATABASE_MAX_OPEN_CONNS must be positive"))
 	}
 	if c.Database.MaxIdleConns < 0 || c.Database.MaxIdleConns > c.Database.MaxOpenConns {
-		errs = append(errs, fmt.Errorf("MOSSLINE_DATABASE_MAX_IDLE_CONNS must be between zero and MOSSLINE_DATABASE_MAX_OPEN_CONNS"))
+		errs = append(errs, fmt.Errorf("ML_DATABASE_MAX_IDLE_CONNS must be between zero and ML_DATABASE_MAX_OPEN_CONNS"))
 	}
-	if c.Auth.SessionTTL <= 0 || c.Auth.TokenBytes < 32 {
-		errs = append(errs, fmt.Errorf("MOSSLINE_AUTH_SESSION_TTL must be positive and MOSSLINE_AUTH_TOKEN_BYTES must be at least 32"))
-	}
-	if c.Storage.Driver != "local" {
-		errs = append(errs, fmt.Errorf("MOSSLINE_STORAGE_DRIVER %q is unsupported; currently only local is available", c.Storage.Driver))
+	if c.Auth.SessionTTL <= 0 {
+		errs = append(errs, fmt.Errorf("ML_AUTH_SESSION_TTL must be positive"))
 	}
 	if c.Storage.LocalDirectory == "." || c.Storage.MaxUploadBytes <= 0 {
-		errs = append(errs, fmt.Errorf("MOSSLINE_STORAGE_LOCAL_DIR must name a directory and MOSSLINE_STORAGE_MAX_UPLOAD_BYTES must be positive"))
+		errs = append(errs, fmt.Errorf("ML_STORAGE_LOCAL_DIR must name a directory and ML_STORAGE_MAX_UPLOAD_BYTES must be positive"))
 	}
 	if c.Storage.PublicURLPrefix == "" {
-		errs = append(errs, fmt.Errorf("MOSSLINE_STORAGE_PUBLIC_URL cannot be empty"))
+		errs = append(errs, fmt.Errorf("ML_STORAGE_PUBLIC_URL cannot be empty"))
 	} else if parsed, err := url.Parse(c.Storage.PublicURLPrefix); err != nil || (parsed.IsAbs() && parsed.Scheme != "http" && parsed.Scheme != "https") {
-		errs = append(errs, fmt.Errorf("MOSSLINE_STORAGE_PUBLIC_URL must be a URL path or an http(s) URL"))
+		errs = append(errs, fmt.Errorf("ML_STORAGE_PUBLIC_URL must be a URL path or an http(s) URL"))
 	}
 	if len(c.Storage.AllowedMIMETypes) == 0 {
-		errs = append(errs, fmt.Errorf("MOSSLINE_STORAGE_ALLOWED_MIME_TYPES cannot be empty"))
+		errs = append(errs, fmt.Errorf("ML_STORAGE_ALLOWED_MIME_TYPES cannot be empty"))
 	}
 	if c.CORS.AllowCredentials {
 		for _, origin := range c.CORS.AllowedOrigins {
 			if origin == "*" {
-				errs = append(errs, fmt.Errorf("MOSSLINE_CORS_ALLOWED_ORIGINS cannot contain * when credentials are enabled"))
+				errs = append(errs, fmt.Errorf("ML_CORS_ALLOWED_ORIGINS cannot contain * when credentials are enabled"))
 			}
 		}
 	}
@@ -304,4 +310,16 @@ func durationValue(key string, fallback time.Duration, errs *[]error) time.Durat
 		return fallback
 	}
 	return parsed
+}
+
+func locationValue(key, fallback string) (*time.Location, error) {
+	value := strings.TrimSpace(os.Getenv(key))
+	if value == "" {
+		value = fallback
+	}
+	location, err := time.LoadLocation(value)
+	if err != nil {
+		return time.UTC, fmt.Errorf("%s must be a valid IANA time zone: %w", key, err)
+	}
+	return location, nil
 }

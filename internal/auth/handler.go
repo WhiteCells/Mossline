@@ -44,6 +44,7 @@ func (h *Handler) Login(c *gin.Context) {
 		httpx.Failure(c, http.StatusInternalServerError, "INTERNAL_ERROR", "登录失败，请稍后重试", nil)
 		return
 	}
+	setFileAccessCookie(c, result.Token, h.service.sessionTTL)
 	httpx.Success(c, result)
 }
 
@@ -59,6 +60,7 @@ func (h *Handler) Logout(c *gin.Context) {
 		httpx.Failure(c, 500, "INTERNAL_ERROR", "退出登录失败", nil)
 		return
 	}
+	clearFileAccessCookie(c)
 	httpx.Success(c, gin.H{})
 }
 

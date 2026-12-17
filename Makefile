@@ -8,7 +8,7 @@ SERVICE ?=
 
 docker-config:
 	$(DOCKER_COMPOSE) config --quiet
-	@$(DOCKER_COMPOSE) config --environment | awk '/^MOSSLINE_DATABASE_USERNAME=root$$/ { print "错误：Compose 的有效配置为 MOSSLINE_DATABASE_USERNAME=root。MySQL 需要普通应用账号；请将 .env 中 MOSSLINE_DATABASE_USERNAME 设为 mossline，并执行 unset MOSSLINE_DATABASE_USERNAME 清除终端中的覆盖值。" > "/dev/stderr"; exit 1 }'
+	@$(DOCKER_COMPOSE) config --environment | awk '/^ML_DATABASE_USERNAME=root$$/ { print "错误：Compose 的有效配置为 ML_DATABASE_USERNAME=root。MySQL 需要普通应用账号；请将 .env 中 ML_DATABASE_USERNAME 设为 mossline，并执行 unset ML_DATABASE_USERNAME 清除终端中的覆盖值。" > "/dev/stderr"; exit 1 }'
 
 docker-build: docker-config
 	$(DOCKER_COMPOSE) build $(SERVICE)

@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"mossline/internal/attachment"
 	"mossline/internal/config"
 	"mossline/internal/httpx"
 )
@@ -22,7 +22,7 @@ func New(cfg config.Config, db *sql.DB, started time.Time) (*http.Server, error)
 		gin.SetMode(gin.ReleaseMode)
 	}
 	router := gin.New()
-	if err := router.SetTrustedProxies(cfg.Server.TrustedProxyCIDR); err != nil {
+	if err := router.SetTrustedProxies(nil); err != nil {
 		return nil, fmt.Errorf("trusted proxies: %w", err)
 	}
 	router.Use(gin.Logger(), recovery(), securityHeaders(), cors(cfg.CORS))
@@ -30,9 +30,11 @@ func New(cfg config.Config, db *sql.DB, started time.Time) (*http.Server, error)
 		return nil, fmt.Errorf("upload directory: %w", err)
 	}
 	if strings.HasPrefix(cfg.Storage.PublicURLPrefix, "/") {
-		router.Static(cfg.Storage.PublicURLPrefix, filepath.Clean(cfg.Storage.LocalDirectory))
+		prefix := strings.TrimRight(cfg.Storage.PublicURLPrefix, "/")
+		fileHandler := attachment.FileHandler(db, cfg.Storage, cfg.Auth.SessionTTL)
+		router.Match([]string{http.MethodGet, http.MethodHead}, prefix+"/*filepath", fileHandler)
 	}
-	doc := RegisterRoutes(router, db, cfg.Storage, started)
+	doc := RegisterRoutes(router, db, cfg, started)
 	if err := doc.Mount(router); err != nil {
 		return nil, fmt.Errorf("API documentation: %w", err)
 	}

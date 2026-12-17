@@ -45,7 +45,7 @@ func (s *Service) ListMoments(ctx context.Context, opt ListOptions) ([]Moment, i
 	where := []string{"deleted_at IS NULL"}
 	args := []any{}
 	if !opt.Admin {
-		where = append(where, "status='published'", "visibility='public'", "published_at IS NOT NULL", "published_at<=UTC_TIMESTAMP(6)")
+		where = append(where, "status='published'", "visibility='public'", "published_at IS NOT NULL", "published_at<=NOW(6)")
 	} else if opt.Status != "" {
 		if !validStatus(opt.Status, "draft", "published", "scheduled", "offline") {
 			return nil, 0, ErrInvalid
@@ -90,7 +90,7 @@ func (s *Service) GetMoment(ctx context.Context, id uint64, admin bool) (Moment,
 	}
 	where := "id=? AND deleted_at IS NULL"
 	if !admin {
-		where += " AND status='published' AND visibility='public' AND published_at<=UTC_TIMESTAMP(6)"
+		where += " AND status='published' AND visibility='public' AND published_at<=NOW(6)"
 	}
 	i, err := scanMoment(s.db.QueryRowContext(ctx, "SELECT id,content,status,visibility,published_at,created_at,updated_at FROM moments WHERE "+where, id))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -144,7 +144,7 @@ func (s *Service) SaveMoment(ctx context.Context, id, userID uint64, input Momen
 	if !validStatus(visibility, "public", "private", "unlisted") {
 		return Moment{}, ErrInvalid
 	}
-	published, err := parseDate(input.PublishedAt)
+	published, err := parseDate(input.PublishedAt, s.location)
 	if err != nil {
 		return Moment{}, err
 	}
@@ -193,7 +193,7 @@ func (s *Service) SetMomentStatus(ctx context.Context, ids []uint64, status stri
 	set := "status=?,updated_at=?"
 	args := []any{status, time.Now().UTC()}
 	if status == "published" {
-		set += ",published_at=COALESCE(published_at,UTC_TIMESTAMP(6))"
+		set += ",published_at=COALESCE(published_at,NOW(6))"
 	}
 	for _, id := range ids {
 		args = append(args, id)

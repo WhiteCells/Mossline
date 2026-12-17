@@ -20,9 +20,17 @@ func TestValidSlug(t *testing.T) {
 
 func TestParseDateAndIDs(t *testing.T) {
 	value := "2026-09-01T12:30"
-	parsed, err := parseDate(&value)
+	parsed, err := parseDate(&value, time.UTC)
 	if err != nil || parsed.Location() != time.UTC {
 		t.Fatalf("parseDate() = %v, %v", parsed, err)
+	}
+	shanghai, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err = parseDate(&value, shanghai)
+	if err != nil || parsed.Location() != shanghai || parsed.Hour() != 12 {
+		t.Fatalf("parseDate() in Asia/Shanghai = %v, %v", parsed, err)
 	}
 	ids, err := parseIDs([]any{"1", float64(2), "1"})
 	if err != nil || len(ids) != 2 || ids[0] != 1 || ids[1] != 2 {

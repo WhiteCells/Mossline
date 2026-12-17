@@ -19,7 +19,7 @@ func BootstrapAdmin(ctx context.Context, db *sql.DB, cfg config.Auth) error {
 		return nil
 	}
 	if cfg.BootstrapAdminUsername == "" || cfg.BootstrapAdminPassword == "" || cfg.BootstrapAdminEmail == "" {
-		return errors.New("MOSSLINE_BOOTSTRAP_ADMIN_USERNAME, MOSSLINE_BOOTSTRAP_ADMIN_PASSWORD, and MOSSLINE_BOOTSTRAP_ADMIN_EMAIL must be provided together")
+		return errors.New("ML_BOOTSTRAP_ADMIN_USERNAME, ML_BOOTSTRAP_ADMIN_PASSWORD, and ML_BOOTSTRAP_ADMIN_EMAIL must be provided together")
 	}
 	if err := security.ValidatePassword(cfg.BootstrapAdminPassword); err != nil {
 		return fmt.Errorf("bootstrap administrator password: %w", err)
@@ -38,7 +38,7 @@ func BootstrapAdmin(ctx context.Context, db *sql.DB, cfg config.Auth) error {
 	nickname := cfg.BootstrapAdminUsername
 	_, err = db.ExecContext(ctx, `INSERT INTO users
 		(username,email,password_hash,nickname,role,status,created_at,updated_at)
-		VALUES (?,?,?,?, 'admin','active',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))`,
+		VALUES (?,?,?,?, 'admin','active',NOW(6),NOW(6))`,
 		cfg.BootstrapAdminUsername, cfg.BootstrapAdminEmail, string(hash), nickname)
 	return err
 }

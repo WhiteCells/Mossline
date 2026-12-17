@@ -78,7 +78,7 @@ func (s *Service) ListPosts(ctx context.Context, opt ListOptions) ([]Post, int64
 	where := []string{"p.deleted_at IS NULL"}
 	args := []any{}
 	if !opt.Admin {
-		where = append(where, "p.status='published'", "p.published_at IS NOT NULL", "p.published_at<=UTC_TIMESTAMP(6)")
+		where = append(where, "p.status='published'", "p.published_at IS NOT NULL", "p.published_at<=NOW(6)")
 	} else if opt.Status != "" {
 		if !validStatus(opt.Status, "draft", "published", "scheduled", "offline") {
 			return nil, 0, ErrInvalid
@@ -155,7 +155,7 @@ func (s *Service) GetPost(ctx context.Context, identifier string, admin bool) (P
 		where += " AND p.id=?"
 		args = append(args, id)
 	} else {
-		where += " AND p.slug=? AND p.status='published' AND p.published_at IS NOT NULL AND p.published_at<=UTC_TIMESTAMP(6)"
+		where += " AND p.slug=? AND p.status='published' AND p.published_at IS NOT NULL AND p.published_at<=NOW(6)"
 		args = append(args, identifier)
 	}
 	p, err := scanPost(s.db.QueryRowContext(ctx, postSelect+" WHERE "+where+" LIMIT 1", args...))
@@ -263,7 +263,7 @@ func (s *Service) SavePost(ctx context.Context, id, authorID uint64, input PostI
 	if contentType != "markdown" && contentType != "html" {
 		return Post{}, ErrInvalid
 	}
-	published, err := parseDate(input.PublishedAt)
+	published, err := parseDate(input.PublishedAt, s.location)
 	if err != nil {
 		return Post{}, err
 	}
@@ -362,7 +362,7 @@ func (s *Service) SetPostStatus(ctx context.Context, ids []uint64, status string
 	set := "status=?,updated_at=?"
 	args := []any{status, time.Now().UTC()}
 	if status == "published" {
-		set += ",published_at=CASE WHEN published_at IS NULL OR published_at>UTC_TIMESTAMP(6) THEN UTC_TIMESTAMP(6) ELSE published_at END"
+		set += ",published_at=CASE WHEN published_at IS NULL OR published_at>NOW(6) THEN NOW(6) ELSE published_at END"
 	}
 	for _, id := range ids {
 		args = append(args, id)

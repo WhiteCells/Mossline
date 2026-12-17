@@ -5,16 +5,12 @@ import (
 	"time"
 )
 
-func TestNewServiceUsesNamespacedSessionTTL(t *testing.T) {
-	t.Setenv("AUTH_SESSION_TTL", "1h")
-	t.Setenv("AUTH_SESSION_HOURS", "2")
-	t.Setenv("MOSSLINE_AUTH_SESSION_TTL", "12h")
-	if service := NewService(nil); service.sessionTTL != 12*time.Hour {
+func TestNewServiceUsesSessionTTL(t *testing.T) {
+	if service := NewService(nil, 12*time.Hour); service.sessionTTL != 12*time.Hour {
 		t.Fatalf("sessionTTL = %s, want 12h", service.sessionTTL)
 	}
-	t.Setenv("MOSSLINE_AUTH_SESSION_TTL", "")
-	if service := NewService(nil); service.sessionTTL != 24*time.Hour {
-		t.Fatalf("legacy variables changed default sessionTTL: %s", service.sessionTTL)
+	if service := NewService(nil, 0); service.sessionTTL != 24*time.Hour {
+		t.Fatalf("sessionTTL = %s, want 24h default", service.sessionTTL)
 	}
 }
 

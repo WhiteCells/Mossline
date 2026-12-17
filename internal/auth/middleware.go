@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -24,12 +25,12 @@ func CurrentUser(c *gin.Context) (User, bool) {
 
 // Middleware 要求有效会话，并在指定角色时检查角色权限
 // 鉴权失败会终止 Gin 调用链，成功后将用户写入上下文
-func Middleware(db *sql.DB, roles ...string) gin.HandlerFunc {
+func Middleware(db *sql.DB, sessionTTL time.Duration, roles ...string) gin.HandlerFunc {
 	allowed := make(map[string]struct{}, len(roles))
 	for _, role := range roles {
 		allowed[role] = struct{}{}
 	}
-	service := NewService(db)
+	service := NewService(db, sessionTTL)
 	return func(c *gin.Context) {
 		user, err := service.Authenticate(c.Request.Context(), BearerToken(c))
 		if err != nil {
@@ -51,8 +52,8 @@ func Middleware(db *sql.DB, roles ...string) gin.HandlerFunc {
 
 // OptionalMiddleware 允许匿名访问，但携带令牌时必须通过会话校验
 // 无效令牌会返回未授权错误，不会退回匿名身份
-func OptionalMiddleware(db *sql.DB) gin.HandlerFunc {
-	service := NewService(db)
+func OptionalMiddleware(db *sql.DB, sessionTTL time.Duration) gin.HandlerFunc {
+	service := NewService(db, sessionTTL)
 	return func(c *gin.Context) {
 		if token := BearerToken(c); token != "" {
 			user, err := service.Authenticate(c.Request.Context(), token)

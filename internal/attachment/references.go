@@ -3,8 +3,6 @@ package attachment
 import (
 	"context"
 	"database/sql"
-	"net/url"
-	"regexp"
 	"strings"
 	"time"
 )
@@ -22,49 +20,69 @@ func SyncReferences(ctx context.Context, tx *sql.Tx, ownerType string, ownerID u
 			return err
 		}
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT id,url FROM attachments WHERE deleted_at IS NULL`)
+	if _, err := tx.ExecContext(ctx, `DELETE FROM attachment_refs WHERE owner_type=? AND owner_id=? AND relation_key='content'`, ownerType, ownerID); err != nil {
+		return err
+	}
+	if strings.TrimSpace(content) == "" {
+		return nil
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT id,url FROM attachments WHERE deleted_at IS NULL AND INSTR(?, url) > 0`, content)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
 	type found struct {
 		id  uint64
 		url string
 	}
-	var all []found
+	var matches []found
 	for rows.Next() {
 		var f found
 		if err := rows.Scan(&f.id, &f.url); err != nil {
+			rows.Close()
 			return err
 		}
-		all = append(all, f)
+		if containsAttachmentURL(content, f.url) {
+			matches = append(matches, f)
+		}
 	}
 	if err := rows.Err(); err != nil {
+		rows.Close()
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, `DELETE FROM attachment_refs WHERE owner_type=? AND owner_id=? AND relation_key='content'`, ownerType, ownerID); err != nil {
-		return err
-	}
-	for _, f := range all {
-		if !strings.Contains(content, f.url) {
-			continue
-		}
-		_, err = tx.ExecContext(ctx, `INSERT IGNORE INTO attachment_refs(attachment_id,owner_type,owner_id,relation_key,title,created_at) VALUES(?,?,?,?,?,?)`, f.id, ownerType, ownerID, "content", title, time.Now().UTC())
-		if err != nil {
+	rows.Close()
+	for _, f := range matches {
+		if _, err = tx.ExecContext(ctx, `INSERT IGNORE INTO attachment_refs(attachment_id,owner_type,owner_id,relation_key,title,created_at) VALUES(?,?,?,?,?,?)`, f.id, ownerType, ownerID, "content", title, time.Now().UTC()); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// IDsFromURLs 提取内容中的 HTTP 地址和上传路径，返回的是 URL 而非数据库 ID
-func IDsFromURLs(content string) []string {
-	re := regexp.MustCompile(`https?://[^\s)]+|/uploads/[^\s)]+`)
-	return re.FindAllString(content, -1)
+// containsAttachmentURL 判断内容中是否存在完整的附件 URL，避免把扩展名或路径更长的地址误判为同一附件
+func containsAttachmentURL(content, target string) bool {
+	if target == "" || len(content) < len(target) {
+		return false
+	}
+	for search := 0; search <= len(content)-len(target); {
+		index := strings.Index(content[search:], target)
+		if index < 0 {
+			return false
+		}
+		start := search + index
+		end := start + len(target)
+		if (start == 0 || !isURLPrefixByte(content[start-1])) && (end == len(content) || !isURLSuffixByte(content[end])) {
+			return true
+		}
+		search = start + 1
+	}
+	return false
 }
 
-// ValidatePublicURL 检查地址是否为带主机名的 HTTP 或 HTTPS URL，不验证可访问性
-func ValidatePublicURL(raw string) bool {
-	parsed, err := url.Parse(raw)
-	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
+func isURLPrefixByte(b byte) bool {
+	return isURLSuffixByte(b) || b == '/'
+}
+
+func isURLSuffixByte(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') ||
+		b == '_' || b == '-' || b == '.' || b == '~' || b == '%' || b == '/'
 }

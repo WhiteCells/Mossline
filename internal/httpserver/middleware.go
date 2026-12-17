@@ -2,7 +2,9 @@ package httpserver
 
 import (
 	"net/http"
+	"time"
 
+	corslib "github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
 	"mossline/internal/config"
@@ -27,32 +29,21 @@ func securityHeaders() gin.HandlerFunc {
 	}
 }
 
-// cors 按来源白名单设置跨域响应头，并直接处理 OPTIONS 预检请求
+// cors 使用标准 CORS 中间件处理来源白名单和预检请求
 func cors(cfg config.CORS) gin.HandlerFunc {
-	allowed := map[string]struct{}{}
+	options := corslib.Config{
+		AllowOrigins:     cfg.AllowedOrigins,
+		AllowMethods:     []string{http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
+		AllowHeaders:     []string{"Authorization", "Content-Type", "Accept"},
+		AllowCredentials: cfg.AllowCredentials,
+		MaxAge:           12 * time.Hour,
+	}
 	for _, origin := range cfg.AllowedOrigins {
-		allowed[origin] = struct{}{}
-	}
-	return func(c *gin.Context) {
-		origin := c.GetHeader("Origin")
-		if _, ok := allowed[origin]; ok {
-			c.Header("Access-Control-Allow-Origin", origin)
-			c.Header("Vary", "Origin")
-			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept")
-			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			if cfg.AllowCredentials {
-				c.Header("Access-Control-Allow-Credentials", "true")
-			}
+		if origin == "*" {
+			options.AllowAllOrigins = true
+			options.AllowOrigins = nil
+			break
 		}
-		if c.Request.Method == http.MethodOptions {
-			if _, ok := allowed[origin]; !ok && origin != "" {
-				httpx.Failure(c, http.StatusForbidden, "CORS_FORBIDDEN", "来源不受允许", nil)
-			} else {
-				c.Status(http.StatusNoContent)
-			}
-			c.Abort()
-			return
-		}
-		c.Next()
 	}
+	return corslib.New(options)
 }

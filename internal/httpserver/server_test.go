@@ -27,7 +27,7 @@ func TestServerRequestPipeline(t *testing.T) {
 		status                                 int
 	}{
 		{"allowed preflight", http.MethodOptions, "/api/post", "", "https://admin.example.com", "", 204},
-		{"blocked preflight", http.MethodOptions, "/api/post", "", "https://other.example.com", "CORS_FORBIDDEN", 403},
+		{"blocked preflight", http.MethodOptions, "/api/post", "", "https://other.example.com", "", 403},
 		{"invalid JSON", http.MethodPost, "/api/login", "{", "", "INVALID_JSON", 400},
 		{"missing route", http.MethodGet, "/missing", "", "", "ROUTE_NOT_FOUND", 404},
 	} {

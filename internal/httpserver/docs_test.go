@@ -19,7 +19,7 @@ import (
 
 func TestOpenAPIDocument(t *testing.T) {
 	router := gin.New()
-	doc := httpserver.RegisterRoutes(router, nil, config.Storage{}, time.Time{})
+	doc := httpserver.RegisterRoutes(router, nil, config.Config{}, time.Time{})
 	data, err := doc.JSON()
 	if err != nil {
 		t.Fatal(err)
@@ -196,7 +196,7 @@ func TestOpenAPIDocument(t *testing.T) {
 
 func TestHumaGinErrorResponses(t *testing.T) {
 	router := gin.New()
-	httpserver.RegisterRoutes(router, nil, config.Storage{}, time.Time{})
+	httpserver.RegisterRoutes(router, nil, config.Config{}, time.Time{})
 	for _, tc := range []struct {
 		method, path, body, code string
 		status                   int

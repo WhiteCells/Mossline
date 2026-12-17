@@ -7,8 +7,6 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
-	"os"
-	"strconv"
 	"strings"
 	"time"
 
@@ -26,13 +24,17 @@ type Service struct {
 	sessionTTL time.Duration
 }
 
-// NewService 读取 MOSSLINE_AUTH_SESSION_TTL，会话有效期默认二十四小时
-func NewService(db *sql.DB) *Service {
-	ttl := 24 * time.Hour
-	if value, err := time.ParseDuration(os.Getenv("MOSSLINE_AUTH_SESSION_TTL")); err == nil && value > 0 && value <= 90*24*time.Hour {
-		ttl = value
+const (
+	defaultSessionTTL = 24 * time.Hour
+	tokenBytes        = 32
+)
+
+// NewService 使用配置中的会话有效期，未提供有效值时回退到二十四小时
+func NewService(db *sql.DB, sessionTTL time.Duration) *Service {
+	if sessionTTL <= 0 {
+		sessionTTL = defaultSessionTTL
 	}
-	return &Service{db: db, sessionTTL: ttl}
+	return &Service{db: db, sessionTTL: sessionTTL}
 }
 
 func tokenHash(token string) string {
@@ -89,10 +91,6 @@ func (s *Service) Login(ctx context.Context, identifier, password string) (Login
 		return LoginResponse{}, ErrInvalidCredentials
 	}
 
-	tokenBytes := 32
-	if value, parseErr := strconv.Atoi(os.Getenv("MOSSLINE_AUTH_TOKEN_BYTES")); parseErr == nil && value >= 32 && value <= 128 {
-		tokenBytes = value
-	}
 	token, err := randomToken(tokenBytes)
 	if err != nil {
 		return LoginResponse{}, err

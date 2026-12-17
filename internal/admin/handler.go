@@ -36,7 +36,7 @@ func (h *Handler) Dashboard(c *gin.Context) {
 		}
 		stats[key] = count
 	}
-	service := content.NewService(h.db)
+	service := content.NewService(h.db, nil)
 	posts, _, err := service.ListPosts(ctx, content.ListOptions{Page: 1, Size: 6, Admin: true, Sort: "updated_at", Order: "desc"})
 	if err != nil {
 		httpx.Failure(c, 500, "INTERNAL_ERROR", "无法读取近期文章", nil)

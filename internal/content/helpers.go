@@ -75,16 +75,22 @@ func parseIDs(values []any) ([]uint64, error) {
 	return ids, nil
 }
 
-// parseDate 接受 RFC3339 和兼容日期格式，统一返回 UTC 时间
-// 不带时区的兼容格式按 UTC 解释，空值表示未设置
-func parseDate(value *string) (*time.Time, error) {
+// parseDate 接受 RFC3339 和兼容日期格式，统一转换到配置时区
+// 不带时区的兼容格式按配置时区解释，空值表示未设置
+func parseDate(value *string, location *time.Location) (*time.Time, error) {
 	if value == nil || strings.TrimSpace(*value) == "" {
 		return nil, nil
 	}
-	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04", "2006-01-02 15:04:05"} {
-		if parsed, err := time.Parse(layout, *value); err == nil {
-			utc := parsed.UTC()
-			return &utc, nil
+	if location == nil {
+		location = time.UTC
+	}
+	if parsed, err := time.Parse(time.RFC3339, *value); err == nil {
+		converted := parsed.In(location)
+		return &converted, nil
+	}
+	for _, layout := range []string{"2006-01-02T15:04", "2006-01-02 15:04:05"} {
+		if parsed, err := time.ParseInLocation(layout, *value, location); err == nil {
+			return &parsed, nil
 		}
 	}
 	return nil, ErrInvalid
