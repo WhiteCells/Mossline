@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
-import { AlertCircle, Inbox, LoaderCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, Inbox, RefreshCw } from "lucide-react";
 import { Button } from "./Button";
+import { Center } from "@astryxdesign/core/Center";
+import { EmptyState as AstryxEmptyState } from "@astryxdesign/core/EmptyState";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Skeleton as AstryxSkeleton } from "@astryxdesign/core/Skeleton";
+import { VStack } from "@astryxdesign/core/VStack";
 
 export interface LoadingStateProps {
   label?: string;
@@ -12,14 +17,11 @@ export function LoadingState({
   compact = false,
 }: LoadingStateProps) {
   return (
-    <div
-      className={`ui-state ${compact ? "ui-state--compact" : ""}`}
-      role="status"
-      aria-live="polite"
-    >
-      <LoaderCircle className="ui-state__icon ui-spin" aria-hidden="true" />
-      <p>{label}</p>
-    </div>
+    <Center padding={compact ? 4 : 8}>
+      <VStack role="status" aria-live="polite" gap={3} hAlign="center">
+        <Spinner size={compact ? "md" : "lg"} label={label} />
+      </VStack>
+    </Center>
   );
 }
 
@@ -37,12 +39,12 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <div className="ui-state">
-      <span className="ui-state__visual">{icon}</span>
-      <h3>{title}</h3>
-      <p>{description}</p>
-      {action && <div className="ui-state__action">{action}</div>}
-    </div>
+    <AstryxEmptyState
+      title={title}
+      description={description}
+      icon={icon}
+      actions={action}
+    />
   );
 }
 
@@ -62,27 +64,25 @@ export function ErrorState({
   compact = false,
 }: ErrorStateProps) {
   return (
-    <div
-      className={`ui-state ui-state--error ${compact ? "ui-state--compact" : ""}`}
-      role="alert"
-    >
-      <span className="ui-state__visual">
-        <AlertCircle aria-hidden="true" />
-      </span>
-      <h3>{title}</h3>
-      <p>{description}</p>
-      {onRetry && (
-        <div className="ui-state__action">
-          <Button
-            variant="outline"
-            leftIcon={<RefreshCw aria-hidden="true" />}
-            onClick={onRetry}
-          >
-            {retryLabel}
-          </Button>
-        </div>
-      )}
-    </div>
+    <VStack role="alert">
+      <AstryxEmptyState
+        title={title}
+        description={description}
+        icon={<AlertCircle aria-hidden="true" />}
+        isCompact={compact}
+        actions={
+          onRetry ? (
+            <Button
+              variant="outline"
+              leftIcon={<RefreshCw aria-hidden="true" />}
+              onClick={onRetry}
+            >
+              {retryLabel}
+            </Button>
+          ) : undefined
+        }
+      />
+    </VStack>
   );
 }
 
@@ -93,11 +93,5 @@ export function Skeleton({
   width?: number | string;
   height?: number | string;
 }) {
-  return (
-    <span
-      className="ui-skeleton"
-      aria-hidden="true"
-      style={{ width, height }}
-    />
-  );
+  return <AstryxSkeleton width={width} height={height} radius={2} />;
 }

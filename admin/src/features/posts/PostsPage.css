@@ -1,10 +1,17 @@
-.post-title-cell > div {
+.post-title-cell__copy {
   min-width: 0;
-  display: grid;
-  gap: 4px;
 }
-.top-star {
-  width: 15px;
-  color: #c79139;
-  fill: #e8c477;
+
+.ui-filter-bar__filters > .post-date-filter {
+  flex-basis: 16rem;
+}
+
+.post-date-filter > .astryx-field {
+  min-width: 0;
+}
+
+@media (max-width: 45rem) {
+  .ui-filter-bar__filters > .post-date-filter {
+    flex-basis: 100%;
+  }
 }

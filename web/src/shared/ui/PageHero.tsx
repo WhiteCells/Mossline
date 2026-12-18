@@ -1,29 +1,31 @@
 import type { ReactNode } from 'react'
+import { Heading } from '@astryxdesign/core/Heading'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Text } from '@astryxdesign/core/Text'
+import { VStack } from '@astryxdesign/core/VStack'
+
 export interface PageHeroProps {
-  eyebrow: string
   title: string
-  description: string
+  description?: string
   children?: ReactNode
 }
-export function PageHero({
-  eyebrow,
-  title,
-  description,
-  children,
-}: PageHeroProps) {
+
+export function PageHero({ title, description, children }: PageHeroProps) {
   return (
-    <section className="page-hero">
-      <div className="page-hero-orb" />
-      <div className="page-hero-hill one" />
-      <div className="page-hero-hill two" />
-      <div className="page-hero-inner section-shell">
-        <span className="eyebrow">
-          <i /> {eyebrow}
-        </span>
-        <h1>{title}</h1>
-        <p>{description}</p>
+    <header className="page-hero section-shell">
+      <HStack align="end" justify="between" wrap="wrap" gap={3}>
+        <VStack gap={1}>
+          <Heading level={1} className="page-hero__title">
+            {title}
+          </Heading>
+          {description && (
+            <Text type="body" color="secondary">
+              {description}
+            </Text>
+          )}
+        </VStack>
         {children}
-      </div>
-    </section>
+      </HStack>
+    </header>
   )
 }

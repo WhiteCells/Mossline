@@ -1,10 +1,10 @@
 /* 按基础、组件和功能集中加载样式，响应式规则保留在所属文件 */
 @import 'theme.css';
 @import 'base.css';
+@import 'motion.css';
 @import 'layout.css';
 @import '../layout/Header.css';
 @import '../../shared/ui/brand.css';
-@import '../../shared/ui/buttons.css';
 @import '../../features/home/Hero.css';
 @import '../../features/posts/PostsSection.css';
 @import '../../shared/ui/AsyncState.css';
@@ -17,11 +17,8 @@
 @import '../../features/about/AboutPage.css';
 @import '../../shared/ui/section-heading.css';
 @import '../../features/posts/PostCard.css';
-@import '../../features/posts/CoverArt.css';
 @import '../../features/posts/ArticleDetailPage.css';
 @import '../../shared/ui/MarkdownContent.css';
-@import '../../features/posts/PostSkeleton.css';
 @import '../../features/home/HomePage.css';
-@import '../layout/Footer.css';
 @import '../../features/posts/SearchDialog.css';
 @import 'accessibility.css';

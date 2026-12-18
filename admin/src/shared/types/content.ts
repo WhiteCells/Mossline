@@ -107,10 +107,9 @@ export interface Attachment {
 export interface AboutPage {
   id?: EntityId;
   content: string;
-  status: PublishStatus;
+  status: "draft" | "published";
   published_at?: string | null;
   updated_at?: string;
-  version?: number;
 }
 
 export interface PaginationMeta {

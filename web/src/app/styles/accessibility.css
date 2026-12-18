@@ -1,20 +1,55 @@
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {
+    scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .petals {
-    display: none;
+}
+
+:where(a, button, [tabindex]:not(input, textarea, select)):focus-visible {
+  outline: 3px solid var(--focus-outline-color);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .astryx-text-input:focus-within {
+    border-color: Highlight;
   }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+}
+
+:where(button, [role='button']) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  left: var(--spacing-3);
+  top: var(--spacing-2);
+  transform: translateY(-160%);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-element);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.page-content:focus,
+.home-journal:focus {
+  outline: none;
+}
+
+/* 保持触屏输入时的字号，避免聚焦触发浏览器自动放大。 */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio']),
+  textarea,
+  select {
+    font-size: max(1rem, var(--font-size-base));
   }
 }

@@ -1,11 +1,19 @@
-import { FieldLabel } from "../../shared/ui/FieldLabel";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { createRandomId } from "../../shared/utils/randomId";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Eye, Save, Send } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { Button } from "../../shared/ui/Button";
+import {
+  ArrowLeft,
+  Check,
+  Eye,
+  Image as ImageIcon,
+  Save,
+  Send,
+} from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import {
+  AttachmentPicker,
   MarkdownEditor,
   type AttachmentLibraryItem,
   type UploadedAttachment,
@@ -13,6 +21,18 @@ import {
 import { PageHeader } from "../../shared/ui/PageHeader";
 import { ErrorState, LoadingState } from "../../shared/ui/States";
 import { useToast } from "../../shared/ui/Toast";
+import { Card } from "@astryxdesign/core/Card";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { DateTimeInput } from "@astryxdesign/core/DateTimeInput";
+import type { ISODateTimeString } from "@astryxdesign/core/DateTimeInput";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { apiClient } from "../../shared/api/api";
 import {
   apiDateTimeToLocalInput,
@@ -96,7 +116,9 @@ export function PostEditorPage() {
   const [savedContent, setSavedContent] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [publishConfirm, setPublishConfirm] = useState(false);
-  const relationKey = useMemo(() => crypto.randomUUID(), []);
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
+  const [coverPreviewFailed, setCoverPreviewFailed] = useState(false);
+  const [relationKey] = useState(createRandomId);
 
   const post = useQuery({
     queryKey: ["post", id],
@@ -146,6 +168,7 @@ export function PostEditorPage() {
     const next = postToForm(post.data);
     setForm(next);
     setSavedContent(next.content);
+    setCoverPreviewFailed(false);
   }, [post.data]);
 
   const save = useMutation({
@@ -225,6 +248,20 @@ export function PostEditorPage() {
     }),
   );
 
+  const updateCover = (cover: string) => {
+    setCoverPreviewFailed(false);
+    setForm((current) => ({ ...current, cover }));
+  };
+
+  const toggleTag = (tagId: string) => {
+    setForm((current) => ({
+      ...current,
+      tag_ids: current.tag_ids.includes(tagId)
+        ? current.tag_ids.filter((item) => item !== tagId)
+        : [...current.tag_ids, tagId],
+    }));
+  };
+
   if (post.isLoading) return <LoadingState label="正在加载文章…" />;
   if (post.isError)
     return (
@@ -235,38 +272,36 @@ export function PostEditorPage() {
       />
     );
   return (
-    <form onSubmit={submit} className="editor-page">
+    <form onSubmit={submit} className="editor-page post-editor-page">
       <PageHeader
         title={editing ? "编辑文章" : "新建文章"}
-        description="编辑 Markdown 正文、发布信息与检索展示信息。"
         breadcrumbs={[
-          { label: "文章管理", href: "/admin/posts" },
+          { label: "文章管理", href: "/posts" },
           { label: editing ? "编辑" : "新建" },
         ]}
         actions={
           <>
-            <Link
-              className="ui-link-button ui-link-button--outline"
+            <LinkButton
               to="/posts"
+              variant="ghost"
+              leftIcon={<ArrowLeft aria-hidden="true" />}
             >
-              <ArrowLeft />
               返回列表
-            </Link>
+            </LinkButton>
             {editing && form.status === "published" ? (
-              <a
-                className="ui-link-button ui-link-button--outline"
+              <LinkButton
                 href={publicArticleUrl(form.slug)}
                 target="_blank"
-                rel="noreferrer"
+                variant="outline"
+                leftIcon={<Eye aria-hidden="true" />}
               >
-                <Eye />
                 前台查看
-              </a>
+              </LinkButton>
             ) : editing ? (
               <Button
                 variant="outline"
                 disabled
-                leftIcon={<Eye />}
+                leftIcon={<Eye aria-hidden="true" />}
                 title="仅已发布文章可在前台查看"
               >
                 前台不可见
@@ -276,13 +311,13 @@ export function PostEditorPage() {
               variant="outline"
               type="submit"
               loading={save.isPending}
-              leftIcon={<Save />}
+              leftIcon={<Save aria-hidden="true" />}
             >
               保存
             </Button>
             <Button
               loading={save.isPending}
-              leftIcon={<Send />}
+              leftIcon={<Send aria-hidden="true" />}
               onClick={publish}
             >
               发布
@@ -290,55 +325,52 @@ export function PostEditorPage() {
           </>
         }
       />
-      <div className="editor-layout">
-        <div className="editor-main form-stack">
-          <section className="form-section">
-            <div className="form-grid">
-              <div className="field field--full">
-                <FieldLabel htmlFor="post-title">
-                  标题<span className="required">*</span>
-                  <small>{form.title.length}/120</small>
-                </FieldLabel>
-                <input
-                  id="post-title"
-                  className="input input--title"
-                  maxLength={120}
-                  value={form.title}
-                  onChange={(event) =>
-                    setForm((value) => ({
-                      ...value,
-                      title: event.target.value,
-                      slug: value.slug || slugify(event.target.value),
-                    }))
-                  }
-                  aria-invalid={Boolean(errors.title)}
-                />
-                {errors.title && (
-                  <span className="field-error">{errors.title}</span>
-                )}
-              </div>
-              <div className="field field--full">
-                <FieldLabel htmlFor="post-desc">
-                  摘要<small>{form.desc.length}/300</small>
-                </FieldLabel>
-                <textarea
-                  id="post-desc"
-                  className="textarea"
-                  maxLength={300}
-                  value={form.desc}
-                  onChange={(event) =>
-                    setForm((value) => ({ ...value, desc: event.target.value }))
-                  }
-                />
-              </div>
-            </div>
-          </section>
+
+      <section className="editor-layout post-editor-layout">
+        <VStack as="section" className="post-editor-details editor-section">
+          <VStack gap={3}>
+            <Heading level={2}>文章信息</Heading>
+            <TextInput
+              label="标题"
+              placeholder="输入文章标题"
+              value={form.title}
+              onChange={(value) =>
+                setForm((current) => ({
+                  ...current,
+                  title: value,
+                  slug: current.slug || slugify(value),
+                }))
+              }
+              isRequired
+              description={`${form.title.length}/120`}
+              status={
+                errors.title
+                  ? { type: "error", message: errors.title }
+                  : undefined
+              }
+              width="100%"
+            />
+            <TextArea
+              label="摘要"
+              placeholder="概括文章内容，用于列表与搜索结果。"
+              value={form.desc}
+              onChange={(value) =>
+                setForm((current) => ({ ...current, desc: value }))
+              }
+              rows={4}
+              maxLength={300}
+              width="100%"
+            />
+          </VStack>
+        </VStack>
+        <VStack gap={4} className="editor-main">
           <MarkdownEditor
             value={form.content}
             savedValue={savedContent}
             onChange={(content) => setForm((value) => ({ ...value, content }))}
             required
             error={errors.content}
+            minHeight={480}
             owner={{ type: "article", id, relationKey }}
             attachmentLibrary={{
               items: library,
@@ -364,190 +396,232 @@ export function PostEditorPage() {
               })
             }
           />
-          <section className="form-section">
-            <h2 className="form-section-title">SEO 与分享</h2>
-            <div className="form-grid">
-              <div className="field">
-                <FieldLabel htmlFor="seo-title">SEO 标题</FieldLabel>
-                <input
-                  id="seo-title"
-                  className="input"
-                  value={form.seo_title}
-                  onChange={(event) =>
-                    setForm((value) => ({
-                      ...value,
-                      seo_title: event.target.value,
-                    }))
-                  }
-                />
-              </div>
-              <div className="field">
-                <FieldLabel htmlFor="cover">封面地址</FieldLabel>
-                <input
-                  id="cover"
-                  className="input"
-                  type="url"
-                  value={form.cover}
-                  onChange={(event) =>
-                    setForm((value) => ({
-                      ...value,
-                      cover: event.target.value,
-                    }))
-                  }
-                />
-              </div>
-              <div className="field field--full">
-                <FieldLabel htmlFor="seo-description">SEO 描述</FieldLabel>
-                <textarea
-                  id="seo-description"
-                  className="textarea"
-                  value={form.seo_description}
-                  onChange={(event) =>
-                    setForm((value) => ({
-                      ...value,
-                      seo_description: event.target.value,
-                    }))
-                  }
-                />
-              </div>
-            </div>
-          </section>
-        </div>
-        <aside className="editor-aside form-stack">
-          <section className="form-section">
-            <h2 className="form-section-title">发布设置</h2>
-            <div className="form-stack">
-              <div className="field">
-                <FieldLabel htmlFor="post-status">状态</FieldLabel>
-                <select
-                  id="post-status"
-                  className="select"
-                  value={form.status}
-                  onChange={(event) =>
-                    setForm((value) => ({
-                      ...value,
-                      status: event.target.value as PublishStatus,
-                    }))
-                  }
-                >
-                  <option value="draft">草稿</option>
-                  <option value="published">已发布</option>
-                  <option value="scheduled">定时发布</option>
-                  <option value="offline">已下架</option>
-                </select>
-              </div>
-              <div className="field">
-                <FieldLabel htmlFor="publish-time">发布时间</FieldLabel>
-                <input
-                  id="publish-time"
-                  className="input"
-                  type="datetime-local"
-                  value={form.published_at}
-                  onChange={(event) =>
-                    setForm((value) => ({
-                      ...value,
-                      published_at: event.target.value,
-                    }))
-                  }
-                  aria-invalid={Boolean(errors.published_at)}
-                />
-                {errors.published_at && (
-                  <span className="field-error">{errors.published_at}</span>
-                )}
-              </div>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={form.is_top}
-                  onChange={(event) =>
-                    setForm((value) => ({
-                      ...value,
-                      is_top: event.target.checked,
-                    }))
-                  }
-                />
-                在文章列表置顶
-              </label>
-            </div>
-          </section>
-          <section className="form-section">
-            <h2 className="form-section-title">分类与标签</h2>
-            <div className="form-stack">
-              <div className="field">
-                <FieldLabel htmlFor="post-category">分类</FieldLabel>
-                <select
-                  id="post-category"
-                  className="select"
-                  value={form.category_id}
-                  onChange={(event) =>
-                    setForm((value) => ({
-                      ...value,
-                      category_id: event.target.value,
-                    }))
-                  }
-                >
-                  <option value="">未分类</option>
-                  {categories.data?.map((item) => (
-                    <option value={item.id} key={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <span className="field-label">标签</span>
-                <div className="tag-options">
-                  {tags.data?.map((tag) => (
-                    <label className="checkbox" key={tag.id}>
-                      <input
-                        type="checkbox"
-                        checked={form.tag_ids.includes(String(tag.id))}
-                        onChange={(event) =>
-                          setForm((value) => ({
-                            ...value,
-                            tag_ids: event.target.checked
-                              ? [...value.tag_ids, String(tag.id)]
-                              : value.tag_ids.filter(
-                                  (item) => item !== String(tag.id),
-                                ),
-                          }))
-                        }
-                      />
-                      {tag.name}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-          <section className="form-section">
-            <h2 className="form-section-title">固定链接</h2>
-            <div className="field">
-              <FieldLabel htmlFor="slug">
-                Slug<span className="required">*</span>
-              </FieldLabel>
-              <input
-                id="slug"
-                className="input"
-                value={form.slug}
-                onChange={(event) =>
-                  setForm((value) => ({
-                    ...value,
-                    slug: slugify(event.target.value),
-                  }))
+
+          <VStack as="section" gap={3} className="editor-section">
+            <Heading level={2}>封面与 SEO</Heading>
+            <Grid columns={{ minWidth: 240 }} gap={4}>
+              <TextInput
+                label="SEO 标题"
+                placeholder="留空时使用文章标题"
+                value={form.seo_title}
+                onChange={(value) =>
+                  setForm((current) => ({ ...current, seo_title: value }))
                 }
-                aria-invalid={Boolean(errors.slug)}
+                width="100%"
               />
-              {errors.slug && (
-                <span className="field-error">{errors.slug}</span>
+              <TextInput
+                label="封面地址"
+                type="url"
+                placeholder="https://… 或 /uploads/…"
+                value={form.cover}
+                onChange={updateCover}
+                description="用于文章列表卡片与详情页顶部。"
+                width="100%"
+              />
+            </Grid>
+            <HStack gap={2} align="center" wrap="wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<ImageIcon aria-hidden="true" />}
+                onClick={() => setCoverPickerOpen(true)}
+              >
+                从附件库选择封面
+              </Button>
+              {form.cover && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => updateCover("")}
+                >
+                  移除封面
+                </Button>
               )}
-              <span className="field-hint">
-                /articles/{form.slug || "your-slug"}
-              </span>
-            </div>
-          </section>
-        </aside>
-      </div>
+            </HStack>
+            {form.cover && !coverPreviewFailed && (
+              <Card padding={0} className="editor-cover-preview">
+                <img
+                  src={form.cover}
+                  alt="文章封面预览"
+                  onError={() => setCoverPreviewFailed(true)}
+                />
+              </Card>
+            )}
+            {form.cover && coverPreviewFailed && (
+              <Text type="supporting" color="secondary">
+                封面图片暂时无法加载，请检查地址。
+              </Text>
+            )}
+            <TextArea
+              label="SEO 描述"
+              placeholder="搜索结果中展示的摘要，留空时使用文章摘要。"
+              value={form.seo_description}
+              onChange={(value) =>
+                setForm((current) => ({
+                  ...current,
+                  seo_description: value,
+                }))
+              }
+              rows={3}
+              width="100%"
+            />
+          </VStack>
+        </VStack>
+
+        <VStack gap={4} className="post-editor-settings">
+          <VStack as="section" gap={3} className="editor-section">
+            <Heading level={2}>发布设置</Heading>
+            <Selector
+              label="状态"
+              value={form.status}
+              options={[
+                { value: "draft", label: "草稿" },
+                { value: "published", label: "已发布" },
+                { value: "scheduled", label: "定时发布" },
+                { value: "offline", label: "已下架" },
+              ]}
+              onChange={(value) =>
+                setForm((current) => ({
+                  ...current,
+                  status: (value ?? "draft") as PublishStatus,
+                }))
+              }
+              width="100%"
+            />
+            <DateTimeInput
+              label="发布时间"
+              value={
+                (form.published_at || undefined) as
+                  | ISODateTimeString
+                  | undefined
+              }
+              onChange={(value) =>
+                setForm((current) => ({
+                  ...current,
+                  published_at: value ?? "",
+                }))
+              }
+              hasClear
+              status={
+                errors.published_at
+                  ? { type: "error", message: errors.published_at }
+                  : undefined
+              }
+              width="100%"
+            />
+            <CheckboxInput
+              label="在文章列表置顶"
+              description="置顶后优先展示在文章列表前方。"
+              value={form.is_top}
+              onChange={(checked) =>
+                setForm((current) => ({ ...current, is_top: checked }))
+              }
+            />
+          </VStack>
+
+          <VStack as="section" gap={3} className="editor-section">
+            <Heading level={2}>分类与标签</Heading>
+            <Selector
+              label="分类"
+              value={form.category_id || "__none__"}
+              options={[
+                { value: "__none__", label: "未分类" },
+                ...(categories.data ?? []).map((item) => ({
+                  value: String(item.id),
+                  label: item.name,
+                })),
+              ]}
+              onChange={(value) =>
+                setForm((current) => ({
+                  ...current,
+                  category_id: !value || value === "__none__" ? "" : value,
+                }))
+              }
+              width="100%"
+            />
+            <VStack gap={2}>
+              <HStack gap={2} justify="between" align="center">
+                <Text type="label">标签</Text>
+                <Text type="supporting" color="secondary">
+                  {form.tag_ids.length
+                    ? `已选 ${form.tag_ids.length} 个`
+                    : "可多选"}
+                </Text>
+              </HStack>
+              {tags.isPending ? (
+                <Text type="supporting" color="secondary">
+                  正在加载标签…
+                </Text>
+              ) : tags.data?.length ? (
+                <HStack gap={1.5} wrap="wrap" className="tag-options">
+                  {tags.data.map((tag) => {
+                    const selected = form.tag_ids.includes(String(tag.id));
+                    return (
+                      <Button
+                        key={tag.id}
+                        variant={selected ? "primary" : "outline"}
+                        size="sm"
+                        aria-pressed={selected}
+                        leftIcon={
+                          selected ? (
+                            <Check size={14} aria-hidden="true" />
+                          ) : undefined
+                        }
+                        onClick={() => toggleTag(String(tag.id))}
+                      >
+                        {tag.name}
+                      </Button>
+                    );
+                  })}
+                </HStack>
+              ) : (
+                <Text type="supporting" color="secondary">
+                  暂无可用标签
+                </Text>
+              )}
+            </VStack>
+          </VStack>
+
+          <VStack as="section" gap={3} className="editor-section">
+            <Heading level={2}>固定链接</Heading>
+            <TextInput
+              label="Slug"
+              placeholder="your-slug"
+              value={form.slug}
+              onChange={(value) =>
+                setForm((current) => ({
+                  ...current,
+                  slug: slugify(value),
+                }))
+              }
+              isRequired
+              status={
+                errors.slug
+                  ? { type: "error", message: errors.slug }
+                  : undefined
+              }
+              description={`/articles/${form.slug || "your-slug"}`}
+              width="100%"
+            />
+          </VStack>
+        </VStack>
+      </section>
+
+      <AttachmentPicker
+        open={coverPickerOpen}
+        title="选择文章封面"
+        description="从附件库选择一张图片作为文章封面。"
+        items={library.filter((item) => item.mimeType?.startsWith("image/"))}
+        loading={attachments.isLoading}
+        error={attachments.isError ? messageFromError(attachments.error) : null}
+        onClose={() => setCoverPickerOpen(false)}
+        onSelect={(item) => {
+          updateCover(item.url);
+          setCoverPickerOpen(false);
+        }}
+        onRefresh={() => void attachments.refetch()}
+      />
+
       <ConfirmDialog
         open={publishConfirm}
         onClose={() => !save.isPending && setPublishConfirm(false)}

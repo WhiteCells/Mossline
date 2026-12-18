@@ -1,4 +1,6 @@
-import { Badge, type BadgeTone } from "../ui/Badge";
+import { HStack } from "@astryxdesign/core/HStack";
+import { StatusDot, type StatusDotVariant } from "@astryxdesign/core/StatusDot";
+import { Text } from "@astryxdesign/core/Text";
 
 const labels: Record<string, string> = {
   active: "启用",
@@ -12,23 +14,31 @@ const labels: Record<string, string> = {
   unlisted: "不公开列出",
 };
 
-const tones: Record<string, BadgeTone> = {
+const tones: Record<string, StatusDotVariant> = {
   active: "success",
   published: "success",
   disabled: "neutral",
   draft: "warning",
-  scheduled: "info",
-  offline: "danger",
+  scheduled: "accent",
+  offline: "error",
   public: "success",
   private: "warning",
   unlisted: "neutral",
 };
 
 export function StatusBadge({ status }: { status: string }) {
+  const label = labels[status] ?? status;
   return (
-    <Badge dot tone={tones[status] ?? "neutral"}>
-      {labels[status] ?? status}
-    </Badge>
+    <HStack as="span" gap={1.5} align="center">
+      <StatusDot
+        variant={tones[status] ?? "neutral"}
+        label={label}
+        aria-hidden="true"
+      />
+      <Text as="span" type="supporting" color="secondary">
+        {label}
+      </Text>
+    </HStack>
   );
 }
 

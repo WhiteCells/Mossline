@@ -2,6 +2,11 @@ import type { Post } from '../posts/types'
 import type { ResourceState } from '../../shared/hooks/resource'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Button } from '@astryxdesign/core/Button'
+import { Heading } from '@astryxdesign/core/Heading'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Text } from '@astryxdesign/core/Text'
+import { VStack } from '@astryxdesign/core/VStack'
 import { PageHero } from '../../shared/ui/PageHero'
 import { AsyncState } from '../../shared/ui/AsyncState'
 import { PostCollection } from '../posts/PostCollection'
@@ -30,11 +35,7 @@ export function TagsPage({ resource }: TagsPageProps) {
 
   return (
     <>
-      <PageHero
-        eyebrow="KEYWORDS"
-        title="标签云朵"
-        description="一个词就是一条细小的线索。它们散落在文章之间，也悄悄连接起相似的心情。"
-      />
+      <PageHero title="标签" />
       <section className="inner-page section-shell">
         <AsyncState
           status={status}
@@ -42,32 +43,46 @@ export function TagsPage({ resource }: TagsPageProps) {
           empty={status === 'success' && tags.length === 0}
           onRetry={retry}
         >
-          <>
-            <div className="tags-overview">
-              {tags.map((tag, index) => (
-                <button
+          <VStack gap={6}>
+            <HStack gap={2} wrap="wrap" className="tags-overview">
+              {tags.map((tag) => (
+                <Button
                   key={tag}
-                  className={`${active === tag ? 'is-active' : ''} ${index % 3 === 0 ? 'is-large' : ''}`}
+                  label={`#${tag}`}
+                  aria-pressed={active === tag}
+                  variant={active === tag ? 'secondary' : 'ghost'}
+                  size="sm"
+                  endContent={
+                    <Text type="supporting" color="inherit">
+                      {counts[tag]}
+                    </Text>
+                  }
                   onClick={() => setParams({ name: tag })}
-                >
-                  <span>#{tag}</span>
-                  <small>{counts[tag]}</small>
-                </button>
+                />
               ))}
-            </div>
-            <div className="collection-heading">
-              <div>
-                <span>正在浏览标签</span>
-                <h2>#{active}</h2>
-              </div>
-              <small>{filtered.length} STORIES</small>
-            </div>
+            </HStack>
+            <HStack
+              justify="between"
+              align="end"
+              wrap="wrap"
+              gap={3}
+              className="collection-heading"
+            >
+              <VStack gap={0.5}>
+                <Text type="supporting" color="secondary">
+                  正在浏览标签
+                </Text>
+                <Heading level={2}>#{active}</Heading>
+              </VStack>
+              <Text type="supporting" color="secondary">
+                {filtered.length} 篇文章
+              </Text>
+            </HStack>
             <PostCollection
               posts={filtered}
               emptyTitle={`“${active}” 暂无文章`}
-              emptyDescription="这个关键词已经种下，等待一篇合适的故事发芽。"
             />
-          </>
+          </VStack>
         </AsyncState>
       </section>
     </>

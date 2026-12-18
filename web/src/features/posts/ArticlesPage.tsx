@@ -1,5 +1,6 @@
 import type { Post } from './types'
 import type { ResourceState } from '../../shared/hooks/resource'
+import { Text } from '@astryxdesign/core/Text'
 import { PageHero } from '../../shared/ui/PageHero'
 import { PostsSection } from './PostsSection'
 
@@ -17,19 +18,12 @@ export function ArticlesPage({
   const posts = resource.data ?? []
   return (
     <>
-      <PageHero
-        eyebrow="STORY ARCHIVE"
-        title="文章归档"
-        description="有些日子适合远行，有些时刻值得停下来写一写。所有被认真收藏的片刻，都在这里。"
-      >
-        <div className="page-stat">
-          <strong>{posts.length || '—'}</strong>
-          <span>
-            篇故事
-            <br />
-            仍在续写
-          </span>
-        </div>
+      <PageHero title="文章归档">
+        {resource.status === 'success' && (
+          <Text type="supporting" weight="semibold" color="accent">
+            共 {posts.length} 篇文章
+          </Text>
+        )}
       </PageHero>
       <PostsSection
         resource={resource}

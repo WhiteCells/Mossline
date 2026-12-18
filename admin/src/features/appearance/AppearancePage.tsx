@@ -1,7 +1,20 @@
-import { FieldLabel } from "../../shared/ui/FieldLabel";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createRandomId } from "../../shared/utils/randomId";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image, Monitor, Save, Smartphone, Upload } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@astryxdesign/core/SegmentedControl";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { apiClient } from "../../shared/api/api";
 import { apiPaths } from "../../shared/api/paths";
 import {
@@ -10,18 +23,26 @@ import {
   createUniqueUploadFile,
 } from "../../shared/editor";
 import { useAuth } from "../auth/AuthContext";
-import { Button } from "../../shared/ui/Button";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import { PageHeader } from "../../shared/ui/PageHeader";
 import { ErrorState, LoadingState } from "../../shared/ui/States";
 import { useToast } from "../../shared/ui/Toast";
 import type { Attachment } from "../../shared/types/content";
 import { messageFromError, normalizePage } from "../../shared/utils/normalize";
+import {
+  homepageTextFields,
+  normalizeHomepageText,
+  validateHomepageText,
+  type HomepageText,
+} from "./appearanceText";
 
-interface Appearance {
+interface Appearance extends HomepageText {
   desktop_background_url: string;
   mobile_background_url: string;
   overlay_enabled: boolean;
 }
+type AppearanceResponse = Omit<Appearance, keyof HomepageText> &
+  Partial<HomepageText>;
 type BackgroundField = "desktop_background_url" | "mobile_background_url";
 const queryKey = ["site-appearance"];
 const uploadAttachment = createAttachmentUploader();
@@ -30,8 +51,15 @@ export function AppearancePage() {
   const { user } = useAuth();
   const page = useQuery({
     queryKey,
-    queryFn: ({ signal }) =>
-      apiClient.get<Appearance>(apiPaths.appearance, { signal }),
+    queryFn: async ({ signal }) => {
+      const data = await apiClient.get<AppearanceResponse>(
+        apiPaths.appearance,
+        {
+          signal,
+        },
+      );
+      return { ...data, ...normalizeHomepageText(data) };
+    },
     refetchOnWindowFocus: false,
   });
   if (page.isPending) return <LoadingState label="正在加载外观设置…" />;
@@ -68,7 +96,7 @@ function AppearanceForm({
   const [uploading, setUploading] = useState<BackgroundField | null>(null);
   const [failedURL, setFailedURL] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const relationKey = useMemo(() => crypto.randomUUID(), []);
+  const [relationKey] = useState(createRandomId);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   useEffect(() => () => controller.current?.abort(), []);
@@ -86,11 +114,16 @@ function AppearanceForm({
       ).items,
   });
   const save = useMutation({
-    mutationFn: (next: Appearance) =>
-      apiClient.put<Appearance>(apiPaths.appearance, {
-        ...next,
-        attachment_relation_key: relationKey,
-      }),
+    mutationFn: async (next: Appearance) => {
+      const data = await apiClient.put<AppearanceResponse>(
+        apiPaths.appearance,
+        {
+          ...next,
+          attachment_relation_key: relationKey,
+        },
+      );
+      return { ...data, ...normalizeHomepageText(data) };
+    },
     onSuccess: (data) => {
       setSaved(data);
       setValue(data);
@@ -99,7 +132,7 @@ function AppearanceForm({
       toast({
         tone: "success",
         title: "外观设置已保存",
-        description: "首页背景与蒙版已更新。",
+        description: "首页文案和图片设置已更新。",
       });
     },
     onError: (error) =>
@@ -111,10 +144,17 @@ function AppearanceForm({
   });
   const busy = uploading !== null || save.isPending;
   const dirty = JSON.stringify(value) !== JSON.stringify(saved);
+  const textFields = homepageTextFields.map((field) => ({
+    ...field,
+    error: validateHomepageText(value[field.field], field.limit),
+  }));
+  const hasTextError = textFields.some(({ error }) => Boolean(error));
+  const previewText = normalizeHomepageText(value);
   const previewURL =
     device === "mobile"
       ? value.mobile_background_url || value.desktop_background_url
       : value.desktop_background_url;
+  const customPreview = Boolean(previewURL && failedURL !== previewURL);
   const updateURL = (field: BackgroundField, url: string) => {
     setFailedURL(null);
     setValue((current) => ({ ...current, [field]: url }));
@@ -143,19 +183,37 @@ function AppearanceForm({
       if (!uploadController.signal.aborted) setUploading(null);
     }
   }
+
+  const fields = [
+    {
+      field: "desktop_background_url" as const,
+      title: "桌面端图片",
+      hint: "建议使用横向图片。留空时只显示首页标题。",
+      icon: Monitor,
+    },
+    {
+      field: "mobile_background_url" as const,
+      title: "手机端图片",
+      hint: "建议使用竖向图片。留空时沿用桌面端图片。",
+      icon: Smartphone,
+    },
+  ];
+
   return (
     <>
       <PageHeader
         title="外观设置"
-        description="为首页选择背景图片，调整不同设备的显示与蒙版效果。"
+        description="设置首页的标题、简介和图片。"
         actions={
           <Button
-            leftIcon={<Save />}
-            disabled={!canEdit || !dirty || uploading !== null}
+            leftIcon={<Save aria-hidden="true" />}
+            disabled={!canEdit || !dirty || hasTextError || busy}
             loading={save.isPending}
             onClick={() =>
               save.mutate({
                 ...value,
+                homepage_title: value.homepage_title.trim(),
+                homepage_subtitle: value.homepage_subtitle.trim(),
                 desktop_background_url: value.desktop_background_url.trim(),
                 mobile_background_url: value.mobile_background_url.trim(),
               })
@@ -166,174 +224,199 @@ function AppearanceForm({
         }
       />
       {!canEdit && (
-        <p className="field-hint" role="status">
+        <Text type="supporting" role="status">
           只有管理员可以修改外观设置。
-        </p>
+        </Text>
       )}
-      <div className="appearance-layout">
-        <div className="form-stack">
-          {(
-            [
-              {
-                field: "desktop_background_url",
-                title: "桌面端背景",
-                hint: "建议使用横向图片，宽度不小于 1920 像素。留空显示默认插画。",
-                icon: Monitor,
-              },
-              {
-                field: "mobile_background_url",
-                title: "手机端背景",
-                hint: "建议使用竖向图片。留空时沿用桌面端背景。",
-                icon: Smartphone,
-              },
-            ] as const
-          ).map(({ field, title, hint, icon: DeviceIcon }) => (
-            <section className="form-section" key={field}>
-              <h2 className="form-section-title appearance-field-title">
-                <DeviceIcon size={18} />
-                {title}
-              </h2>
-              <div className="field">
-                <FieldLabel htmlFor={field}>图片地址</FieldLabel>
-                <input
-                  className="input"
-                  id={field}
-                  type="text"
-                  maxLength={1000}
-                  placeholder="输入图片网址，或从下方上传 / 选择"
+      <Grid
+        columns={{ minWidth: 360, max: 2 }}
+        gap={5}
+        className="appearance-layout"
+      >
+        <VStack gap={4}>
+          <Card padding={5}>
+            <VStack gap={4}>
+              <Heading level={2}>首页文案</Heading>
+              {textFields.map(
+                ({ field, label, placeholder, description, limit, error }) => (
+                  <TextInput
+                    key={field}
+                    label={label}
+                    value={value[field]}
+                    onChange={(next) =>
+                      setValue((current) => ({ ...current, [field]: next }))
+                    }
+                    placeholder={placeholder}
+                    description={`${description}最多 ${limit} 个字符。`}
+                    status={
+                      error ? { type: "error", message: error } : undefined
+                    }
+                    isDisabled={!canEdit || busy}
+                    hasClear
+                    width="100%"
+                  />
+                ),
+              )}
+            </VStack>
+          </Card>
+          {fields.map(({ field, title, hint, icon: DeviceIcon }) => (
+            <Card padding={5} key={field}>
+              <VStack gap={4}>
+                <HStack gap={2} align="center">
+                  <DeviceIcon aria-hidden="true" />
+                  <Heading level={2}>{title}</Heading>
+                </HStack>
+                <TextInput
+                  label="图片地址"
                   value={value[field]}
-                  disabled={!canEdit || busy}
-                  onChange={(event) => updateURL(field, event.target.value)}
+                  onChange={(next) => updateURL(field, next)}
+                  placeholder="输入图片网址，或从下方上传 / 选择"
+                  isDisabled={!canEdit || busy}
+                  description={hint}
+                  hasClear
+                  width="100%"
                 />
-                <p className="field-hint">{hint} 图片将居中裁切铺满首屏。</p>
-              </div>
-              <div className="appearance-image-actions">
-                <label
-                  className={`ui-button ui-button--outline ui-button--sm appearance-upload${!canEdit || busy ? " is-disabled" : ""}`}
-                >
-                  <Upload size={15} />
-                  {uploading === field ? "正在上传…" : "上传图片"}
+                <HStack gap={2} align="center" wrap="wrap">
                   <input
+                    id={`upload-${field}`}
+                    className="sr-only"
                     type="file"
                     accept="image/jpeg,image/png,image/gif,image/webp"
                     disabled={!canEdit || busy}
-                    aria-label={`上传${title}图片`}
                     onChange={(event) => {
                       const file = event.target.files?.[0];
                       event.target.value = "";
                       if (file) void upload(field, file);
                     }}
                   />
-                </label>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  leftIcon={<Image size={15} />}
-                  disabled={!canEdit || busy}
-                  onClick={() => setPicker(field)}
-                >
-                  从附件库选择
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={!canEdit || busy || !value[field]}
-                  onClick={() => updateURL(field, "")}
-                >
-                  清除
-                </Button>
-              </div>
-            </section>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<Upload aria-hidden="true" />}
+                    loading={uploading === field}
+                    disabled={!canEdit || busy}
+                    onClick={() =>
+                      document.getElementById(`upload-${field}`)?.click()
+                    }
+                  >
+                    {uploading === field ? "正在上传…" : "上传图片"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<Image aria-hidden="true" />}
+                    disabled={!canEdit || busy}
+                    onClick={() => setPicker(field)}
+                  >
+                    从附件库选择
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={!canEdit || busy || !value[field]}
+                    onClick={() => updateURL(field, "")}
+                  >
+                    清除
+                  </Button>
+                </HStack>
+              </VStack>
+            </Card>
           ))}
-          <section className="form-section">
-            <h2 className="form-section-title">背景蒙版</h2>
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={value.overlay_enabled}
-                disabled={!canEdit || busy}
-                onChange={(event) =>
+          <Card padding={5}>
+            <VStack gap={3}>
+              <Heading level={2}>图片蒙版</Heading>
+              <Switch
+                label="淡化图片"
+                description="在图片上叠加一层页面底色。关闭后显示原图。"
+                value={value.overlay_enabled}
+                onChange={(checked) =>
                   setValue((current) => ({
                     ...current,
-                    overlay_enabled: event.target.checked,
+                    overlay_enabled: checked,
                   }))
                 }
+                isDisabled={!canEdit || busy}
+                width="100%"
               />
-              启用点状蒙版
-            </label>
-            <p className="field-hint">
-              在背景上叠加细密的点状纹理，让背景更柔和。关闭后显示原图。
-            </p>
-          </section>
-        </div>
-        <aside className="form-section appearance-preview-panel">
-          <div className="appearance-preview-heading">
-            <h2 className="form-section-title">效果预览</h2>
-            <div
-              className="appearance-device-switch"
-              role="group"
-              aria-label="预览设备"
-            >
-              <Button
-                size="icon"
-                variant={device === "desktop" ? "secondary" : "ghost"}
-                aria-label="预览桌面端"
-                aria-pressed={device === "desktop"}
-                onClick={() => setDevice("desktop")}
+            </VStack>
+          </Card>
+        </VStack>
+
+        <Card padding={5} className="appearance-preview-panel">
+          <VStack gap={4}>
+            <HStack justify="between" align="center" wrap="wrap" gap={3}>
+              <Heading level={2}>效果预览</Heading>
+              <SegmentedControl
+                value={device}
+                onChange={(next) => setDevice(next as "desktop" | "mobile")}
+                label="预览设备"
+                size="sm"
               >
-                <Monitor size={17} />
-              </Button>
-              <Button
-                size="icon"
-                variant={device === "mobile" ? "secondary" : "ghost"}
-                aria-label="预览手机端"
-                aria-pressed={device === "mobile"}
-                onClick={() => setDevice("mobile")}
+                <SegmentedControlItem
+                  value="desktop"
+                  label="桌面端"
+                  icon={<Monitor aria-hidden="true" />}
+                />
+                <SegmentedControlItem
+                  value="mobile"
+                  label="手机端"
+                  icon={<Smartphone aria-hidden="true" />}
+                />
+              </SegmentedControl>
+            </HStack>
+            <VStack gap={2} className={`appearance-preview is-${device}`}>
+              <Text className="appearance-preview-brand">
+                {previewText.homepage_title}
+              </Text>
+              {previewText.homepage_subtitle && (
+                <Text
+                  type="supporting"
+                  color="secondary"
+                  className="appearance-preview-subtitle"
+                >
+                  {previewText.homepage_subtitle}
+                </Text>
+              )}
+              {customPreview && (
+                <VStack
+                  className={`appearance-preview-media${value.overlay_enabled ? " has-overlay" : ""}`}
+                >
+                  <img
+                    src={previewURL}
+                    alt="首页图片预览"
+                    onError={() => setFailedURL(previewURL)}
+                  />
+                </VStack>
+              )}
+              <Text
+                type="supporting"
+                weight="semibold"
+                className="appearance-preview-list"
               >
-                <Smartphone size={17} />
-              </Button>
-            </div>
-          </div>
-          <div
-            className={`appearance-preview is-${device}${value.overlay_enabled ? " has-overlay" : ""}`}
-          >
-            {previewURL && failedURL !== previewURL && (
-              <img
-                src={previewURL}
-                alt="首页背景预览"
-                onError={() => setFailedURL(previewURL)}
+                最近文章
+              </Text>
+            </VStack>
+            {previewURL && failedURL === previewURL && (
+              <Banner
+                status="error"
+                title="图片暂时无法加载，请检查地址。前台会隐藏无法加载的图片。"
+                container="card"
               />
             )}
-            <div className="appearance-preview-mask" />
-            <span className="appearance-preview-brand">Mossline</span>
-            <div className="appearance-preview-copy">
-              <strong>Mossline</strong>
-              <span>时间留下的痕迹</span>
-            </div>
-          </div>
-          {previewURL && failedURL === previewURL && (
-            <p className="field-error" role="status">
-              图片暂时无法加载，请检查地址。前台会自动显示默认插画。
-            </p>
-          )}
-          <p className="field-hint">
-            {dirty
-              ? "预览尚未保存，点击「保存设置」后生效。"
-              : "当前显示已保存的设置。"}
-          </p>
-          <a
-            className="appearance-home-link"
-            href="/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            打开前台首页 ↗
-          </a>
-        </aside>
-      </div>
+            <Text type="supporting" color="secondary">
+              {dirty
+                ? "预览尚未保存，点击「保存设置」后生效。"
+                : "当前显示已保存的设置。"}
+            </Text>
+            <LinkButton href="/" target="_blank" variant="ghost" size="sm">
+              打开前台首页 ↗
+            </LinkButton>
+          </VStack>
+        </Card>
+      </Grid>
       <AttachmentPicker
-        title="选择背景图片"
-        description="选择一张图片作为首页背景，保存设置后生效。"
+        title="选择首页图片"
+        description="保存后，图片会显示在首页标题下方。"
         onSearch={setLibrarySearch}
         open={picker !== null}
         items={(attachments.data ?? [])

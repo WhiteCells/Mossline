@@ -1,96 +1,47 @@
+/* 设计令牌由 Astryx 主题统一提供；这里只保留旧页面使用的语义别名。 */
 :root {
-  color-scheme: light;
-  --admin-bg: #faf8f6;
-  --admin-surface: #fffdfc;
-  --admin-surface-subtle: #f5f0ed;
-  --admin-surface-raised: #fffdfc;
-  --admin-text: #494045;
-  --admin-text-strong: #332e31;
-  --admin-text-muted: #81747c;
-  --admin-border: #e9e1e3;
-  --admin-border-strong: #d6c8ce;
-  --admin-primary: #b45c77;
-  --admin-primary-hover: #9d4964;
-  --admin-primary-foreground: #fff;
-  --admin-primary-soft: #f8e8ed;
-  --admin-success: #55715d;
-  --admin-success-soft: #e9efe9;
-  --admin-danger: #bd3f52;
-  --admin-danger-hover: #a53245;
-  --admin-danger-soft: #fbe9ed;
-  --admin-warning: #95611f;
-  --admin-warning-soft: #f8efdf;
-  --admin-info: #4c7190;
-  --admin-info-soft: #e9eff5;
-  --admin-neutral-soft: #f1ecee;
-  --admin-accent: var(--admin-primary);
-  --admin-accent-soft: var(--admin-primary-soft);
-  --admin-sidebar: var(--admin-surface);
-  --admin-sidebar-muted: var(--admin-text-muted);
-  --admin-sidebar-hover: var(--admin-surface-subtle);
-  --admin-sidebar-active: var(--admin-primary-soft);
-  --admin-sage: #77907e;
-  --admin-sage-soft: #e5ede6;
-  --admin-shadow-sm: 0 4px 20px rgba(89, 65, 75, 0.035);
-  --admin-shadow-md: 0 18px 48px rgba(89, 65, 75, 0.12);
-  --admin-focus-border: color-mix(
-    in srgb,
-    var(--admin-text-muted) 38%,
-    var(--admin-border)
-  );
-  --admin-selection: color-mix(
-    in srgb,
-    var(--admin-primary) 14%,
-    var(--admin-surface)
-  );
-  --admin-overlay: rgba(30, 24, 30, 0.32);
-  --admin-dialog-shadow: 0 20px 64px rgba(35, 24, 33, 0.16);
-  --admin-radius-sm: 8px;
-  --admin-radius-md: 12px;
-  --admin-radius-lg: 14px;
-  --admin-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
-  color: var(--admin-text);
-  background: var(--admin-bg);
-  font-family:
-    Inter, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-}
+  --admin-bg: var(--color-background-body);
+  --admin-surface: var(--color-background-surface);
+  --admin-surface-subtle: var(--color-background-muted);
+  --admin-surface-raised: var(--color-background-popover);
+  --admin-text: var(--color-text-primary);
+  --admin-text-strong: var(--color-text-primary);
+  --admin-text-muted: var(--color-text-secondary);
+  --admin-border: var(--color-border);
+  --admin-border-strong: var(--color-border-emphasized);
+  --admin-primary: var(--color-accent);
+  --admin-primary-hover: color-mix(in srgb, var(--color-accent) 88%, black);
+  --admin-primary-foreground: var(--color-on-accent);
+  --admin-primary-soft: var(--color-accent-muted);
+  --admin-success: var(--color-success);
+  --admin-success-soft: var(--color-success-muted);
+  --admin-danger: var(--color-error);
+  --admin-danger-hover: color-mix(in srgb, var(--color-error) 88%, black);
+  --admin-danger-soft: var(--color-error-muted);
+  --admin-warning: var(--color-warning);
+  --admin-warning-soft: var(--color-warning-muted);
+  --admin-info: var(--color-info);
+  --admin-info-soft: var(--color-info-muted);
+  --admin-neutral-soft: var(--color-background-muted);
+  --admin-accent: var(--color-accent);
+  --admin-accent-soft: var(--color-accent-muted);
+  --admin-sidebar: var(--color-background-surface);
+  --admin-sidebar-muted: var(--color-text-secondary);
+  --admin-sidebar-hover: var(--color-background-muted);
+  --admin-sidebar-active: var(--color-accent-muted);
+  --admin-sage: var(--color-success);
+  --admin-sage-soft: var(--color-success-muted);
+  --admin-shadow-sm: var(--shadow-low);
+  --admin-shadow-md: var(--shadow-high);
+  --admin-focus-border: var(--color-border-control);
+  --admin-selection: color-mix(in srgb, var(--color-accent) 14%, var(--color-background-surface));
+  --admin-overlay: var(--color-overlay);
+  --admin-dialog-shadow: var(--shadow-high);
+  --admin-radius-sm: var(--radius-element);
+  --admin-radius-md: var(--radius-container);
+  --admin-radius-lg: var(--radius-container);
+  --admin-serif: var(--font-family-heading);
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --admin-overlay: rgba(8, 6, 10, 0.48);
-  --admin-dialog-shadow: 0 20px 64px rgba(0, 0, 0, 0.3);
-  --admin-bg: #171519;
-  --admin-surface: #242025;
-  --admin-surface-subtle: #2c262d;
-  --admin-surface-raised: #2c262d;
-  --admin-text: #eee7ea;
-  --admin-text-strong: #fff8fb;
-  --admin-text-muted: #b7a8b0;
-  --admin-border: #3b323a;
-  --admin-border-strong: #5e4b58;
-  --admin-primary: #e8a3b9;
-  --admin-primary-hover: #f2b8cb;
-  --admin-primary-foreground: #33202a;
-  --admin-primary-soft: #3b2933;
-  --admin-success: #a4bea9;
-  --admin-success-soft: #27372c;
-  --admin-danger: #f18f9e;
-  --admin-danger-hover: #ffadba;
-  --admin-danger-soft: #442b34;
-  --admin-warning: #e0b97c;
-  --admin-warning-soft: #3d3227;
-  --admin-info: #9fbdd7;
-  --admin-info-soft: #29333f;
-  --admin-neutral-soft: #322b32;
-  --admin-sage: #a4bea9;
-  --admin-sage-soft: #29372e;
-  --admin-shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.12);
-  --admin-shadow-md: 0 18px 48px rgba(0, 0, 0, 0.3);
-}
-
-:root {
   --bg: var(--admin-bg);
   --bg-soft: var(--admin-surface-subtle);
   --surface: var(--admin-surface);
@@ -107,4 +58,10 @@
   --warning-text: var(--admin-warning);
   --radius-lg: var(--admin-radius-lg);
   --shadow-sm: var(--admin-shadow-sm);
+
+  color: var(--admin-text);
+  background: var(--admin-bg);
+  font-family: var(--font-family-body);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 }

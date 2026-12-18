@@ -1,30 +1,13 @@
-.page-card {
-  padding: 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-}
 .card-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px dashed var(--border);
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-4);
+  padding-bottom: var(--spacing-3);
+  border-bottom: 1px solid var(--color-border);
 }
-.card-heading h2 {
-  margin: 0 0 5px;
-  font: 600 16px/1.5 var(--admin-serif);
-  color: var(--admin-text-strong);
-}
-.card-heading p,
-.card-heading a {
+
+.card-heading p {
   margin: 0;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-.card-heading > a {
-  color: var(--accent);
 }

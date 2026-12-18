@@ -1,80 +1,69 @@
-import type { Post } from './types'
-import { Icon } from '../../shared/ui/Icon'
+import { useState } from 'react'
+import { Heading } from '@astryxdesign/core/Heading'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Text } from '@astryxdesign/core/Text'
+import { VStack } from '@astryxdesign/core/VStack'
 import { Link } from 'react-router-dom'
-
-import { CoverArt } from './CoverArt'
+import type { Post } from './types'
 
 interface PostCardProps {
   post: Post
-  index: number
+  headingLevel?: 2 | 3
 }
 
-export function PostCard({ post, index }: PostCardProps) {
+export function PostCard({ post, headingLevel = 3 }: PostCardProps) {
+  const [failedCover, setFailedCover] = useState('')
   const path = `/articles/${encodeURIComponent(post.slug)}`
+  const cover =
+    /^(\/|https?:\/\/)/i.test(post.cover) && failedCover !== post.cover
+  const date = post.published_at?.slice(0, 10)
   return (
-    <article className={`post-card ${index % 2 ? 'is-reversed' : ''}`}>
-      <Link
-        className="post-cover"
-        to={path}
-        aria-label={`查看《${post.title}》`}
-      >
-        {post.cover?.startsWith('/') || post.cover?.startsWith('http') ? (
-          <img
-            className="post-cover-image"
-            src={post.cover}
-            alt=""
-            loading="lazy"
-          />
-        ) : (
-          <CoverArt variant={post.cover} title={post.title} />
+    <article className={`post-card${cover ? ' has-cover' : ''}`}>
+      <VStack gap={1} className="post-date">
+        <time dateTime={date}>
+          {date?.replaceAll('-', '.') || '未标注日期'}
+        </time>
+        {post.is_top && (
+          <Text type="supporting" color="accent">
+            置顶
+          </Text>
         )}
-        <span className="post-number">/ {post.id}</span>
-      </Link>
-      <div className="post-content">
-        <div className="post-topline">
-          <span>{post.category}</span>
-          <time dateTime={post.published_at ?? undefined}>
-            {post.published_at
-              ? post.published_at.slice(0, 10).replaceAll('-', '.')
-              : '尚未发布'}
-          </time>
-        </div>
-        <h3>
+      </VStack>
+      <VStack gap={1.5} className="post-content">
+        <Heading level={headingLevel} className="post-title">
           <Link to={path}>{post.title}</Link>
-        </h3>
-        <p>{post.desc}</p>
-        <div className="post-tags">
-          {post.is_top && (
-            <span className="top-tag">
-              <Icon name="spark" size={13} /> 置顶
-            </span>
-          )}
-          {post.tags.map((tag) => (
-            <span key={tag}># {tag}</span>
-          ))}
-        </div>
-        <div className="post-footer">
-          <div className="post-stats">
-            <span>
-              <Icon name="clock" size={15} /> {post.reading_time} 分钟
-            </span>
-            <span>
-              <Icon name="eye" size={15} /> {post.view_count.toLocaleString()}
-            </span>
-            <span>
-              <Icon name="message" size={15} /> {post.comments_count}
-            </span>
-          </div>
-          <Link
-            className="read-more"
-            to={path}
-            aria-label={`阅读《${post.title}》`}
+        </Heading>
+        {post.desc && (
+          <Text
+            type="body"
+            color="secondary"
+            maxLines={2}
+            className="post-desc"
           >
-            <span>查看文章</span>
-            <Icon name="arrow" size={18} />
+            {post.desc}
+          </Text>
+        )}
+        <HStack gap={2} align="center" wrap="wrap" className="post-meta">
+          <Link
+            className="post-tag"
+            to={`/categories?name=${encodeURIComponent(post.category)}`}
+          >
+            {post.category}
           </Link>
-        </div>
-      </div>
+          <Text type="supporting" color="secondary">
+            {post.reading_time} 分钟阅读
+          </Text>
+        </HStack>
+      </VStack>
+      {cover && (
+        <img
+          className="post-cover-image"
+          src={post.cover}
+          alt=""
+          loading="lazy"
+          onError={() => setFailedCover(post.cover)}
+        />
+      )}
     </article>
   )
 }

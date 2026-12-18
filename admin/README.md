@@ -47,3 +47,5 @@ npm run build
 ## 源码组织
 
 `src/app` 负责路由、布局和样式，`src/features` 按功能组织页面，`src/shared` 放置跨功能组件、HTTP 客户端、接口路径和工具。测试与代码同目录，执行 `npm run test`。目录约定见 [项目维护说明](../docs/maintenance.md)。
+
+界面组件与主题基于 Astryx：`src/theme/mossline.ts` 扩展 Matcha 主题，修改后运行 `npx astryx theme build src/theme/mossline.ts` 更新同目录的生成文件；`src/shared/ui` 中的按钮、弹窗、表格、分页和筛选栏均封装 Astryx 组件。

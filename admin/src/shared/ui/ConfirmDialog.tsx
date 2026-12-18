@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
 
@@ -59,17 +64,21 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="ui-confirm">
-        <span
-          className={`ui-confirm__icon ${danger ? "ui-confirm__icon--danger" : ""}`}
-        >
-          <AlertTriangle aria-hidden="true" />
-        </span>
-        <div>
-          <div className="ui-confirm__description">{description}</div>
-          {impact && <div className="ui-confirm__impact">{impact}</div>}
-        </div>
-      </div>
+      <HStack gap={3} align="start">
+        <Icon
+          icon={AlertTriangle}
+          size="lg"
+          color={danger ? "error" : "accent"}
+        />
+        <VStack gap={3}>
+          <Text type="body">{description}</Text>
+          {impact && (
+            <Card variant="muted" padding={3} className="ui-confirm__impact">
+              {impact}
+            </Card>
+          )}
+        </VStack>
+      </HStack>
     </Modal>
   );
 }

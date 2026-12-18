@@ -9,6 +9,10 @@ import { Modal } from "../ui/Modal";
 import { PageHeader } from "../ui/PageHeader";
 import { Pagination } from "../ui/Pagination";
 import { useToast } from "../ui/Toast";
+import { Grid } from "@astryxdesign/core/Grid";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useListParams } from "../hooks/useListParams";
 import { apiClient } from "../api/api";
@@ -190,10 +194,10 @@ export function ResourceManager<T extends ManagedResource>({
       header: "名称",
       sortable: true,
       cell: (item) => (
-        <div className="table-primary">
-          <strong>{item.name}</strong>
-          <small>ID: {item.id}</small>
-        </div>
+        <VStack gap={0.5} className="table-primary">
+          <Text weight="medium">{item.name}</Text>
+          <Text type="supporting">ID: {item.id}</Text>
+        </VStack>
       ),
     },
     ...extraColumns,
@@ -225,7 +229,9 @@ export function ResourceManager<T extends ManagedResource>({
       width: 150,
       align: "right",
       cell: (item) => (
-        <div
+        <HStack
+          gap={0.5}
+          justify="end"
           className="table-actions"
           onClick={(event) => event.stopPropagation()}
         >
@@ -251,12 +257,11 @@ export function ResourceManager<T extends ManagedResource>({
             size="icon"
             variant="ghost"
             title="删除"
-            className="danger-action"
             onClick={() => setDeleting(item)}
           >
             <Trash2 />
           </Button>
-        </div>
+        </HStack>
       ),
     },
   ];
@@ -289,18 +294,18 @@ export function ResourceManager<T extends ManagedResource>({
             </Button>
           ) : undefined
         }
-      >
-        <select
-          value={query.status ?? ""}
-          onChange={(event) => update({ status: event.target.value }, true)}
-        >
-          <option value="">全部状态</option>
-          <option value="active">已启用</option>
-          <option value="disabled">已禁用</option>
-        </select>
-      </FilterBar>
+      />
       <DataTable
         columns={columns}
+        statusFilter={{
+          value: query.status ?? "",
+          onChange: (value) => update({ status: value }, true),
+          options: [
+            { value: "", label: "全部状态" },
+            { value: "active", label: "已启用" },
+            { value: "disabled", label: "已禁用" },
+          ],
+        }}
         data={list.data?.items ?? []}
         rowKey={(item) => item.id}
         loading={list.isLoading}
@@ -353,7 +358,7 @@ export function ResourceManager<T extends ManagedResource>({
           </>
         }
       >
-        <div className="form-grid">
+        <Grid columns={{ minWidth: 240 }} gap={4}>
           {fields.map((field) => (
             <ResourceFormField
               key={field.name}
@@ -365,7 +370,7 @@ export function ResourceManager<T extends ManagedResource>({
               }
             />
           ))}
-        </div>
+        </Grid>
       </Modal>
       <ConfirmDialog
         open={deleting !== null}

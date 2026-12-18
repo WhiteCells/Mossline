@@ -1,12 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter } from "react-router-dom";
 import { initializeAdminTheme } from "./shared/hooks/useAdminTheme";
-import App from "./app/App";
-import { AuthProvider } from "./features/auth/AuthContext";
-import { ToastProvider } from "./shared/ui/Toast";
-import { queryClient } from "./shared/api/query";
+import { AdminRoot } from "./app/AdminRoot";
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
+import "@astryxdesign/theme-matcha/fonts.css";
+import "./theme/mossline.css";
 import "./app/styles/index.css";
 
 initializeAdminTheme();
@@ -16,14 +15,6 @@ if (!root) throw new Error("缺少 React 应用挂载节点 #root");
 
 createRoot(root).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter basename="/admin">
-        <ToastProvider>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </ToastProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <AdminRoot />
   </StrictMode>,
 );

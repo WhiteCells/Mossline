@@ -1,4 +1,5 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { HTMLAttributes } from "react";
+import { Badge as AstryxBadge } from "@astryxdesign/core/Badge";
 
 export type BadgeTone =
   | "neutral"
@@ -8,26 +9,27 @@ export type BadgeTone =
   | "info"
   | "accent";
 
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+const toneMap = {
+  neutral: "neutral",
+  success: "success",
+  warning: "warning",
+  danger: "error",
+  info: "info",
+  accent: "neutral",
+} as const;
+
+export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, "children"> {
   tone?: BadgeTone;
   dot?: boolean;
-  children: ReactNode;
+  children: string | number;
 }
 
-export function Badge({
-  tone = "neutral",
-  dot = false,
-  className = "",
-  children,
-  ...props
-}: BadgeProps) {
+export function Badge({ tone = "neutral", children, ...props }: BadgeProps) {
   return (
-    <span
-      className={`ui-badge ui-badge--${tone} ${className}`.trim()}
-      {...props}
-    >
-      {dot && <span className="ui-badge__dot" aria-hidden="true" />}
-      {children}
-    </span>
+    <AstryxBadge
+      label={children}
+      variant={toneMap[tone]}
+      className={props.className}
+    />
   );
 }

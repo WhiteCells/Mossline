@@ -5,6 +5,7 @@ export * from "./DataTable";
 export * from "./FilterBar";
 export * from "./Modal";
 export * from "./PageHeader";
+export * from "./PageCard";
 export * from "./Pagination";
 export * from "./States";
 export * from "./Toast";

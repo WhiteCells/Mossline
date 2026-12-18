@@ -1,4 +1,8 @@
-import { FieldLabel } from "../ui/FieldLabel";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import type { FormValue, ResourceField } from "./resourceTypes";
 
 interface ResourceFormFieldProps {
@@ -14,78 +18,78 @@ export function ResourceFormField({
   error,
   onChange,
 }: ResourceFormFieldProps) {
-  const id = `resource-${field.name}`;
   const textValue = String(value ?? "");
+  const status = error ? { type: "error" as const, message: error } : undefined;
 
   function renderInput() {
     switch (field.type) {
       case "textarea":
         return (
-          <textarea
-            id={id}
-            className="textarea"
+          <TextArea
+            label={field.label}
             value={textValue}
-            onChange={(event) => onChange(event.target.value)}
-            aria-invalid={Boolean(error)}
+            onChange={(next) => onChange(next)}
+            isRequired={field.required}
+            description={field.hint}
+            status={status}
+            rows={4}
+            width="100%"
           />
         );
       case "select":
         return (
-          <select
-            id={id}
-            className="select"
+          <Selector
+            label={field.label}
             value={textValue}
-            onChange={(event) => onChange(event.target.value)}
-          >
-            {field.options?.map((option) => (
-              <option value={option.value} key={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            options={field.options ?? []}
+            onChange={(next) => onChange(next ?? "")}
+            isRequired={field.required}
+            description={field.hint}
+            status={status}
+            width="100%"
+          />
         );
       case "checkbox":
         return (
-          <label className="checkbox">
-            <input
-              id={id}
-              type="checkbox"
-              checked={Boolean(value)}
-              onChange={(event) => onChange(event.target.checked)}
-            />
-            启用
-          </label>
-        );
-      default:
-        return (
-          <input
-            id={id}
-            className="input"
-            type={field.type ?? "text"}
-            placeholder={field.placeholder}
-            value={textValue}
-            onChange={(event) =>
-              onChange(
-                field.type === "number"
-                  ? Number(event.target.value)
-                  : event.target.value,
-              )
-            }
-            aria-invalid={Boolean(error)}
+          <Switch
+            label={field.label}
+            value={Boolean(value)}
+            onChange={(checked) => onChange(checked)}
+            description={field.hint}
+            status={status}
+            width="100%"
           />
         );
+      default: {
+        const type =
+          field.type === "email"
+            ? "email"
+            : field.type === "url"
+              ? "url"
+              : "text";
+        return (
+          <TextInput
+            label={field.label}
+            type={type}
+            inputMode={field.type === "number" ? "numeric" : undefined}
+            placeholder={field.placeholder}
+            value={textValue}
+            onChange={(next) =>
+              onChange(field.type === "number" ? Number(next) : next)
+            }
+            isRequired={field.required}
+            description={field.hint}
+            status={status}
+            width="100%"
+          />
+        );
+      }
     }
   }
 
   return (
-    <div className={`field ${field.full ? "field--full" : ""}`}>
-      <FieldLabel htmlFor={id}>
-        {field.label}
-        {field.required && <span className="required">*</span>}
-      </FieldLabel>
+    <VStack gap={0} className={field.full ? "field--full" : undefined}>
       {renderInput()}
-      {error && <span className="field-error">{error}</span>}
-      {field.hint && <span className="field-hint">{field.hint}</span>}
-    </div>
+    </VStack>
   );
 }

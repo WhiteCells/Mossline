@@ -5,6 +5,7 @@ import type {
 } from "./types";
 import { apiClient } from "../api/api";
 import { apiPaths } from "../api/paths";
+import { createRandomId } from "../utils/randomId";
 
 export interface AttachmentUploaderOptions {
   endpoint?: string;
@@ -116,7 +117,7 @@ export const createUniqueUploadFile = (file: File): File => {
       .replace(/[^\p{L}\p{N}._-]+/gu, "-")
       .replace(/-+/g, "-")
       .replace(/^[-_.]+|[-_.]+$/g, "") || "image";
-  const nonce = crypto.randomUUID().slice(0, 8);
+  const nonce = createRandomId().slice(0, 8);
   const timestamp = Date.now().toString(36);
   return new File([file], `${safeBase}-${timestamp}-${nonce}${extension}`, {
     type: file.type,

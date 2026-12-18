@@ -983,6 +983,12 @@
           "desktop_background_url": {
             "type": "string"
           },
+          "homepage_subtitle": {
+            "type": "string"
+          },
+          "homepage_title": {
+            "type": "string"
+          },
           "mobile_background_url": {
             "type": "string"
           },
@@ -991,6 +997,8 @@
           }
         },
         "required": [
+          "homepage_title",
+          "homepage_subtitle",
           "desktop_background_url",
           "mobile_background_url",
           "overlay_enabled"
@@ -1007,6 +1015,22 @@
           "desktop_background_url": {
             "maxLength": 1000,
             "type": "string"
+          },
+          "homepage_subtitle": {
+            "description": "首页简介。省略时保持原值，留空时隐藏简介。",
+            "maxLength": 160,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "homepage_title": {
+            "description": "首页标题。省略时保持原值，留空恢复 Mossline。",
+            "maxLength": 80,
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "mobile_background_url": {
             "maxLength": 1000,

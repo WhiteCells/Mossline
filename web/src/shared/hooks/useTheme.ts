@@ -1,26 +1,67 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
+
 export type Theme = 'light' | 'dark'
-/** 优先恢复已保存主题，没有设置时跟随系统配色偏好 */
+
 function getInitialTheme(): Theme {
-  const saved = window.localStorage.getItem('mossline-theme')
-  if (saved === 'light' || saved === 'dark') return saved
+  try {
+    const saved = window.localStorage.getItem('mossline-theme')
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    // 隐私模式下沿用系统主题。
+  }
   return window.matchMedia('(prefers-color-scheme: dark)').matches
     ? 'dark'
     : 'light'
 }
-/** 管理主题并同步根节点、浏览器主题色和本地存储 */
+
+function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', theme === 'dark' ? '#1c1c1c' : '#f3eee4')
+}
+
+// 在首屏渲染前同步画布和浏览器主题色。
+export function initializeTheme() {
+  applyTheme(getInitialTheme())
+}
+
+let themeTransition: ViewTransition | undefined
+
 export function useTheme(): { theme: Theme; toggleTheme: () => void } {
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    window.localStorage.setItem('mossline-theme', theme)
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#171519' : '#f8f4f2')
+  useLayoutEffect(() => {
+    applyTheme(theme)
+    try {
+      window.localStorage.setItem('mossline-theme', theme)
+    } catch {
+      // 禁止本地存储时仍可在本次会话中切换主题。
+    }
   }, [theme])
-  return {
-    theme,
-    toggleTheme: () =>
-      setTheme((current) => (current === 'light' ? 'dark' : 'light')),
+
+  function toggleTheme() {
+    const update = () =>
+      setTheme((current) => (current === 'light' ? 'dark' : 'light'))
+    if (themeTransition) {
+      // 等待尚未提交的主题更新，再处理快速连续点击。
+      themeTransition.skipTransition()
+      void themeTransition.updateCallbackDone.then(update, update)
+      return
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      update()
+    } else if (document.startViewTransition && !document.hidden) {
+      themeTransition = document.startViewTransition(() => flushSync(update))
+      void themeTransition.ready.catch(() => {})
+      const clear = () => {
+        themeTransition = undefined
+      }
+      void themeTransition.finished.then(clear, clear)
+    } else {
+      update()
+    }
   }
+
+  return { theme, toggleTheme }
 }

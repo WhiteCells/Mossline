@@ -1,9 +1,9 @@
-import { FieldLabel } from "../../shared/ui/FieldLabel";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { createRandomId } from "../../shared/utils/randomId";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Save, Send } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { Button } from "../../shared/ui/Button";
+import { useNavigate, useParams } from "react-router-dom";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import {
   MarkdownEditor,
@@ -12,6 +12,12 @@ import {
 import { PageHeader } from "../../shared/ui/PageHeader";
 import { ErrorState, LoadingState } from "../../shared/ui/States";
 import { useToast } from "../../shared/ui/Toast";
+import { Card } from "@astryxdesign/core/Card";
+import { DateTimeInput } from "@astryxdesign/core/DateTimeInput";
+import type { ISODateTimeString } from "@astryxdesign/core/DateTimeInput";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Selector } from "@astryxdesign/core/Selector";
+import { VStack } from "@astryxdesign/core/VStack";
 import { apiClient } from "../../shared/api/api";
 import { messageFromError, normalizePage } from "../../shared/utils/normalize";
 import type {
@@ -34,7 +40,7 @@ export function MomentEditorPage() {
   const [publishedAt, setPublishedAt] = useState("");
   const [publishConfirm, setPublishConfirm] = useState(false);
   const [error, setError] = useState("");
-  const relationKey = useMemo(() => crypto.randomUUID(), []);
+  const [relationKey] = useState(createRandomId);
   const detail = useQuery({
     queryKey: ["moment", id],
     enabled: editing,
@@ -126,24 +132,24 @@ export function MomentEditorPage() {
         description="记录较短的内容，并控制发布时间与可见性。"
         actions={
           <>
-            <Link
-              className="ui-link-button ui-link-button--outline"
+            <LinkButton
               to="/moments"
+              variant="outline"
+              leftIcon={<ArrowLeft aria-hidden="true" />}
             >
-              <ArrowLeft />
               返回
-            </Link>
+            </LinkButton>
             <Button
               variant="outline"
               loading={save.isPending}
-              leftIcon={<Save />}
+              leftIcon={<Save aria-hidden="true" />}
               onClick={() => persist("draft")}
             >
               保存草稿
             </Button>
             <Button
               loading={save.isPending}
-              leftIcon={<Send />}
+              leftIcon={<Send aria-hidden="true" />}
               onClick={() => {
                 if (!content.trim()) {
                   setError("请输入动态正文");
@@ -157,8 +163,8 @@ export function MomentEditorPage() {
           </>
         }
       />
-      <div className="editor-layout">
-        <div className="editor-main">
+      <section className="editor-layout">
+        <VStack gap={0} className="editor-main">
           <MarkdownEditor
             value={content}
             savedValue={saved}
@@ -176,54 +182,53 @@ export function MomentEditorPage() {
               onRefresh: () => void attachments.refetch(),
             }}
           />
-        </div>
-        <aside className="editor-aside">
-          <section className="form-section form-stack">
-            <h2 className="form-section-title">发布设置</h2>
-            <div className="field">
-              <FieldLabel htmlFor="moment-status">状态</FieldLabel>
-              <select
-                id="moment-status"
-                className="select"
+        </VStack>
+        <VStack gap={4} className="editor-aside">
+          <Card padding={5}>
+            <VStack gap={4}>
+              <Heading level={2}>发布设置</Heading>
+              <Selector
+                label="状态"
                 value={status}
-                onChange={(event) =>
-                  setStatus(event.target.value as PublishStatus)
+                options={[
+                  { value: "draft", label: "草稿" },
+                  { value: "published", label: "已发布" },
+                  { value: "scheduled", label: "定时发布" },
+                  { value: "offline", label: "已下架" },
+                ]}
+                onChange={(value) =>
+                  setStatus((value ?? "draft") as PublishStatus)
                 }
-              >
-                <option value="draft">草稿</option>
-                <option value="published">已发布</option>
-                <option value="scheduled">定时发布</option>
-                <option value="offline">已下架</option>
-              </select>
-            </div>
-            <div className="field">
-              <FieldLabel htmlFor="moment-visible">可见性</FieldLabel>
-              <select
-                id="moment-visible"
-                className="select"
-                value={visibility}
-                onChange={(event) =>
-                  setVisibility(event.target.value as Moment["visibility"])
-                }
-              >
-                <option value="public">公开</option>
-                <option value="unlisted">不公开列出</option>
-                <option value="private">私密</option>
-              </select>
-            </div>
-            <div className="field">
-              <FieldLabel htmlFor="moment-time">发布时间</FieldLabel>
-              <input
-                id="moment-time"
-                className="input"
-                type="datetime-local"
-                value={publishedAt}
-                onChange={(event) => setPublishedAt(event.target.value)}
+                width="100%"
               />
-            </div>
-          </section>
-        </aside>
-      </div>
+              <Selector
+                label="可见性"
+                value={visibility}
+                options={[
+                  { value: "public", label: "公开" },
+                  { value: "unlisted", label: "不公开列出" },
+                  { value: "private", label: "私密" },
+                ]}
+                onChange={(value) =>
+                  setVisibility((value ?? "public") as Moment["visibility"])
+                }
+                width="100%"
+              />
+              <DateTimeInput
+                label="发布时间"
+                value={
+                  (publishedAt || undefined) as
+                    | ISODateTimeString
+                    | undefined
+                }
+                onChange={(value) => setPublishedAt(value ?? "")}
+                hasClear
+                width="100%"
+              />
+            </VStack>
+          </Card>
+        </VStack>
+      </section>
       <ConfirmDialog
         open={publishConfirm}
         onClose={() => !save.isPending && setPublishConfirm(false)}

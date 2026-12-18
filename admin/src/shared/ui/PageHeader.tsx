@@ -1,4 +1,10 @@
 import type { ReactNode } from "react";
+import { BreadcrumbItem as AstryxBreadcrumbItem, Breadcrumbs } from "@astryxdesign/core/Breadcrumbs";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Link } from "react-router-dom";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 
 export interface BreadcrumbItem {
   label: string;
@@ -23,32 +29,44 @@ export function PageHeader({
   children,
 }: PageHeaderProps) {
   return (
-    <header className="page-header">
+    <VStack as="header" gap={3} className="page-header">
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav className="page-header__breadcrumbs" aria-label="面包屑导航">
+        <Breadcrumbs variant="supporting" label="面包屑导航">
           {breadcrumbs.map((item, index) => (
-            <span key={`${item.label}-${index}`}>
-              {index > 0 && <span aria-hidden="true">/</span>}
-              {item.href ? (
-                <a href={item.href}>{item.label}</a>
-              ) : (
-                <span aria-current="page">{item.label}</span>
-              )}
-            </span>
+            <AstryxBreadcrumbItem
+              key={`${item.label}-${index}`}
+              href={item.href}
+              as={item.href ? Link : undefined}
+              isCurrent={!item.href}
+            >
+              {item.label}
+            </AstryxBreadcrumbItem>
           ))}
-        </nav>
+        </Breadcrumbs>
       )}
-      <div className="page-header__row">
-        <div className="page-header__copy">
-          {eyebrow && <p className="page-header__eyebrow">{eyebrow}</p>}
-          <h1>{title}</h1>
-          {description && (
-            <p className="page-header__description">{description}</p>
+      <HStack gap={4} justify="between" align="center" wrap="wrap" className="page-header__row">
+        <VStack gap={1} className="page-header__copy">
+          {eyebrow && (
+            <Text type="supporting" weight="semibold" color="accent" className="page-header__eyebrow">
+              {eyebrow}
+            </Text>
           )}
-        </div>
-        {actions && <div className="page-header__actions">{actions}</div>}
-      </div>
+          <Heading level={1} className="page-header__title">
+            {title}
+          </Heading>
+          {description && (
+            <Text type="body" color="secondary" className="page-header__description">
+              {description}
+            </Text>
+          )}
+        </VStack>
+        {actions && (
+          <HStack gap={2} align="center" wrap="wrap" className="page-header__actions">
+            {actions}
+          </HStack>
+        )}
+      </HStack>
       {children}
-    </header>
+    </VStack>
   );
 }

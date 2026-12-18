@@ -1,12 +1,15 @@
-import {
-  File,
-  Image as ImageIcon,
-  LoaderCircle,
-  RefreshCw,
-  Search,
-  X,
-} from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { File, Image as ImageIcon, RefreshCw } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Card } from "@astryxdesign/core/Card";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Grid } from "@astryxdesign/core/Grid";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Button } from "../ui/Button";
 import type { AttachmentLibraryItem } from "./types";
 
 export interface AttachmentPickerProps {
@@ -46,17 +49,6 @@ export function AttachmentPicker({
   onRefresh,
 }: AttachmentPickerProps) {
   const [query, setQuery] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    searchRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose, open]);
 
   const visibleItems = useMemo(() => {
     if (onSearch || !query.trim()) return items;
@@ -66,85 +58,81 @@ export function AttachmentPicker({
     );
   }, [items, onSearch, query]);
 
-  if (!open) return null;
-
   return (
-    <div
-      className="attachment-picker__backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+    <Dialog
+      isOpen={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
       }}
+      width={840}
+      maxHeight="82dvh"
+      purpose="info"
+      padding={5}
     >
-      <section
-        className="attachment-picker"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="attachment-picker-title"
-      >
-        <header className="attachment-picker__header">
-          <div>
-            <h2 id="attachment-picker-title">{title}</h2>
-            <p>{description}</p>
-          </div>
-          <button
-            type="button"
-            className="md-icon-button"
-            onClick={onClose}
-            aria-label="关闭"
-          >
-            <X size={18} />
-          </button>
-        </header>
-
-        <div className="attachment-picker__filters">
-          <div className="attachment-picker__search">
-            <Search size={16} aria-hidden="true" />
-            <input
-              ref={searchRef}
-              value={query}
-              placeholder="搜索附件名称"
-              aria-label="搜索附件名称"
-              onChange={(event) => {
-                const value = event.target.value;
-                setQuery(value);
-                onSearch?.(value);
-              }}
-            />
-          </div>
+      <VStack gap={4} className="attachment-picker">
+        <DialogHeader
+          title={title}
+          subtitle={description}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) onClose();
+          }}
+          hasDivider
+        />
+        <HStack gap={2} align="center" wrap="wrap">
+          <TextInput
+            type="search"
+            label="搜索附件名称"
+            isLabelHidden
+            value={query}
+            placeholder="搜索附件名称"
+            startIcon="search"
+            hasClear
+            onChange={(value) => {
+              setQuery(value);
+              onSearch?.(value);
+            }}
+            width={320}
+          />
           {onRefresh ? (
-            <button
-              type="button"
-              className="md-secondary-button"
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RefreshCw aria-hidden="true" />}
+              loading={loading}
               onClick={onRefresh}
             >
-              <RefreshCw size={15} /> 刷新
-            </button>
+              刷新
+            </Button>
           ) : null}
-        </div>
-
-        <div className="attachment-picker__body">
+        </HStack>
+        <VStack gap={3} className="attachment-picker__body">
           {loading ? (
-            <div className="attachment-picker__state">
-              <LoaderCircle className="md-spin" size={24} /> 正在加载附件…
-            </div>
+            <VStack gap={2} hAlign="center" padding={6}>
+              <Spinner size="lg" label="正在加载附件…" />
+            </VStack>
           ) : error ? (
-            <div className="attachment-picker__state attachment-picker__state--error">
-              <p>{error}</p>
-              {onRefresh ? (
-                <button
-                  type="button"
-                  className="md-secondary-button"
-                  onClick={onRefresh}
-                >
-                  重试
-                </button>
-              ) : null}
-            </div>
+            <VStack gap={3} align="center">
+              <EmptyState
+                title="附件加载失败"
+                description={error}
+                isCompact
+                actions={
+                  onRefresh ? (
+                    <Button variant="outline" size="sm" onClick={onRefresh}>
+                      重试
+                    </Button>
+                  ) : undefined
+                }
+              />
+            </VStack>
           ) : visibleItems.length === 0 ? (
-            <div className="attachment-picker__state">没有符合条件的附件</div>
+            <EmptyState
+              title="没有符合条件的附件"
+              description="换一个关键词，或先上传新的附件。"
+              isCompact
+            />
           ) : (
-            <div className="attachment-picker__grid">
+            <Grid columns={{ minWidth: 180, max: 3 }} gap={3}>
               {visibleItems.map((item) => {
                 const image = isImageAttachment(item);
                 return (
@@ -154,7 +142,7 @@ export function AttachmentPicker({
                     className="attachment-picker__item"
                     onClick={() => onSelect(item)}
                   >
-                    <span className="attachment-picker__thumb">
+                    <Card variant="muted" padding={0} className="attachment-picker__thumb">
                       {image ? (
                         <img
                           src={item.thumbnailUrl ?? item.url}
@@ -164,23 +152,27 @@ export function AttachmentPicker({
                       ) : (
                         <File size={28} aria-hidden="true" />
                       )}
-                    </span>
-                    <span className="attachment-picker__item-meta">
-                      <strong title={item.name}>
-                        {image ? <ImageIcon size={14} /> : <File size={14} />}
+                    </Card>
+                    <VStack gap={0} align="start" className="attachment-picker__item-meta">
+                      <Text weight="medium" maxLines={1}>
+                        {image ? (
+                          <ImageIcon size={14} aria-hidden="true" />
+                        ) : (
+                          <File size={14} aria-hidden="true" />
+                        )}{" "}
                         {item.name}
-                      </strong>
-                      <small>
+                      </Text>
+                      <Text type="supporting" color="secondary">
                         {formatBytes(item.size) || item.mimeType || "文件"}
-                      </small>
-                    </span>
+                      </Text>
+                    </VStack>
                   </button>
                 );
               })}
-            </div>
+            </Grid>
           )}
-        </div>
-      </section>
-    </div>
+        </VStack>
+      </VStack>
+    </Dialog>
   );
 }

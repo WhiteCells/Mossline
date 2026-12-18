@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Card } from "@astryxdesign/core/Card";
 
 export function PageCard({
   children,
@@ -8,6 +9,8 @@ export function PageCard({
   className?: string;
 }) {
   return (
-    <section className={`page-card ${className}`.trim()}>{children}</section>
+    <Card padding={5} className={`page-card ${className}`.trim()}>
+      {children}
+    </Card>
   );
 }

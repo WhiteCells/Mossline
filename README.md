@@ -50,6 +50,19 @@ npm --prefix admin run dev   # http://localhost:5174/admin/
 
 Compose 容器内固定通过 `mysql:3306` 连接数据库；本地运行 API 时需通过环境变量设置 `ML_DATABASE_HOST=127.0.0.1` 和宿主机映射端口 `ML_DATABASE_PORT`（默认 `3307`）。API 默认位于 `http://localhost:8081`，文档位于 `/docs`，OpenAPI 位于 `/openapi.json` 和 `/openapi.yaml`。
 
+## 前端设计系统
+
+`web/` 与 `admin/` 的界面基于 [Astryx](https://astryx.atmeta.com/docs/getting-started) 设计系统，统一使用 `src/theme/mossline.ts` 派生的品牌主题（浅色与深色两种配色，共用字号、间距和控件尺寸），并在入口包裹 `Theme`、`LinkProvider` 与 `InternationalizationProvider`（简体中文）。
+
+主题改动后需重新生成已提交的构建产物：
+
+```sh
+cd admin && npx astryx theme build src/theme/mossline.ts
+cd ../web && npx astryx theme build src/theme/mossline.ts
+```
+
+前端本地开发默认将 `/api`、`/uploads` 代理到 `http://localhost:8081`；如果 API 映射在其他端口，可设置 `ML_DEV_API_TARGET=http://127.0.0.1:8083` 后启动 `npm run dev`。提交前可运行 `npx astryx doctor --built dist` 检查设计系统接入情况。
+
 ## 文档、迁移与测试
 
 - 接口使用 Huma v2 注册并生成 OpenAPI 3.1；`make docs` 更新 `docs/openapi.json` 和 `docs/openapi.yaml`。

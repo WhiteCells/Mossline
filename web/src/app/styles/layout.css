@@ -1,95 +1,33 @@
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+}
+
 .page-content {
+  flex: 1;
   min-height: 60vh;
-  view-transition-name: page-content;
-}
-
-/* 只对正文截图，导航和浮动操作保持稳定。 */
-:root {
-  view-transition-name: none;
-}
-
-::view-transition {
-  pointer-events: none;
-}
-
-::view-transition-group(page-content) {
-  animation: none;
-}
-
-::view-transition-old(page-content) {
-  animation: page-leave 120ms ease-out both;
-}
-
-::view-transition-new(page-content) {
-  animation: page-enter 220ms ease-out both;
-}
-
-/* 正文的过渡截图位于顶层，导航单独成层，避免点击后被截图遮盖。 */
-::view-transition-group(site-header) {
-  z-index: 100;
-  animation: none;
-}
-
-::view-transition-old(site-header) {
-  display: none;
-}
-
-::view-transition-new(site-header) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-@keyframes page-leave {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .section-shell {
-  width: min(1160px, calc(100% - 48px));
+  width: min(var(--content-width), calc(100% - var(--spacing-8)));
   margin-inline: auto;
 }
 
 .inner-page {
-  padding-top: 82px;
-  padding-bottom: 115px;
-}
-
-.floating-search {
-  position: fixed;
-  z-index: 25;
-  right: 22px;
-  bottom: 22px;
-  width: 47px;
-  height: 47px;
-  display: none;
-  place-items: center;
-  color: #fff;
-  background: var(--accent);
-  border-radius: 50%;
-  box-shadow: 0 10px 30px rgba(199, 91, 125, 0.3);
+  padding-top: var(--spacing-3);
+  padding-bottom: calc(var(--spacing-10) + var(--spacing-8));
 }
 
 @media (max-width: 760px) {
   .section-shell {
-    width: min(100% - 30px, 620px);
+    width: min(100% - var(--spacing-6), 680px);
   }
-  .floating-search {
-    display: grid;
-  }
+
   .inner-page {
-    padding-top: 60px;
-    padding-bottom: 80px;
+    padding-top: var(--spacing-2);
+    padding-bottom: var(--spacing-10);
   }
 }

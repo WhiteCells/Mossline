@@ -1,14 +1,20 @@
 import { useEffect, useMemo, useState, type Key } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Edit3, Eye, Plus, Send, Star, Trash2, Undo2 } from "lucide-react";
+import { Edit3, Eye, Plus, Send, Star, Trash2, Undo2, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Button } from "../../shared/ui/Button";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../../shared/ui/DataTable";
-import { FilterBar } from "../../shared/ui/FilterBar";
+import { FilterBar, FilterSelect } from "../../shared/ui/FilterBar";
 import { PageHeader } from "../../shared/ui/PageHeader";
 import { Pagination } from "../../shared/ui/Pagination";
 import { useToast } from "../../shared/ui/Toast";
+import { DateRangeInput } from "@astryxdesign/core/DateRangeInput";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue";
 import { useListParams } from "../../shared/hooks/useListParams";
 import { apiClient } from "../../shared/api/api";
@@ -18,6 +24,7 @@ import { publicArticleUrl } from "../../shared/utils/publicSite";
 import type { Category, EntityId, Post, Tag } from "../../shared/types/content";
 import { apiPaths } from "../../shared/api/paths";
 import { StatusBadge, displayName } from "../../shared/content/status";
+import { postDateFilter, postDateRangePresets } from "./postDateRange";
 
 export function PostsPage() {
   const { query, update } = useListParams({
@@ -25,6 +32,15 @@ export function PostsPage() {
     order: "desc",
   });
   const [search, setSearch] = useState(query.search ?? "");
+  const { date_from, date_to } = query;
+  const dateFilter = useMemo(
+    () =>
+      postDateFilter(
+        typeof date_from === "string" ? date_from : undefined,
+        typeof date_to === "string" ? date_to : undefined,
+      ),
+    [date_from, date_to],
+  );
   const debounced = useDebouncedValue(search);
   const [selected, setSelected] = useState<Set<Key>>(new Set());
   const [topPost, setTopPost] = useState<Post | null>(null);
@@ -126,34 +142,48 @@ export function PostsPage() {
         header: "文章",
         sortable: true,
         cell: (post) => (
-          <div className="table-primary post-title-cell">
-            <div>
-              <strong>{post.title}</strong>
-              <small>/{post.slug}</small>
-            </div>
-            {post.is_top && <Star className="top-star" />}
-          </div>
+          <HStack
+            gap={2}
+            align="center"
+            className="table-primary post-title-cell"
+          >
+            <VStack gap={0} className="post-title-cell__copy">
+              <Text weight="medium" maxLines={1}>
+                {post.title}
+              </Text>
+              <Text type="supporting" maxLines={1}>
+                /{post.slug}
+              </Text>
+            </VStack>
+            {post.is_top && (
+              <Icon icon={Star} size="sm" color="warning" label="置顶文章" />
+            )}
+          </HStack>
         ),
       },
       {
         key: "status",
+        width: 102,
         header: "状态",
         cell: (post) => <StatusBadge status={post.status} />,
       },
       {
         key: "category",
+        width: 108,
         header: "分类",
         hideBelow: "tablet",
         cell: (post) => displayName(post.category),
       },
       {
         key: "author",
+        width: 104,
         header: "作者",
         hideBelow: "desktop",
         cell: (post) => displayName(post.author),
       },
       {
         key: "updated_at",
+        width: 155,
         header: "更新时间",
         sortable: true,
         hideBelow: "tablet",
@@ -162,10 +192,10 @@ export function PostsPage() {
       {
         key: "actions",
         header: "操作",
-        width: 190,
+        width: 208,
         align: "right",
         cell: (post) => (
-          <div className="table-actions">
+          <HStack gap={0.5} justify="end" className="table-actions">
             {post.status === "published" ? (
               <a
                 className="icon-link"
@@ -193,13 +223,16 @@ export function PostsPage() {
             >
               <Star />
             </Button>
-            <Link
-              className="icon-link"
-              to={`/posts/${post.id}/edit`}
-              title="编辑"
-            >
-              <Edit3 />
-            </Link>
+            <AstryxButton
+              href={`/posts/${post.id}/edit`}
+              as={Link}
+              variant="ghost"
+              size="md"
+              isIconOnly
+              label="编辑"
+              tooltip="编辑"
+              icon={<Edit3 aria-hidden="true" />}
+            />
             <Button
               size="icon"
               variant="ghost"
@@ -209,7 +242,7 @@ export function PostsPage() {
             >
               <Trash2 />
             </Button>
-          </div>
+          </HStack>
         ),
       },
     ],
@@ -219,12 +252,10 @@ export function PostsPage() {
     <>
       <PageHeader
         title="文章管理"
-        description="创建、筛选和维护文章发布状态。"
         actions={
-          <Link className="ui-link-button" to="/posts/new">
-            <Plus />
+          <LinkButton to="/posts/new" leftIcon={<Plus aria-hidden="true" />}>
             新建文章
-          </Link>
+          </LinkButton>
         }
       />
       <FilterBar
@@ -233,7 +264,7 @@ export function PostsPage() {
         searchPlaceholder="搜索标题、Slug、摘要…"
         actions={
           selected.size ? (
-            <div className="batch-actions">
+            <HStack gap={2} className="batch-actions" wrap="wrap">
               <Button
                 size="sm"
                 variant="outline"
@@ -258,54 +289,62 @@ export function PostsPage() {
               >
                 删除 ({selected.size})
               </Button>
-            </div>
+            </HStack>
           ) : undefined
         }
       >
-        <select
-          value={query.status ?? ""}
-          onChange={(event) => update({ status: event.target.value }, true)}
-        >
-          <option value="">全部状态</option>
-          <option value="draft">草稿</option>
-          <option value="published">已发布</option>
-          <option value="scheduled">定时发布</option>
-          <option value="offline">已下架</option>
-        </select>
-        <select
+        <FilterSelect
+          label="分类筛选"
           value={String(query.category ?? "")}
-          onChange={(event) => update({ category: event.target.value }, true)}
-        >
-          <option value="">全部分类</option>
-          {categories.data?.map((item) => (
-            <option value={item.id} key={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        <select
+          onChange={(value) => update({ category: value }, true)}
+          options={[
+            { value: "", label: "全部分类" },
+            ...(categories.data ?? []).map((item) => ({
+              value: String(item.id),
+              label: item.name,
+            })),
+          ]}
+        />
+        <FilterSelect
+          label="标签筛选"
           value={String(query.tag ?? "")}
-          onChange={(event) => update({ tag: event.target.value }, true)}
-        >
-          <option value="">全部标签</option>
-          {tags.data?.map((item) => (
-            <option value={item.id} key={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        <input
-          type="date"
-          aria-label="开始发布时间"
-          value={String(query.date_from ?? "")}
-          onChange={(event) => update({ date_from: event.target.value }, true)}
+          onChange={(value) => update({ tag: value }, true)}
+          options={[
+            { value: "", label: "全部标签" },
+            ...(tags.data ?? []).map((item) => ({
+              value: String(item.id),
+              label: item.name,
+            })),
+          ]}
         />
-        <input
-          type="date"
-          aria-label="结束发布时间"
-          value={String(query.date_to ?? "")}
-          onChange={(event) => update({ date_to: event.target.value }, true)}
-        />
+        <HStack gap={1} align="end" className="post-date-filter">
+          <DateRangeInput
+            label="发布时间范围"
+            size="sm"
+            width="100%"
+            placeholder={dateFilter.placeholder}
+            value={dateFilter.value}
+            numberOfMonths={2}
+            presets={postDateRangePresets}
+            weekStartsOn="mon"
+            onChange={(value) =>
+              update({ date_from: value?.start, date_to: value?.end }, true)
+            }
+          />
+          {dateFilter.showLegacyClear && (
+            <AstryxButton
+              label="清除日期"
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              icon={<X aria-hidden="true" />}
+              tooltip="清除日期"
+              onClick={() =>
+                update({ date_from: undefined, date_to: undefined }, true)
+              }
+            />
+          )}
+        </HStack>
       </FilterBar>
       <DataTable
         columns={columns}
@@ -314,6 +353,17 @@ export function PostsPage() {
         loading={list.isLoading}
         error={list.isError ? messageFromError(list.error) : null}
         onRetry={() => void list.refetch()}
+        statusFilter={{
+          value: query.status ?? "",
+          onChange: (value) => update({ status: value }, true),
+          options: [
+            { value: "", label: "全部状态" },
+            { value: "draft", label: "草稿" },
+            { value: "published", label: "已发布" },
+            { value: "scheduled", label: "定时发布" },
+            { value: "offline", label: "已下架" },
+          ],
+        }}
         selectedKeys={selected}
         onSelectionChange={setSelected}
         sort={
@@ -327,10 +377,9 @@ export function PostsPage() {
         emptyTitle="还没有文章"
         emptyDescription="创建第一篇文章，开始记录时间的痕迹。"
         emptyAction={
-          <Link className="ui-link-button" to="/posts/new">
-            <Plus />
+          <LinkButton to="/posts/new" leftIcon={<Plus aria-hidden="true" />}>
             新建文章
-          </Link>
+          </LinkButton>
         }
       />
       {list.data && (

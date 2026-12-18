@@ -1,11 +1,22 @@
 import type { FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import type { ResourceState } from '../../shared/hooks/resource'
+import { AsyncState } from '../../shared/ui/AsyncState'
+import { useEffect, useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
+import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
+import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { HStack } from '@astryxdesign/core/HStack'
+import { List, ListItem } from '@astryxdesign/core/List'
+import { Text } from '@astryxdesign/core/Text'
+import { TextInput } from '@astryxdesign/core/TextInput'
+import { VStack } from '@astryxdesign/core/VStack'
 import type { Post } from './types'
-import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../shared/ui/Icon'
 
 interface SearchDialogProps {
   open: boolean
-  posts: Post[]
+  resource: ResourceState<Post[]>
   initialQuery: string
   onClose: () => void
   onSearch: (query: string) => void
@@ -13,40 +24,28 @@ interface SearchDialogProps {
 
 export function SearchDialog({
   open,
-  posts,
+  resource,
   initialQuery,
   onClose,
   onSearch,
 }: SearchDialogProps) {
+  const navigate = useNavigate()
+  const posts = resource.data ?? []
   const [value, setValue] = useState(initialQuery)
-  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (!open) return undefined
-    setValue(initialQuery)
-    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 30)
-    const onKeyDown = (event: KeyboardEvent) =>
-      event.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKeyDown)
-    document.body.classList.add('menu-locked')
-    return () => {
-      window.clearTimeout(focusTimer)
-      document.removeEventListener('keydown', onKeyDown)
-      document.body.classList.remove('menu-locked')
-    }
-  }, [initialQuery, onClose, open])
-
-  if (!open) return null
+    if (open) setValue(initialQuery)
+  }, [initialQuery, open])
 
   const suggestions = value.trim()
     ? posts
         .filter((post) =>
-          [post.title, post.category, ...post.tags]
+          [post.title, post.desc, post.category, ...post.tags]
             .join(' ')
             .toLowerCase()
             .includes(value.trim().toLowerCase()),
         )
-        .slice(0, 3)
+        .slice(0, 4)
     : posts.slice(0, 3)
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -56,82 +55,86 @@ export function SearchDialog({
   }
 
   return (
-    <div
-      className="dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    <Dialog
+      isOpen={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose()
+      }}
+      width={560}
+      maxHeight="84dvh"
+      purpose="info"
+      padding={3}
     >
-      <section
-        className="search-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="search-title"
-      >
-        <div className="dialog-topline">
-          <span>SEARCH THE JOURNAL</span>
-          <button
-            className="icon-button"
-            onClick={onClose}
-            aria-label="关闭搜索"
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        <h2 id="search-title">寻找一段时光</h2>
-        <form onSubmit={submit}>
-          <Icon name="search" size={23} />
-          <input
-            ref={inputRef}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            placeholder="输入文章、分类或标签…"
-            aria-label="搜索关键词"
-          />
-          {value && (
-            <button
-              type="button"
-              className="clear-search"
-              onClick={() => setValue('')}
-              aria-label="清空输入"
-            >
-              <Icon name="close" size={17} />
-            </button>
-          )}
-          <button className="search-submit" type="submit">
-            搜索
-          </button>
+      <VStack gap={3} className="search-dialog">
+        <DialogHeader
+          title="搜索文章"
+          subtitle="按标题、摘要、分类或标签查找"
+          onOpenChange={(isOpen) => {
+            if (!isOpen) onClose()
+          }}
+          hasDivider
+        />
+        <form onSubmit={submit} className="search-dialog__form">
+          <HStack gap={2} align="end" className="search-row">
+            <TextInput
+              type="search"
+              label="搜索关键词"
+              isLabelHidden
+              value={value}
+              onChange={setValue}
+              placeholder="输入关键词…"
+              startIcon={<Icon name="search" size={18} />}
+              hasClear
+              hasAutoFocus
+              size="lg"
+              width="100%"
+            />
+            <Button type="submit" label="搜索" variant="primary" size="lg" />
+          </HStack>
         </form>
-        <div className="search-suggestions">
-          <div className="suggestion-title">
-            <span>{value ? '匹配的故事' : '最近被阅读'}</span>
-            <small>{suggestions.length} STORIES</small>
-          </div>
-          {suggestions.length ? (
-            suggestions.map((post) => (
-              <button
-                key={post.id}
-                onClick={() => {
-                  onSearch(post.title)
-                  onClose()
-                }}
-              >
-                <span>{post.id}</span>
-                <div>
-                  <strong>{post.title}</strong>
-                  <small>
-                    {post.category} · {post.reading_time} 分钟阅读
-                  </small>
-                </div>
-                <Icon name="arrow" size={17} />
-              </button>
-            ))
-          ) : (
-            <p className="no-suggestion">
-              没有找到相关故事，试试“旅行”或“日常”。
-            </p>
-          )}
-        </div>
-      </section>
-    </div>
+        <AsyncState
+          status={resource.status}
+          error={resource.error}
+          onRetry={resource.retry}
+        >
+          <VStack gap={2} aria-live="polite">
+            <HStack justify="between" align="center">
+              <Text type="label" weight="semibold">
+                {value.trim() ? '匹配的文章' : '最近发布'}
+              </Text>
+              <Text type="supporting" color="secondary">
+                {suggestions.length} 篇
+              </Text>
+            </HStack>
+            {suggestions.length ? (
+              <List hasDividers density="compact" edge="flush">
+                {suggestions.map((post) => (
+                  <ListItem
+                    key={post.id}
+                    label={post.title}
+                    description={`${post.category} · ${post.reading_time} 分钟阅读`}
+                    onClick={() => {
+                      navigate(`/articles/${encodeURIComponent(post.slug)}`)
+                      onClose()
+                    }}
+                    endContent={<Icon name="arrow" size={16} />}
+                  />
+                ))}
+              </List>
+            ) : (
+              <EmptyState
+                title={posts.length ? '没有找到相关文章' : '暂无公开文章'}
+                description={
+                  posts.length
+                    ? '换一个关键词，或试试分类和标签。'
+                    : '文章发布后会出现在这里。'
+                }
+                isCompact
+              />
+            )}
+          </VStack>
+        </AsyncState>
+      </VStack>
+    </Dialog>
   )
 }

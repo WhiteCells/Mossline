@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { LoaderCircle } from "lucide-react";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { Link } from "react-router-dom";
+import { publicHomeUrl } from "../utils/publicSite";
 
 export type ButtonVariant =
   | "primary"
@@ -9,41 +11,109 @@ export type ButtonVariant =
   | "danger";
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+const variantMap = {
+  primary: "primary",
+  secondary: "secondary",
+  outline: "secondary",
+  ghost: "ghost",
+  danger: "destructive",
+} as const;
+
+export interface ButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
+  className?: string;
 }
 
+/** 兼容现有调用的 Astryx Button 封装，统一变体、加载态和图标按钮行为。 */
 export function Button({
   variant = "primary",
   size = "md",
   loading = false,
   leftIcon,
   rightIcon,
-  className = "",
+  className,
   disabled,
   children,
   type = "button",
+  title,
   ...props
 }: ButtonProps) {
+  const iconOnly = size === "icon";
+  const label =
+    typeof children === "string"
+      ? children
+      : (props["aria-label"] ?? title ?? "");
   return (
-    <button
-      type={type}
-      className={`ui-button ui-button--${variant} ui-button--${size} ${className}`.trim()}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
+    <AstryxButton
       {...props}
+      label={label}
+      type={type}
+      variant={variantMap[variant]}
+      size={iconOnly ? "md" : size}
+      isIconOnly={iconOnly}
+      icon={iconOnly ? (children ?? leftIcon) : leftIcon}
+      endContent={iconOnly ? undefined : rightIcon}
+      isLoading={loading}
+      isDisabled={disabled}
+      tooltip={title}
+      className={className}
     >
-      {loading ? (
-        <LoaderCircle className="ui-spin" aria-hidden="true" />
-      ) : (
-        leftIcon
-      )}
-      {children && <span>{children}</span>}
-      {!loading && rightIcon}
-    </button>
+      {!iconOnly && typeof children !== "string" ? children : undefined}
+    </AstryxButton>
+  );
+}
+
+export interface LinkButtonProps {
+  to?: string;
+  href?: string;
+  target?: string;
+  rel?: string;
+  variant?: ButtonVariant;
+  size?: Exclude<ButtonSize, "icon">;
+  leftIcon?: ReactNode;
+  rightIcon?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  onClick?: () => void;
+}
+
+/** 使用 Astryx Button 渲染站内或站外链接，站内自动走 React Router。 */
+export function LinkButton({
+  to,
+  href,
+  target,
+  rel,
+  variant = "primary",
+  size = "md",
+  leftIcon,
+  rightIcon,
+  children,
+  className,
+  onClick,
+}: LinkButtonProps) {
+  const destination = href === "/" ? publicHomeUrl() : (href ?? to ?? "");
+  const isInternal = Boolean(to && !href && !target);
+  const label = typeof children === "string" ? children : "";
+  return (
+    <AstryxButton
+      label={label}
+      href={destination}
+      as={isInternal ? Link : "a"}
+      target={target}
+      rel={target === "_blank" ? (rel ?? "noreferrer") : rel}
+      variant={variantMap[variant]}
+      size={size}
+      icon={leftIcon}
+      endContent={rightIcon}
+      className={className}
+      onClick={onClick}
+    >
+      {typeof children !== "string" ? children : undefined}
+    </AstryxButton>
   );
 }

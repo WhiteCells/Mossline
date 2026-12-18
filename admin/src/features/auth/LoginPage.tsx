@@ -1,18 +1,22 @@
-import { FieldLabel } from "../../shared/ui/FieldLabel";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Leaf,
   LockKeyhole,
   Moon,
   Sun,
   UserRound,
 } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Text } from "@astryxdesign/core/Text";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useAdminTheme } from "../../shared/hooks/useAdminTheme";
 import { useAuth } from "./AuthContext";
-import { Button } from "../../shared/ui/Button";
+import { Button, LinkButton } from "../../shared/ui/Button";
 import { messageFromError } from "../../shared/utils/normalize";
 
 export function LoginPage() {
@@ -36,6 +40,7 @@ export function LoginPage() {
       setError("请输入用户名和密码。");
       return;
     }
+    if (submitting) return;
     setSubmitting(true);
     setError("");
     try {
@@ -50,97 +55,80 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
-      <div className="login-toolbar">
-        <a href="/">
-          <ArrowLeft aria-hidden="true" /> 返回首页
-        </a>
+      <HStack gap={1} align="center" className="login-toolbar">
+        <LinkButton
+          href="/"
+          variant="ghost"
+          size="sm"
+          leftIcon={<ArrowLeft aria-hidden="true" />}
+        >
+          返回首页
+        </LinkButton>
         <Button
           variant="ghost"
           size="icon"
           aria-label={theme === "dark" ? "切换至浅色主题" : "切换至深色主题"}
+          title={theme === "dark" ? "浅色主题" : "深色主题"}
           onClick={toggleTheme}
         >
-          {theme === "dark" ? <Sun /> : <Moon />}
-        </Button>
-      </div>
-      <section className="login-story" aria-hidden="true">
-        <div className="login-brand">
-          <span>
-            <Leaf />
-          </span>
-          Mossline
-        </div>
-        <div className="login-quote">
-          <p>
-            把每一段被认真记录的时间，
-            <br />
-            安静地留在这里。
-          </p>
-          <small>MOSSLINE · CONTENT STUDIO</small>
-        </div>
-        <div className="login-landscape">
-          <i />
-          <i />
-          <i />
-        </div>
-      </section>
-      <section className="login-panel">
-        <form className="login-form" onSubmit={submit} noValidate>
-          <div className="login-mobile-brand">
-            <Leaf /> Mossline
-          </div>
-          <p className="page-header__eyebrow">WELCOME BACK</p>
-          <h1>登录管理端</h1>
-          <p className="login-intro">管理文章、动态与站点内容。</p>
-          <div className="field">
-            <FieldLabel htmlFor="username">用户名</FieldLabel>
-            <div className="input-with-icon">
-              <UserRound />
-              <input
-                id="username"
-                className="input"
-                autoComplete="username"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? "login-error" : undefined}
-                autoFocus
-              />
-            </div>
-          </div>
-          <div className="field">
-            <FieldLabel htmlFor="password">密码</FieldLabel>
-            <div className="input-with-icon">
-              <LockKeyhole />
-              <input
-                id="password"
-                className="input"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? "login-error" : undefined}
-              />
-            </div>
-          </div>
-          {error && (
-            <div id="login-error" className="login-error" role="alert">
-              {error}
-            </div>
+          {theme === "dark" ? (
+            <Sun aria-hidden="true" />
+          ) : (
+            <Moon aria-hidden="true" />
           )}
-          <Button
-            type="submit"
-            size="lg"
-            loading={submitting}
-            rightIcon={<ArrowRight />}
-            disabled={!username.trim() || !password}
-          >
-            登录
-          </Button>
-          <small className="login-help">循着时间的纹理，继续今天的书写。</small>
+        </Button>
+      </HStack>
+
+      <VStack as="section" className="login-form-panel">
+        <form className="login-form" onSubmit={submit} noValidate>
+          <VStack gap={4}>
+            <VStack gap={1} className="login-heading">
+              <Text type="supporting" weight="semibold" className="login-brand">
+                Mossline
+              </Text>
+              <Heading level={1} className="login-title">
+                登录管理端
+              </Heading>
+            </VStack>
+            {error && (
+              <VStack role="alert">
+                <Banner status="error" title={error} container="card" />
+              </VStack>
+            )}
+            <TextInput
+              label="用户名"
+              placeholder="输入用户名"
+              value={username}
+              onChange={setUsername}
+              autoComplete="username"
+              startIcon={<UserRound aria-hidden="true" />}
+              size="lg"
+              width="100%"
+            />
+            <TextInput
+              label="密码"
+              placeholder="输入密码"
+              type="password"
+              value={password}
+              onChange={setPassword}
+              autoComplete="current-password"
+              startIcon={<LockKeyhole aria-hidden="true" />}
+              size="lg"
+              width="100%"
+            />
+            <Button
+              type="submit"
+              size="lg"
+              loading={submitting}
+              rightIcon={<ArrowRight aria-hidden="true" />}
+              disabled={!username.trim() || !password}
+              className="login-submit"
+            >
+              登录
+            </Button>
+          </VStack>
         </form>
-      </section>
+      </VStack>
     </main>
   );
 }

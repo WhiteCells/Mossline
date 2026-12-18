@@ -1,28 +1,43 @@
 import {
-  useEffect,
+  Suspense,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import {
-  Bell,
-  ChevronDown,
-  LogOut,
-  Leaf,
   ArrowUpRight,
-  Menu,
+  Bell,
+  LogOut,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
   Sun,
   UserRound,
-  X,
   type LucideIcon,
 } from "lucide-react";
+import { AppShell } from "@astryxdesign/core/AppShell";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import {
+  BreadcrumbItem as AstryxBreadcrumbItem,
+  Breadcrumbs,
+} from "@astryxdesign/core/Breadcrumbs";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { HStack } from "@astryxdesign/core/HStack";
+import { useMediaQuery } from "@astryxdesign/core/hooks";
+import {
+  SideNav,
+  SideNavItem,
+  SideNavSection,
+} from "@astryxdesign/core/SideNav";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { Text } from "@astryxdesign/core/Text";
+import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useAdminTheme } from "../../shared/hooks/useAdminTheme";
-import { Button } from "../../shared/ui";
+import { Button, LoadingState } from "../../shared/ui";
+import { publicHomeUrl } from "../../shared/utils/publicSite";
 
 export type SystemStatus = "operational" | "degraded" | "offline";
 export type { ThemeMode } from "../../shared/hooks/useAdminTheme";
@@ -65,15 +80,16 @@ export interface AdminLayoutProps {
 
 const statusContent: Record<
   SystemStatus,
-  { label: string; tone: "success" | "warning" | "danger" }
+  { label: string; variant: "success" | "warning" | "error" }
 > = {
-  operational: { label: "系统运行正常", tone: "success" },
-  degraded: { label: "部分服务异常", tone: "warning" },
-  offline: { label: "服务不可用", tone: "danger" },
+  operational: { label: "系统运行正常", variant: "success" },
+  degraded: { label: "部分服务异常", variant: "warning" },
+  offline: { label: "服务不可用", variant: "error" },
 };
 
-function initials(name: string) {
-  return Array.from(name.trim()).slice(0, 2).join("").toUpperCase() || "U";
+function isItemActive(pathname: string, item: AdminNavItem) {
+  if (item.end || item.to === "/") return pathname === item.to;
+  return pathname === item.to || pathname.startsWith(`${item.to}/`);
 }
 
 export function AdminLayout({
@@ -85,82 +101,34 @@ export function AdminLayout({
   onNotificationsClick,
   onLogout,
   brandName = "Mossline",
-  brandSubtitle = "内容管理后台",
+  brandSubtitle = "后台",
   brandMark,
   children,
   headerActions,
   profilePath,
 }: AdminLayoutProps) {
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const compact = useMediaQuery("(max-width: 40rem)");
   const { theme, toggleTheme } = useAdminTheme();
   const location = useLocation();
   const contentRef = useRef<HTMLElement>(null);
+  const previousPath = useRef(location.pathname);
   const pageName =
     navigation
       .flatMap((group) => group.items)
-      .find((item) =>
-        item.to === "/"
-          ? location.pathname === "/"
-          : location.pathname === item.to ||
-            location.pathname.startsWith(item.to + "/"),
-      )?.label ?? "内容管理";
-  const userMenuRef = useRef<HTMLDivElement>(null);
+      .find((item) => isItemActive(location.pathname, item))?.label ??
+    "内容管理";
   const currentStatus = statusContent[systemStatus];
+  const statusLabel = systemStatusText ?? currentStatus.label;
 
   useLayoutEffect(() => {
+    if (previousPath.current === location.pathname) return;
+    previousPath.current = location.pathname;
+    contentRef.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const animation = contentRef.current?.animate(
-      [
-        { opacity: 0, transform: "translateY(6px)" },
-        { opacity: 1, transform: "translateY(0)" },
-      ],
-      { duration: 180, easing: "ease-out" },
-    );
-    return () => animation?.cancel();
   }, [location.pathname]);
 
-  useEffect(() => {
-    setMobileSidebarOpen(false);
-    setUserMenuOpen(false);
-  }, [user]);
-
-  useEffect(() => {
-    if (!userMenuOpen) return;
-    const handleClick = (event: MouseEvent) => {
-      if (!userMenuRef.current?.contains(event.target as Node))
-        setUserMenuOpen(false);
-    };
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setUserMenuOpen(false);
-    };
-    document.addEventListener("mousedown", handleClick);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [userMenuOpen]);
-
-  useEffect(() => {
-    if (!mobileSidebarOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileSidebarOpen(false);
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [mobileSidebarOpen]);
-
-  const closeMobileSidebar = () => setMobileSidebarOpen(false);
   const handleLogout = () => {
-    setUserMenuOpen(false);
     try {
       void Promise.resolve(onLogout()).catch(() => undefined);
     } catch {
@@ -168,209 +136,201 @@ export function AdminLayout({
     }
   };
 
-  return (
-    <div
-      className={`admin-shell ${sidebarCollapsed ? "admin-shell--collapsed" : ""}`}
+  const nav = (
+    <SideNav
+      aria-label="管理后台导航"
+      className="admin-side-nav"
+      data-rail={collapsed ? "collapsed" : "expanded"}
+      collapsible={{
+        isCollapsed: collapsed,
+        onCollapsedChange: setCollapsed,
+        hasButton: true,
+      }}
+      footer={
+        <HStack
+          gap={2}
+          align="center"
+          justify={collapsed ? "center" : "start"}
+          padding={2}
+        >
+          <StatusDot
+            variant={currentStatus.variant}
+            label={statusLabel}
+            tooltip={collapsed ? statusLabel : undefined}
+          />
+          {!collapsed && <Text type="supporting">{statusLabel}</Text>}
+        </HStack>
+      }
     >
-      {mobileSidebarOpen && (
-        <button
-          className="admin-shell__scrim"
-          onClick={closeMobileSidebar}
-          aria-label="关闭导航"
-        />
-      )}
-      <aside
-        className={`admin-sidebar ${mobileSidebarOpen ? "admin-sidebar--open" : ""}`}
-        aria-label="管理后台导航"
-      >
-        <div className="admin-sidebar__brand">
-          <div className="admin-sidebar__mark" aria-hidden="true">
-            {brandMark ?? <Leaf strokeWidth={1.7} />}
-          </div>
-          <div className="admin-sidebar__brand-copy">
-            <strong>{brandName}</strong>
-            <span>{brandSubtitle}</span>
-          </div>
-          <Button
-            className="admin-sidebar__mobile-close"
-            variant="ghost"
-            size="icon"
-            aria-label="关闭导航"
-            onClick={closeMobileSidebar}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        </div>
-        <nav className="admin-sidebar__nav">
-          {navigation.map((group, groupIndex) => (
-            <div
-              className="admin-sidebar__group"
-              key={group.label ?? groupIndex}
-            >
-              {group.label && (
-                <p className="admin-sidebar__group-label">{group.label}</p>
-              )}
-              {group.items.map(({ label, to, icon: Icon, badge, end }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={end}
-                  onClick={closeMobileSidebar}
-                  title={sidebarCollapsed ? label : undefined}
-                  className={({ isActive }) =>
-                    `admin-sidebar__link ${isActive ? "admin-sidebar__link--active" : ""}`
-                  }
-                >
-                  <Icon aria-hidden="true" />
-                  <span>{label}</span>
-                  {badge !== undefined && (
-                    <span className="admin-sidebar__badge">{badge}</span>
-                  )}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="admin-sidebar__footer">
-          <div className="admin-sidebar__status">
-            <span
-              className={`admin-status-dot admin-status-dot--${systemStatus}`}
-            />
-            <span>{systemStatusText ?? currentStatus.label}</span>
-          </div>
-          <Button
-            className="admin-sidebar__collapse"
-            variant="ghost"
-            size="sm"
-            leftIcon={
-              sidebarCollapsed ? (
-                <PanelLeftOpen aria-hidden="true" />
-              ) : (
-                <PanelLeftClose aria-hidden="true" />
-              )
-            }
-            onClick={() => setSidebarCollapsed((value) => !value)}
-            aria-label={sidebarCollapsed ? "展开侧边栏" : "收起侧边栏"}
-          >
-            {sidebarCollapsed ? null : "收起侧栏"}
-          </Button>
-        </div>
-      </aside>
+      {navigation.map((group, groupIndex) => (
+        <SideNavSection
+          key={group.label ?? groupIndex}
+          title={group.label ?? "总览"}
+          isHeaderHidden={!group.label}
+        >
+          {group.items.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <SideNavItem
+                key={item.to}
+                label={item.label}
+                icon={<IconComponent aria-hidden="true" />}
+                href={item.to}
+                as={Link}
+                isSelected={isItemActive(location.pathname, item)}
+                endContent={
+                  item.badge !== undefined ? (
+                    <Badge label={item.badge} variant="neutral" />
+                  ) : undefined
+                }
+              />
+            );
+          })}
+        </SideNavSection>
+      ))}
+    </SideNav>
+  );
 
-      <div className="admin-shell__main">
-        <header className="admin-topbar">
-          <div className="admin-topbar__leading">
-            <Button
-              className="admin-topbar__menu"
-              variant="ghost"
-              size="icon"
-              aria-label="打开导航"
-              onClick={() => setMobileSidebarOpen(true)}
-            >
-              <Menu aria-hidden="true" />
-            </Button>
-            <div className="admin-topbar__breadcrumb">
-              <span>工作台</span>
-              <span aria-hidden="true">/</span>
-              <strong>{pageName}</strong>
-            </div>
-          </div>
-          <div className="admin-topbar__actions">
-            {headerActions}
-            <a
-              className="admin-topbar__site-link"
-              href="/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span>访问首页</span>
-              <ArrowUpRight aria-hidden="true" />
-            </a>
+  const topNav = (
+    <TopNav
+      label="管理端顶部导航"
+      heading={
+        <TopNavHeading
+          logo={brandMark}
+          logoLabel={brandName}
+          heading={brandName}
+          headingHref="/"
+          as={Link}
+        />
+      }
+      startContent={
+        <Breadcrumbs variant="supporting" label="当前位置">
+          <AstryxBreadcrumbItem href="/" as={Link}>
+            {brandSubtitle}
+          </AstryxBreadcrumbItem>
+          <AstryxBreadcrumbItem isCurrent>{pageName}</AstryxBreadcrumbItem>
+        </Breadcrumbs>
+      }
+      endContent={
+        <HStack gap={1} align="center">
+          {headerActions}
+          {onNotificationsClick && (
             <Button
               variant="ghost"
               size="icon"
               aria-label={
-                theme === "dark" ? "切换至浅色主题" : "切换至深色主题"
+                notificationCount > 0
+                  ? `${notificationCount} 条未读通知`
+                  : "通知"
               }
-              title={theme === "dark" ? "浅色主题" : "深色主题"}
-              onClick={toggleTheme}
+              title={
+                notificationCount > 0
+                  ? `${notificationCount} 条未读通知`
+                  : "通知"
+              }
+              onClick={onNotificationsClick}
             >
-              {theme === "dark" ? (
-                <Sun aria-hidden="true" />
-              ) : (
-                <Moon aria-hidden="true" />
-              )}
+              <Bell aria-hidden="true" />
             </Button>
-            {onNotificationsClick && (
-              <button
-                className="admin-topbar__notification"
-                type="button"
-                onClick={onNotificationsClick}
-                aria-label={
-                  notificationCount > 0
-                    ? `${notificationCount} 条未读通知`
-                    : "通知"
-                }
-              >
-                <Bell aria-hidden="true" />
-                {notificationCount > 0 && (
-                  <span>
-                    {notificationCount > 99 ? "99+" : notificationCount}
-                  </span>
-                )}
-              </button>
+          )}
+          <AstryxButton
+            label="查看站点"
+            isIconOnly={compact}
+            variant="ghost"
+            size="sm"
+            href={publicHomeUrl()}
+            as="a"
+            target="_blank"
+            rel="noreferrer"
+            icon={<ArrowUpRight aria-hidden="true" />}
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={theme === "dark" ? "切换至浅色主题" : "切换至深色主题"}
+            title={theme === "dark" ? "浅色主题" : "深色主题"}
+            onClick={toggleTheme}
+          >
+            {theme === "dark" ? (
+              <Sun aria-hidden="true" />
+            ) : (
+              <Moon aria-hidden="true" />
             )}
-            <div className="admin-user-menu" ref={userMenuRef}>
-              <button
-                type="button"
-                className="admin-user-menu__trigger"
-                aria-label="账号菜单"
-                aria-haspopup="menu"
-                aria-expanded={userMenuOpen}
-                onClick={() => setUserMenuOpen((value) => !value)}
-              >
-                <span className="admin-avatar">
-                  {user.avatarUrl ? (
-                    <img src={user.avatarUrl} alt="" />
-                  ) : (
-                    initials(user.name)
-                  )}
-                </span>
-                <span className="admin-user-menu__copy">
-                  <strong>{user.name}</strong>
-                  <small>{user.role ?? user.email}</small>
-                </span>
-                <ChevronDown aria-hidden="true" />
-              </button>
-              {userMenuOpen && (
-                <div className="admin-user-menu__popover" role="menu">
-                  <div className="admin-user-menu__summary">
-                    <strong>{user.name}</strong>
-                    {user.email && <span>{user.email}</span>}
-                  </div>
-                  {profilePath && (
-                    <NavLink
-                      to={profilePath}
-                      role="menuitem"
-                      onClick={() => setUserMenuOpen(false)}
-                    >
-                      <UserRound aria-hidden="true" />
-                      个人资料
-                    </NavLink>
-                  )}
-                  <button type="button" role="menuitem" onClick={handleLogout}>
-                    <LogOut aria-hidden="true" />
-                    退出登录
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
-        <main className="admin-content" ref={contentRef}>
-          {children ?? <Outlet />}
-        </main>
-      </div>
-    </div>
+          </Button>
+          <DropdownMenu
+            button={{
+              label: user.name,
+              variant: "ghost",
+              size: "sm",
+              isIconOnly: compact,
+              icon: (
+                <Avatar
+                  name={user.name}
+                  src={user.avatarUrl}
+                  size="sm"
+                  tooltip={false}
+                />
+              ),
+            }}
+            hasChevron
+            alignment="end"
+            placement="below"
+            menuWidth={230}
+            header={
+              <VStack gap={0.5} padding={2}>
+                <Text type="body" weight="semibold">
+                  {user.name}
+                </Text>
+                {user.role && (
+                  <Text type="supporting" color="secondary">
+                    {user.role}
+                  </Text>
+                )}
+                {user.email && (
+                  <Text type="supporting" color="secondary">
+                    {user.email}
+                  </Text>
+                )}
+              </VStack>
+            }
+            items={[
+              ...(profilePath
+                ? [
+                    {
+                      label: "个人资料",
+                      icon: <UserRound aria-hidden="true" />,
+                      href: profilePath,
+                    },
+                  ]
+                : []),
+              {
+                label: "退出登录",
+                icon: <LogOut aria-hidden="true" />,
+                variant: "destructive" as const,
+                onClick: handleLogout,
+              },
+            ]}
+          />
+        </HStack>
+      }
+    />
+  );
+
+  return (
+    <AppShell
+      topNav={topNav}
+      sideNav={nav}
+      height="auto"
+      variant="section"
+      contentPadding={0}
+    >
+      <VStack ref={contentRef} tabIndex={-1} className="admin-content">
+        <Suspense fallback={<LoadingState label="正在加载管理模块…" />}>
+          <VStack key={location.pathname} gap={4} className="route-content">
+            {children ?? <Outlet />}
+          </VStack>
+        </Suspense>
+      </VStack>
+    </AppShell>
   );
 }

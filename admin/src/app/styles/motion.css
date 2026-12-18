@@ -1,0 +1,29 @@
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root) {
+  animation-duration: var(--duration-medium);
+  animation-timing-function: var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-content {
+    animation: route-enter var(--duration-medium-min) var(--ease-standard);
+  }
+}
+
+@keyframes route-enter {
+  from {
+    opacity: 0.45;
+    translate: 0 var(--spacing-1);
+  }
+}

@@ -1,4 +1,3 @@
-import { FieldLabel } from "../../shared/ui/FieldLabel";
 import { useEffect, useRef, useState, type Key } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,11 +13,21 @@ import {
 import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../../shared/ui/DataTable";
-import { FilterBar } from "../../shared/ui/FilterBar";
+import { FilterBar, FilterSelect } from "../../shared/ui/FilterBar";
 import { Modal } from "../../shared/ui/Modal";
 import { PageHeader } from "../../shared/ui/PageHeader";
 import { Pagination } from "../../shared/ui/Pagination";
 import { useToast } from "../../shared/ui/Toast";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Card } from "@astryxdesign/core/Card";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Icon } from "@astryxdesign/core/Icon";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue";
 import { useListParams } from "../../shared/hooks/useListParams";
 import { apiClient } from "../../shared/api/api";
@@ -152,21 +161,29 @@ export function AttachmentsPage() {
       header: "附件",
       sortable: true,
       cell: (item) => (
-        <div className="attachment-cell">
-          <span>
-            {item.mime_type.startsWith("image/") ? (
-              <img src={item.url} alt="" loading="lazy" />
-            ) : (
-              <File />
-            )}
-          </span>
-          <div>
-            <strong>{item.name}</strong>
-            <small>
+        <HStack gap={3} align="center" className="attachment-cell">
+          {item.mime_type.startsWith("image/") ? (
+            <Avatar
+              name={item.name}
+              src={item.url}
+              shape="rounded"
+              size="md"
+              tooltip={false}
+            />
+          ) : (
+            <Card variant="muted" padding={2}>
+              <Icon icon={File} size="sm" color="secondary" />
+            </Card>
+          )}
+          <VStack gap={0} className="attachment-cell__copy">
+            <Text weight="medium" maxLines={1}>
+              {item.name}
+            </Text>
+            <Text type="supporting" maxLines={1}>
               {item.mime_type} · {formatBytes(item.size)}
-            </small>
-          </div>
-        </div>
+            </Text>
+          </VStack>
+        </HStack>
       ),
     },
     {
@@ -174,12 +191,16 @@ export function AttachmentsPage() {
       header: "关联",
       cell: (item) =>
         item.references?.length ? (
-          <button className="reference-count" onClick={() => setPreview(item)}>
-            <Link2 />
+          <Button
+            variant="ghost"
+            size="sm"
+            leftIcon={<Link2 aria-hidden="true" />}
+            onClick={() => setPreview(item)}
+          >
             {item.references.length} 处
-          </button>
+          </Button>
         ) : (
-          <span className="muted">未关联</span>
+          <Text type="supporting">未关联</Text>
         ),
     },
     {
@@ -204,7 +225,7 @@ export function AttachmentsPage() {
       align: "right",
       width: 180,
       cell: (item) => (
-        <div className="table-actions">
+        <HStack gap={0.5} justify="end" className="table-actions">
           <Button
             size="icon"
             variant="ghost"
@@ -241,7 +262,7 @@ export function AttachmentsPage() {
           >
             <Trash2 />
           </Button>
-        </div>
+        </HStack>
       ),
     },
   ];
@@ -272,17 +293,29 @@ export function AttachmentsPage() {
         }
       />
       {uploads.length > 0 && (
-        <section className="upload-queue">
-          {uploads.map((item) => (
-            <div key={item.name}>
-              <div>
-                <strong>{item.name}</strong>
-                <span>{item.error || `${item.progress}%`}</span>
-              </div>
-              <progress max={100} value={item.progress} />
-            </div>
-          ))}
-        </section>
+        <Card padding={4} className="upload-queue">
+          <VStack gap={3}>
+            {uploads.map((item) => (
+              <VStack gap={1} key={item.name}>
+                <HStack justify="between" gap={3} align="center">
+                  <Text weight="medium" maxLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text type="supporting">
+                    {item.error || `${item.progress}%`}
+                  </Text>
+                </HStack>
+                <ProgressBar
+                  label={`${item.name} 上传进度`}
+                  isLabelHidden
+                  max={100}
+                  value={item.progress}
+                  variant={item.error ? "error" : "accent"}
+                />
+              </VStack>
+            ))}
+          </VStack>
+        </Card>
       )}
       <FilterBar
         search={search}
@@ -301,27 +334,27 @@ export function AttachmentsPage() {
           ) : undefined
         }
       >
-        <select
+        <FilterSelect
+          label="类型筛选"
           value={String(query.type ?? "")}
-          onChange={(event) =>
-            update({ type: event.target.value } as never, true)
-          }
-        >
-          <option value="">全部类型</option>
-          <option value="image">图片</option>
-          <option value="document">文档</option>
-          <option value="other">其他</option>
-        </select>
-        <select
+          onChange={(value) => update({ type: value } as never, true)}
+          options={[
+            { value: "", label: "全部类型" },
+            { value: "image", label: "图片" },
+            { value: "document", label: "文档" },
+            { value: "other", label: "其他" },
+          ]}
+        />
+        <FilterSelect
+          label="关联筛选"
           value={String(query.referenced ?? "")}
-          onChange={(event) =>
-            update({ referenced: event.target.value } as never, true)
-          }
-        >
-          <option value="">全部关联</option>
-          <option value="true">已关联</option>
-          <option value="false">未关联</option>
-        </select>
+          onChange={(value) => update({ referenced: value } as never, true)}
+          options={[
+            { value: "", label: "全部关联" },
+            { value: "true", label: "已关联" },
+            { value: "false", label: "未关联" },
+          ]}
+        />
       </FilterBar>
       <DataTable
         columns={columns}
@@ -355,50 +388,46 @@ export function AttachmentsPage() {
         title={preview?.name || "附件预览"}
         size="lg"
       >
-        <div className="attachment-preview">
+        <VStack gap={4} className="attachment-preview">
           {preview?.mime_type.startsWith("image/") ? (
-            <img src={preview.url} alt={preview.name} />
+            <img className="attachment-preview__image" src={preview.url} alt={preview.name} />
           ) : (
-            <div className="file-preview">
-              <File />
-              <a href={preview?.url} target="_blank" rel="noreferrer">
-                在新窗口打开文件
-              </a>
-            </div>
+            <Card variant="muted" padding={5}>
+              <VStack gap={3} hAlign="center">
+                <Icon icon={File} size="lg" color="secondary" />
+                <a href={preview?.url} target="_blank" rel="noreferrer">
+                  在新窗口打开文件
+                </a>
+              </VStack>
+            </Card>
           )}
-          <dl>
-            <div>
-              <dt>地址</dt>
-              <dd>{preview?.url}</dd>
-            </div>
-            <div>
-              <dt>类型</dt>
-              <dd>{preview?.mime_type}</dd>
-            </div>
-            <div>
-              <dt>大小</dt>
-              <dd>{formatBytes(preview?.size)}</dd>
-            </div>
-          </dl>
-          <h3>关联对象</h3>
-          {preview?.references?.length ? (
-            <div className="reference-list">
-              {preview.references.map((ref) =>
-                ref.url ? (
-                  <a href={ref.url} key={`${ref.type}-${ref.id}`}>
-                    {ref.type} · {ref.title}
-                  </a>
-                ) : (
-                  <span key={`${ref.type}-${ref.id}`}>
-                    {ref.type} · {ref.title}
-                  </span>
-                ),
-              )}
-            </div>
-          ) : (
-            <p className="muted">此附件未关联内容。</p>
-          )}
-        </div>
+          <MetadataList>
+            <MetadataListItem label="地址">{preview?.url}</MetadataListItem>
+            <MetadataListItem label="类型">{preview?.mime_type}</MetadataListItem>
+            <MetadataListItem label="大小">
+              {formatBytes(preview?.size)}
+            </MetadataListItem>
+          </MetadataList>
+          <VStack gap={2}>
+            <Text type="label">关联对象</Text>
+            {preview?.references?.length ? (
+              <List hasDividers density="compact" edge="flush">
+                {preview.references.map((ref) => (
+                  <ListItem
+                    key={`${ref.type}-${ref.id}`}
+                    label={ref.title}
+                    description={ref.type}
+                    href={ref.url}
+                  />
+                ))}
+              </List>
+            ) : (
+              <Text type="body" color="secondary">
+                此附件未关联内容。
+              </Text>
+            )}
+          </VStack>
+        </VStack>
       </Modal>
       <Modal
         open={renaming !== null}
@@ -420,15 +449,12 @@ export function AttachmentsPage() {
           </>
         }
       >
-        <div className="field">
-          <FieldLabel htmlFor="attachment-name">文件名</FieldLabel>
-          <input
-            id="attachment-name"
-            className="input"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </div>
+        <TextInput
+          label="文件名"
+          value={name}
+          onChange={setName}
+          width="100%"
+        />
       </Modal>
       <ConfirmDialog
         open={deleting !== null}

@@ -1,4 +1,6 @@
 import type { Post } from './types'
+import { Text } from '@astryxdesign/core/Text'
+import { VStack } from '@astryxdesign/core/VStack'
 import { PostCard } from './PostCard'
 
 interface PostCollectionProps {
@@ -9,27 +11,23 @@ interface PostCollectionProps {
 
 export function PostCollection({
   posts,
-  emptyTitle = '这里还没有留下痕迹',
-  emptyDescription = '新的故事正在慢慢生长。',
+  emptyTitle = '暂无文章',
+  emptyDescription,
 }: PostCollectionProps) {
   if (!posts.length) {
     return (
-      <div className="state-panel empty-panel">
-        <div className="empty-illustration">
-          <span />
-          <i />
-        </div>
-        <h3>{emptyTitle}</h3>
-        <p>{emptyDescription}</p>
-      </div>
+      <VStack gap={1} className="journal-empty">
+        <Text weight="semibold">{emptyTitle}</Text>
+        {emptyDescription && <Text color="secondary">{emptyDescription}</Text>}
+      </VStack>
     )
   }
 
   return (
-    <div className="posts-list">
-      {posts.map((post, index) => (
-        <PostCard key={post.id} post={post} index={index} />
+    <VStack className="posts-list">
+      {posts.map((post) => (
+        <PostCard key={post.id} post={post} />
       ))}
-    </div>
+    </VStack>
   )
 }

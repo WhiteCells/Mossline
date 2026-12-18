@@ -10,10 +10,9 @@ export function DiscoverSection({ posts }: DiscoverSectionProps) {
   const navigate = useNavigate()
   const categories = [...new Set(posts.map((post) => post.category))]
     .slice(0, 4)
-    .map((name, index) => ({
+    .map((name) => ({
       name,
       count: posts.filter((post) => post.category === name).length,
-      color: ['pink', 'blue', 'green', 'amber'][index],
     }))
   const tags = [...new Set(posts.flatMap((post) => post.tags))].slice(0, 10)
 
@@ -46,9 +45,7 @@ export function DiscoverSection({ posts }: DiscoverSectionProps) {
                     )
                   }
                 >
-                  <span className={`category-index ${category.color}`}>
-                    0{index + 1}
-                  </span>
+                  <span className="category-index">0{index + 1}</span>
                   <strong>{category.name}</strong>
                   <small>{category.count} 篇</small>
                   <Icon name="arrow" size={16} />

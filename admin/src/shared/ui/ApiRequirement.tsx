@@ -1,10 +1,5 @@
-import { Info } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
 
 export function ApiRequirement({ children }: { children: string }) {
-  return (
-    <div className="api-notice">
-      <Info size={18} aria-hidden="true" />
-      <span>{children}</span>
-    </div>
-  );
+  return <Banner status="warning" title={children} container="card" />;
 }

@@ -3,11 +3,12 @@ import {
   useCallback,
   useContext,
   useMemo,
-  useState,
+  useRef,
   type ReactNode,
 } from "react";
-import { AlertCircle, CheckCircle2, Info, X, XCircle } from "lucide-react";
-import { Button } from "./Button";
+import { useToast as useAstryxToast } from "@astryxdesign/core/Toast";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 
 export type ToastTone = "success" | "error" | "warning" | "info";
 
@@ -18,10 +19,6 @@ export interface ToastInput {
   duration?: number;
 }
 
-interface ToastItem extends ToastInput {
-  id: number;
-}
-
 interface ToastContextValue {
   toast: (input: ToastInput) => number;
   dismiss: (id: number) => void;
@@ -29,70 +26,50 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const icons: Record<ToastTone, ReactNode> = {
-  success: <CheckCircle2 aria-hidden="true" />,
-  error: <XCircle aria-hidden="true" />,
-  warning: <AlertCircle aria-hidden="true" />,
-  info: <Info aria-hidden="true" />,
-};
-
 let toastSequence = 0;
 
+/** 用 Astryx Toast 接管通知队列，保留现有 toast({ title, tone }) 调用方式。 */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const showToast = useAstryxToast();
+  const dismissers = useRef(new Map<number, () => void>());
 
   const dismiss = useCallback((id: number) => {
-    setToasts((items) => items.filter((item) => item.id !== id));
+    dismissers.current.get(id)?.();
+    dismissers.current.delete(id);
   }, []);
 
   const toast = useCallback(
     (input: ToastInput) => {
       toastSequence += 1;
       const id = toastSequence;
-      setToasts((items) => [
-        ...items,
-        { ...input, tone: input.tone ?? "info", id },
-      ]);
       const duration = input.duration ?? 4500;
-      if (duration > 0) window.setTimeout(() => dismiss(id), duration);
+      const dismissCurrent = showToast({
+        body: (
+          <VStack gap={0.5}>
+            <Text weight="semibold" color="inherit">
+              {input.title}
+            </Text>
+            {input.description && (
+              <Text type="supporting" color="inherit">
+                {input.description}
+              </Text>
+            )}
+          </VStack>
+        ),
+        type: input.tone === "error" ? "error" : "info",
+        isAutoHide: duration > 0,
+        autoHideDuration: Math.max(duration, 1000),
+        onHide: () => dismissers.current.delete(id),
+      });
+      if (dismissCurrent) dismissers.current.set(id, dismissCurrent);
       return id;
     },
-    [dismiss],
+    [showToast],
   );
 
   const value = useMemo(() => ({ toast, dismiss }), [dismiss, toast]);
 
-  return (
-    <ToastContext.Provider value={value}>
-      {children}
-      <div className="ui-toast-region" aria-live="polite" aria-label="操作通知">
-        {toasts.map((item) => {
-          const tone = item.tone ?? "info";
-          return (
-            <div
-              className={`ui-toast ui-toast--${tone}`}
-              key={item.id}
-              role={tone === "error" ? "alert" : "status"}
-            >
-              <span className="ui-toast__icon">{icons[tone]}</span>
-              <div className="ui-toast__copy">
-                <strong>{item.title}</strong>
-                {item.description && <p>{item.description}</p>}
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="关闭通知"
-                onClick={() => dismiss(item.id)}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </div>
-          );
-        })}
-      </div>
-    </ToastContext.Provider>
-  );
+  return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

@@ -1,19 +1,25 @@
-import { FieldLabel } from "../../shared/ui/FieldLabel";
 import { useEffect, useMemo, useState, type Key } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Edit3, Plus, Power, Trash2 } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../../shared/ui/DataTable";
-import { FilterBar } from "../../shared/ui/FilterBar";
+import { FilterBar, FilterSelect } from "../../shared/ui/FilterBar";
 import { Modal } from "../../shared/ui/Modal";
 import { PageHeader } from "../../shared/ui/PageHeader";
 import { Pagination } from "../../shared/ui/Pagination";
 import { useToast } from "../../shared/ui/Toast";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Grid } from "@astryxdesign/core/Grid";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue";
 import { useListParams } from "../../shared/hooks/useListParams";
 import { apiClient } from "../../shared/api/api";
-import { formatDate, getInitials } from "../../shared/utils/format";
+import { formatDate } from "../../shared/utils/format";
 import {
   getFieldErrors,
   messageFromError,
@@ -178,19 +184,18 @@ export function UsersPage() {
         header: "用户",
         sortable: true,
         cell: (user) => (
-          <div className="user-cell">
-            <span>
-              {user.avatar ? (
-                <img src={user.avatar} alt="" />
-              ) : (
-                getInitials(user.nickname)
-              )}
-            </span>
-            <div>
-              <strong>{user.nickname}</strong>
-              <small>@{user.username || user.id}</small>
-            </div>
-          </div>
+          <HStack gap={3} align="center" className="user-cell">
+            <Avatar
+              name={user.nickname}
+              src={user.avatar}
+              size="md"
+              tooltip={false}
+            />
+            <VStack gap={0}>
+              <Text weight="medium">{user.nickname}</Text>
+              <Text type="supporting">@{user.username || user.id}</Text>
+            </VStack>
+          </HStack>
         ),
       },
       {
@@ -202,7 +207,7 @@ export function UsersPage() {
       {
         key: "role",
         header: "角色",
-        cell: (user) => <span className="role-chip">{user.role}</span>,
+        cell: (user) => <Text type="supporting">{user.role}</Text>,
       },
       {
         key: "status",
@@ -222,7 +227,7 @@ export function UsersPage() {
         align: "right",
         width: 150,
         cell: (user) => (
-          <div className="table-actions">
+          <HStack gap={0.5} justify="end" className="table-actions">
             <Button
               size="icon"
               variant="ghost"
@@ -248,7 +253,7 @@ export function UsersPage() {
             >
               <Trash2 />
             </Button>
-          </div>
+          </HStack>
         ),
       },
     ],
@@ -283,24 +288,16 @@ export function UsersPage() {
           ) : undefined
         }
       >
-        <select
-          value={query.status ?? ""}
-          onChange={(event) => update({ status: event.target.value }, true)}
-        >
-          <option value="">全部状态</option>
-          <option value="active">已启用</option>
-          <option value="disabled">已禁用</option>
-        </select>
-        <select
+        <FilterSelect
+          label="角色筛选"
           value={String(query.role ?? "")}
-          onChange={(event) =>
-            update({ role: event.target.value } as never, true)
-          }
-        >
-          <option value="">全部角色</option>
-          <option value="admin">管理员</option>
-          <option value="editor">编辑</option>
-        </select>
+          onChange={(value) => update({ role: value } as never, true)}
+          options={[
+            { value: "", label: "全部角色" },
+            { value: "admin", label: "管理员" },
+            { value: "editor", label: "编辑" },
+          ]}
+        />
       </FilterBar>
       <DataTable
         columns={columns}
@@ -309,6 +306,15 @@ export function UsersPage() {
         loading={list.isLoading}
         error={list.isError ? messageFromError(list.error) : null}
         onRetry={() => void list.refetch()}
+        statusFilter={{
+          value: query.status ?? "",
+          onChange: (value) => update({ status: value }, true),
+          options: [
+            { value: "", label: "全部状态" },
+            { value: "active", label: "已启用" },
+            { value: "disabled", label: "已禁用" },
+          ],
+        }}
         selectedKeys={selected}
         onSelectionChange={setSelected}
         sort={
@@ -350,7 +356,7 @@ export function UsersPage() {
           </>
         }
       >
-        <div className="form-grid">
+        <Grid columns={{ minWidth: 240 }} gap={4}>
           {(
             [
               ["username", "用户名", "text"],
@@ -364,63 +370,53 @@ export function UsersPage() {
               ],
             ] as const
           ).map(([key, label, type]) => (
-            <div
-              className={`field ${key === "password" ? "field--full" : ""}`}
+            <TextInput
               key={key}
-            >
-              <FieldLabel htmlFor={`user-${key}`}>
-                {label}
-                {["username", "nickname", "email"].includes(key) && (
-                  <span className="required">*</span>
-                )}
-              </FieldLabel>
-              <input
-                id={`user-${key}`}
-                className="input"
-                type={type}
-                value={form[key]}
-                onChange={(event) =>
-                  setForm((value) => ({ ...value, [key]: event.target.value }))
-                }
-                aria-invalid={Boolean(errors[key])}
-              />
-              {errors[key] && (
-                <span className="field-error">{errors[key]}</span>
-              )}
-              {key === "password" && editing !== "new" && (
-                <span className="field-hint">留空表示不修改密码。</span>
-              )}
-            </div>
+              label={label}
+              type={type}
+              value={form[key]}
+              onChange={(value) =>
+                setForm((current) => ({ ...current, [key]: value }))
+              }
+              isRequired={["username", "nickname", "email"].includes(key)}
+              status={
+                errors[key]
+                  ? { type: "error", message: errors[key] }
+                  : undefined
+              }
+              description={
+                key === "password" && editing !== "new"
+                  ? "留空表示不修改密码。"
+                  : undefined
+              }
+              width="100%"
+            />
           ))}
-          <div className="field">
-            <FieldLabel htmlFor="user-role">角色</FieldLabel>
-            <select
-              id="user-role"
-              className="select"
-              value={form.role}
-              onChange={(event) =>
-                setForm((value) => ({ ...value, role: event.target.value }))
-              }
-            >
-              <option value="admin">管理员</option>
-              <option value="editor">编辑</option>
-            </select>
-          </div>
-          <div className="field">
-            <FieldLabel htmlFor="user-status">状态</FieldLabel>
-            <select
-              id="user-status"
-              className="select"
-              value={form.status}
-              onChange={(event) =>
-                setForm((value) => ({ ...value, status: event.target.value }))
-              }
-            >
-              <option value="active">启用</option>
-              <option value="disabled">禁用</option>
-            </select>
-          </div>
-        </div>
+          <Selector
+            label="角色"
+            value={form.role}
+            options={[
+              { value: "admin", label: "管理员" },
+              { value: "editor", label: "编辑" },
+            ]}
+            onChange={(value) =>
+              setForm((current) => ({ ...current, role: value ?? "editor" }))
+            }
+            width="100%"
+          />
+          <Selector
+            label="状态"
+            value={form.status}
+            options={[
+              { value: "active", label: "启用" },
+              { value: "disabled", label: "禁用" },
+            ]}
+            onChange={(value) =>
+              setForm((current) => ({ ...current, status: value ?? "active" }))
+            }
+            width="100%"
+          />
+        </Grid>
       </Modal>
       <ConfirmDialog
         open={deleting !== null}

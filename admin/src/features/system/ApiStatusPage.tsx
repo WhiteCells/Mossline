@@ -1,7 +1,12 @@
 import { useQueries } from "@tanstack/react-query";
-import { CheckCircle2, RefreshCw, Server, XCircle } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { PageHeader } from "../../shared/ui/PageHeader";
+import { Code } from "@astryxdesign/core/Code";
+import { HStack } from "@astryxdesign/core/HStack";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Text } from "@astryxdesign/core/Text";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { apiClient } from "../../shared/api/api";
 import { apiPaths } from "../../shared/api/paths";
 import { messageFromError } from "../../shared/utils/normalize";
@@ -38,55 +43,62 @@ export function ApiStatusPage() {
     })),
   });
   const refresh = () => results.forEach((result) => void result.refetch());
+
   return (
     <>
       <PageHeader
-        title="API 能力状态"
-        description="直接探测管理端依赖的真实接口，不使用模拟数据。"
+        title="API 状态"
         actions={
-          <Button variant="outline" leftIcon={<RefreshCw />} onClick={refresh}>
+          <Button
+            variant="outline"
+            leftIcon={<RefreshCw aria-hidden="true" />}
+            onClick={refresh}
+          >
             重新探测
           </Button>
         }
       />
-      <section className="capability-grid">
-        {checks.map(([label, path], index) => {
-          const result = results[index];
-          const loading = result?.isLoading || result?.isFetching;
-          const ok = result?.isSuccess;
-          return (
-            <article className="capability-card" key={path}>
-              <span
-                className={loading ? "is-loading" : ok ? "is-ok" : "is-error"}
-              >
-                {loading ? <RefreshCw /> : ok ? <CheckCircle2 /> : <XCircle />}
-              </span>
-              <div>
-                <h2>{label}</h2>
-                <code>GET {path}</code>
-                <p>
-                  {loading
-                    ? "正在探测…"
-                    : ok
-                      ? "接口可用"
-                      : messageFromError(result?.error, "接口不可用")}
-                </p>
-              </div>
-            </article>
-          );
-        })}
-      </section>
-      <section className="api-contract">
-        <Server />
-        <div>
-          <h2>仍需后端落实的统一约定</h2>
-          <ul>
-            <li>登录返回 token 后，提供 GET /api/me 返回当前用户。</li>
-            <li>所有写接口统一 Bearer 鉴权、权限校验与字段错误结构。</li>
-            <li>所有列表统一 page、size、total、total_pages 和 items。</li>
-            <li>批量操作与附件关联删除必须事务化处理。</li>
-          </ul>
-        </div>
+      <section
+        className="api-status-list"
+        aria-label="接口探测结果"
+        aria-live="polite"
+      >
+        <List hasDividers density="balanced" edge="flush">
+          {checks.map(([label, path], index) => {
+            const result = results[index];
+            const loading = !result || result.isLoading || result.isFetching;
+            const ok = result?.isSuccess;
+            const state = loading ? "正在探测…" : ok ? "可用" : "不可用";
+            return (
+              <ListItem
+                key={path}
+                label={label}
+                description={
+                  <>
+                    <Code>GET {path}</Code>
+                    {result?.isError && !loading && (
+                      <Text type="supporting" color="secondary">
+                        {messageFromError(result.error)}
+                      </Text>
+                    )}
+                  </>
+                }
+                endContent={
+                  <HStack gap={1.5} align="center">
+                    <StatusDot
+                      variant={loading ? "neutral" : ok ? "success" : "error"}
+                      label={state}
+                      aria-hidden="true"
+                    />
+                    <Text type="supporting" color="secondary">
+                      {state}
+                    </Text>
+                  </HStack>
+                }
+              />
+            );
+          })}
+        </List>
       </section>
     </>
   );

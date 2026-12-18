@@ -1,6 +1,20 @@
-import type { CSSProperties, Key, ReactNode } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { EmptyState, ErrorState, LoadingState } from "./States";
+import type { Key, ReactNode, SetStateAction } from "react";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState as AstryxEmptyState } from "@astryxdesign/core/EmptyState";
+import { usePowerSearchConfig } from "@astryxdesign/core/PowerSearch";
+import {
+  Table,
+  pixel,
+  proportional,
+  useTableFiltering,
+  useTableSelection,
+  useTableSelectionState,
+  useTableSortable,
+} from "@astryxdesign/core/Table";
+import type { TableColumn, TablePlugin } from "@astryxdesign/core/Table";
+import type { FilterOption } from "./FilterBar";
+import { ErrorState, LoadingState } from "./States";
 
 export type SortDirection = "asc" | "desc";
 
@@ -29,6 +43,11 @@ export interface DataTableProps<T> {
   onRetry?: () => void;
   sort?: TableSort;
   onSortChange?: (sort: TableSort) => void;
+  statusFilter?: {
+    value: string;
+    onChange: (value: string) => void;
+    options: readonly FilterOption[];
+  };
   selectedKeys?: Set<Key>;
   onSelectionChange?: (keys: Set<Key>) => void;
   onRowClick?: (row: T) => void;
@@ -38,7 +57,10 @@ export interface DataTableProps<T> {
   caption?: string;
 }
 
-export function DataTable<T>({
+type Row<T> = T & Record<string, unknown>;
+
+/** 在保留业务列配置的前提下，用 Astryx Table 负责语义表格、选择与排序交互。 */
+export function DataTable<T extends object>({
   columns,
   data,
   rowKey,
@@ -47,173 +69,158 @@ export function DataTable<T>({
   onRetry,
   sort,
   onSortChange,
+  statusFilter,
   selectedKeys,
   onSelectionChange,
-  onRowClick,
   emptyTitle,
   emptyDescription,
   emptyAction,
-  caption,
 }: DataTableProps<T>) {
-  if (loading)
+  const rows = data as Row<T>[];
+  const getStringKey = (row: Row<T>) => String(rowKey(row as T));
+  const selectedStrings = new Set(
+    Array.from(selectedKeys ?? [], (key) => String(key)),
+  );
+
+  const { selectionConfig } = useTableSelectionState<Row<T>>({
+    data: rows,
+    idKey: getStringKey,
+    selectedKeys: selectedStrings,
+    setSelectedKeys: (update: SetStateAction<Set<string>>) => {
+      if (!onSelectionChange) return;
+      const nextStrings =
+        typeof update === "function" ? update(selectedStrings) : update;
+      const next = new Set<Key>();
+      nextStrings.forEach((key) => {
+        const found = rows.find((row) => getStringKey(row) === key);
+        next.add(found ? rowKey(found as T) : key);
+      });
+      onSelectionChange(next);
+    },
+  });
+  const selectionPlugin = useTableSelection<Row<T>>(selectionConfig);
+
+  const sortPlugin = useTableSortable<Row<T>>({
+    sort: sort
+      ? [
+          {
+            sortKey: sort.key,
+            direction: sort.direction === "asc" ? "ascending" : "descending",
+          },
+        ]
+      : [],
+    allowUnsortedState: false,
+    onSortChange: (next) => {
+      const first = next[0];
+      if (!first || !onSortChange) return;
+      onSortChange({
+        key: first.sortKey,
+        direction: first.direction === "ascending" ? "asc" : "desc",
+      });
+    },
+  });
+
+  const { config: searchConfig } = usePowerSearchConfig(
+    statusFilter
+      ? [
+          {
+            key: "status",
+            type: "enum",
+            label: "状态",
+            enumValues: statusFilter.options.filter(
+              ({ value }) => value !== "",
+            ),
+          },
+        ]
+      : [],
+  );
+  // Astryx 负责列头交互，筛选值仍由页面同步到 URL 并发给服务端。
+  const filterPlugin = useTableFiltering<Row<T>>({
+    filters: { status: statusFilter?.value || undefined },
+    onFilterChange: (key, value) => {
+      if (key === "status")
+        statusFilter?.onChange(typeof value === "string" ? value : "");
+    },
+    searchConfig,
+  });
+  const hasStatusFilter = Boolean(statusFilter?.value);
+
+  if (loading) {
     return (
-      <div className="ui-table-card">
-        <LoadingState />
-      </div>
+      <Card padding={4} className="ui-table-card">
+        <LoadingState label="正在加载列表…" />
+      </Card>
     );
-  if (error)
+  }
+  if (error && !hasStatusFilter) {
     return (
-      <div className="ui-table-card">
+      <Card padding={4} className="ui-table-card">
         <ErrorState description={error} onRetry={onRetry} />
-      </div>
-    );
-  if (data.length === 0) {
-    return (
-      <div className="ui-table-card">
-        <EmptyState
-          title={emptyTitle}
-          description={emptyDescription}
-          action={emptyAction}
-        />
-      </div>
+      </Card>
     );
   }
 
-  const keys = data.map(rowKey);
-  const allSelected = Boolean(
-    selectedKeys && keys.every((key) => selectedKeys.has(key)),
-  );
-  const partiallySelected = Boolean(
-    selectedKeys && !allSelected && keys.some((key) => selectedKeys.has(key)),
-  );
+  const tableColumns: TableColumn<Row<T>>[] = columns.map((column, index) => ({
+    key: column.key,
+    header: column.header,
+    align:
+      column.align === "right"
+        ? "end"
+        : column.align === "center"
+          ? "center"
+          : "start",
+    width:
+      typeof column.width === "number"
+        ? pixel(column.width)
+        : proportional(index === 0 ? 2 : 1, {
+            minWidth: index === 0 ? 190 : 116,
+          }),
+    sortable: Boolean(column.sortable && onSortChange),
+    filter: column.key === "status" && statusFilter ? "status" : undefined,
+    renderCell: (row) => column.cell(row as T, 0),
+  }));
 
-  const toggleAll = () => {
-    if (!selectedKeys || !onSelectionChange) return;
-    const next = new Set(selectedKeys);
-    if (allSelected) keys.forEach((key) => next.delete(key));
-    else keys.forEach((key) => next.add(key));
-    onSelectionChange(next);
-  };
-
-  const toggleRow = (key: Key) => {
-    if (!selectedKeys || !onSelectionChange) return;
-    const next = new Set(selectedKeys);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    onSelectionChange(next);
-  };
-
-  const handleSort = (column: DataTableColumn<T>) => {
-    if (!column.sortable || !onSortChange) return;
-    const direction: SortDirection =
-      sort?.key === column.key && sort.direction === "asc" ? "desc" : "asc";
-    onSortChange({ key: column.key, direction });
-  };
+  const plugins: Record<string, TablePlugin<Row<T>>> = {};
+  if (selectedKeys && onSelectionChange) plugins.selection = selectionPlugin;
+  if (onSortChange) plugins.sort = sortPlugin;
+  if (statusFilter) plugins.filter = filterPlugin;
 
   return (
-    <div className="ui-table-card">
-      <div className="ui-table-scroll">
-        <table className="ui-table">
-          {caption && <caption className="sr-only">{caption}</caption>}
-          <thead>
-            <tr>
-              {selectedKeys && onSelectionChange && (
-                <th className="ui-table__selection">
-                  <input
-                    type="checkbox"
-                    checked={allSelected}
-                    ref={(element) => {
-                      if (element) element.indeterminate = partiallySelected;
-                    }}
-                    onChange={toggleAll}
-                    aria-label={allSelected ? "取消选择当前页" : "选择当前页"}
-                  />
-                </th>
-              )}
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  className={`ui-table__${column.align ?? "left"} ${column.hideBelow ? `ui-table__hide-${column.hideBelow}` : ""}`}
-                  style={{ width: column.width } as CSSProperties}
-                  scope="col"
-                >
-                  {column.sortable && onSortChange ? (
-                    <button
-                      type="button"
-                      className="ui-table__sort"
-                      onClick={() => handleSort(column)}
-                    >
-                      {column.header}
-                      {sort?.key !== column.key ? (
-                        <ArrowUpDown aria-hidden="true" />
-                      ) : sort.direction === "asc" ? (
-                        <ArrowUp aria-hidden="true" />
-                      ) : (
-                        <ArrowDown aria-hidden="true" />
-                      )}
-                    </button>
-                  ) : (
-                    column.header
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((row, index) => {
-              const key = rowKey(row);
-              const selected = Boolean(selectedKeys?.has(key));
-              return (
-                <tr
-                  key={key}
-                  className={`${selected ? "ui-table__row--selected" : ""} ${onRowClick ? "ui-table__row--clickable" : ""}`.trim()}
-                  onClick={
-                    onRowClick
-                      ? (event) => {
-                          const target = event.target as HTMLElement;
-                          if (
-                            !target.closest(
-                              'button, a, input, select, textarea, [role="button"]',
-                            )
-                          )
-                            onRowClick(row);
-                        }
-                      : undefined
-                  }
-                >
-                  {selectedKeys && onSelectionChange && (
-                    <td
-                      className="ui-table__selection"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selected}
-                        onChange={() => toggleRow(key)}
-                        aria-label={`选择第 ${index + 1} 行`}
-                      />
-                    </td>
-                  )}
-                  {columns.map((column) => (
-                    <td
-                      key={column.key}
-                      className={`ui-table__${column.align ?? "left"} ${column.hideBelow ? `ui-table__hide-${column.hideBelow}` : ""}`}
-                      data-label={
-                        column.headerLabel ??
-                        (typeof column.header === "string"
-                          ? column.header
-                          : undefined)
-                      }
-                    >
-                      {column.cell(row, index)}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <Card padding={0} className="ui-table-card">
+      <Table<Row<T>>
+        data={error ? [] : rows}
+        columns={tableColumns}
+        idKey={getStringKey}
+        density="compact"
+        dividers="rows"
+        hasHover
+        plugins={Object.keys(plugins).length ? plugins : undefined}
+        emptyState={
+          error ? (
+            <ErrorState description={error} onRetry={onRetry} />
+          ) : hasStatusFilter ? (
+            <AstryxEmptyState
+              title="没有符合筛选条件的结果"
+              actions={
+                <Button
+                  label="清除状态筛选"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => statusFilter?.onChange("")}
+                />
+              }
+              isCompact
+            />
+          ) : (
+            <AstryxEmptyState
+              title={emptyTitle ?? "暂无数据"}
+              description={emptyDescription}
+              actions={emptyAction}
+              isCompact
+            />
+          )
+        }
+      />
+    </Card>
   );
 }

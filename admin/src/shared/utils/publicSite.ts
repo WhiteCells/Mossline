@@ -15,13 +15,15 @@ export function buildPublicArticleUrl(slug: string, baseUrl = ""): string {
   }
 }
 
+export function publicHomeUrl(): string {
+  const configuredBase = import.meta.env.VITE_PUBLIC_SITE_URL?.trim();
+  if (configuredBase) return configuredBase;
+  return import.meta.env.DEV
+    ? `${window.location.protocol}//${window.location.hostname}:5173/`
+    : "/";
+}
+
 /** 解析公开文章地址，兼容本地独立端口和生产环境的站点配置 */
 export function publicArticleUrl(slug: string): string {
-  const configuredBase = import.meta.env.VITE_PUBLIC_SITE_URL?.trim();
-  if (configuredBase) return buildPublicArticleUrl(slug, configuredBase);
-  if (import.meta.env.DEV)
-    return buildPublicArticleUrl(slug, "http://localhost:5173");
-
-  // 未配置站点地址时，生产环境使用当前域名下的相对路径
-  return buildPublicArticleUrl(slug);
+  return buildPublicArticleUrl(slug, publicHomeUrl());
 }

@@ -1,12 +1,17 @@
 import type { Post } from './types'
 import type { ResourceState } from '../../shared/hooks/resource'
 import { useEffect, useMemo, useState } from 'react'
+import { Button } from '@astryxdesign/core/Button'
+import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Heading } from '@astryxdesign/core/Heading'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Tab, TabList } from '@astryxdesign/core/TabList'
+import { VStack } from '@astryxdesign/core/VStack'
 import { Icon } from '../../shared/ui/Icon'
 import { PostCard } from './PostCard'
-
-const PAGE_SIZE = 3
-
 import { PostSkeleton } from './PostSkeleton'
+
+const PAGE_SIZE = 10
 
 interface PostsSectionProps {
   resource: ResourceState<Post[]>
@@ -43,33 +48,45 @@ export function PostsSection({
     setVisibleCount(PAGE_SIZE)
   }, [activeCategory, searchQuery])
 
+  useEffect(() => {
+    setActiveCategory('全部')
+  }, [searchQuery])
+
   return (
     <section className="articles-section section-shell">
-      <div className="section-heading">
-        <div>
-          <span className="eyebrow">
-            <i /> LATEST STORIES
-          </span>
-          <h2>{searchQuery ? `“${searchQuery}” 的搜索结果` : '最近的书写'}</h2>
-        </div>
-        <p>把平凡日子里闪光的片刻，认真地写下来。</p>
-      </div>
-
-      {status === 'success' && posts.length > 0 && (
-        <div className="category-filter" aria-label="按分类筛选文章">
-          {categoryNames.map((category) => (
-            <button
-              key={category}
-              className={category === activeCategory ? 'is-active' : ''}
-              onClick={() => setActiveCategory(category)}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
+      {searchQuery && (
+        <HStack
+          gap={3}
+          align="center"
+          justify="between"
+          wrap="wrap"
+          className="section-heading"
+        >
+          <Heading level={2}>“{searchQuery}” 的搜索结果</Heading>
+          <Button
+            label="清除搜索"
+            icon={<Icon name="close" size={16} />}
+            size="sm"
+            onClick={onClearSearch}
+          />
+        </HStack>
       )}
 
-      <div className="posts-list" aria-live="polite">
+      {status === 'success' && posts.length > 0 && (
+        <HStack className="category-filter">
+          <TabList
+            value={activeCategory}
+            onChange={setActiveCategory}
+            size="sm"
+          >
+            {categoryNames.map((category) => (
+              <Tab key={category} value={category} label={category} />
+            ))}
+          </TabList>
+        </HStack>
+      )}
+
+      <VStack aria-live="polite" className="posts-list">
         {status === 'loading' && (
           <>
             <PostSkeleton />
@@ -79,58 +96,63 @@ export function PostsSection({
         )}
 
         {status === 'error' && (
-          <div className="state-panel error-panel">
-            <span className="state-icon">!</span>
-            <h3>文章暂时走丢了</h3>
-            <p>{error?.message || '请稍后再试'}</p>
-            <button className="primary-button" onClick={retry}>
-              重新加载 <Icon name="arrow" size={17} />
-            </button>
-          </div>
+          <EmptyState
+            title="无法加载文章"
+            description={error?.message || '请稍后再试'}
+            icon={<Icon name="info" size={28} />}
+            actions={
+              <Button
+                label="重新加载"
+                variant="primary"
+                icon={<Icon name="arrow" size={17} />}
+                onClick={retry}
+              />
+            }
+          />
         )}
 
         {status === 'success' && filteredPosts.length === 0 && (
-          <div className="state-panel empty-panel">
-            <div className="empty-illustration">
-              <span />
-              <i />
-            </div>
-            <h3>这里还没有留下痕迹</h3>
-            <p>
-              {searchQuery
-                ? '换一个关键词，也许会遇见另一篇故事。'
-                : '这个分类的文章正在慢慢生长。'}
-            </p>
-            <button
-              className="primary-button"
-              onClick={() => {
-                setActiveCategory('全部')
-                onClearSearch()
-              }}
-            >
-              查看全部文章
-            </button>
-          </div>
+          <EmptyState
+            title={searchQuery ? '没有匹配的文章' : '暂无文章'}
+            description={
+              searchQuery
+                ? '可以换一个关键词或清除搜索。'
+                : '暂时没有已发布的文章。'
+            }
+            icon={<Icon name="leaf" size={28} />}
+            actions={
+              posts.length > 0 || searchQuery ? (
+                <Button
+                  label="查看全部文章"
+                  variant="primary"
+                  onClick={() => {
+                    setActiveCategory('全部')
+                    onClearSearch()
+                  }}
+                />
+              ) : undefined
+            }
+          />
         )}
 
         {status === 'success' &&
           filteredPosts
             .slice(0, visibleCount)
-            .map((post, index) => (
-              <PostCard key={post.id} post={post} index={index} />
+            .map((post) => (
+              <PostCard key={post.id} post={post} headingLevel={2} />
             ))}
-      </div>
+      </VStack>
 
       {status === 'success' && visibleCount < filteredPosts.length && (
-        <button
-          className="load-more"
-          onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-        >
-          <span>继续翻阅</span>
-          <i>
-            <Icon name="down" size={17} />
-          </i>
-        </button>
+        <HStack justify="center" className="load-more-row">
+          <Button
+            label="加载更多文章"
+            variant="secondary"
+            size="md"
+            icon={<Icon name="down" size={17} />}
+            onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+          />
+        </HStack>
       )}
     </section>
   )

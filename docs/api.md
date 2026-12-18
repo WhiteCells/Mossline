@@ -13,7 +13,7 @@
 - 动态：`/api/moment`，支持 CRUD、状态、可见性、发布时间和附件
 - 友链：`/api/friend`，支持 CRUD、排序和启用状态
 - 关于：`GET/PUT /api/about`，固定单例 `id=1`
-- 外观：`GET/PUT /api/site/appearance`，公开读取桌面 / 手机背景及蒙版开关，仅管理员可修改
+- 外观：`GET/PUT /api/site/appearance`，公开读取首页标题、简介、桌面 / 手机背景和蒙版开关，仅管理员可修改。更新时省略 `homepage_title` 或 `homepage_subtitle` 会保留原值。标题留空时恢复「Mossline」，简介留空时隐藏。标题和简介分别最多 80 和 160 个字符，均为单行文本。
 - 附件：`/api/attachment`，支持校验上传、列表、详情、重命名和安全删除
 - 用户：`/api/admin/users`，管理员专属 CRUD 和状态管理
 - 控制台：`/api/admin/dashboard`

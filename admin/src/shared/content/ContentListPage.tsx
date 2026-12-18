@@ -2,13 +2,14 @@ import { useEffect, useState, type Key } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Edit3, Plus, Power, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Button } from "../ui/Button";
+import { Button, LinkButton } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../ui/DataTable";
 import { FilterBar } from "../ui/FilterBar";
 import { PageHeader } from "../ui/PageHeader";
 import { Pagination } from "../ui/Pagination";
 import { useToast } from "../ui/Toast";
+import { HStack } from "@astryxdesign/core/HStack";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useListParams } from "../hooks/useListParams";
 import { apiClient } from "../api/api";
@@ -105,10 +106,10 @@ export function ContentListPage<T extends Identified>({
   const actionColumn: DataTableColumn<T> = {
     key: "actions",
     header: "操作",
-    width: 145,
+    width: 165,
     align: "right",
     cell: (item) => (
-      <div className="table-actions">
+      <HStack gap={0.5} justify="end" className="table-actions">
         <Button
           variant="ghost"
           size="icon"
@@ -129,7 +130,7 @@ export function ContentListPage<T extends Identified>({
         >
           <Trash2 />
         </Button>
-      </div>
+      </HStack>
     ),
   };
   return (
@@ -138,10 +139,9 @@ export function ContentListPage<T extends Identified>({
         title={title}
         description={description}
         actions={
-          <Link className="ui-link-button" to={newPath}>
-            <Plus />
+          <LinkButton to={newPath} leftIcon={<Plus aria-hidden="true" />}>
             新增{singular}
-          </Link>
+          </LinkButton>
         }
       />
       <FilterBar
@@ -160,19 +160,19 @@ export function ContentListPage<T extends Identified>({
             </Button>
           ) : undefined
         }
-      >
-        <select
-          value={query.status ?? ""}
-          onChange={(event) => update({ status: event.target.value }, true)}
-        >
-          <option value="">全部状态</option>
-          <option value="draft">草稿</option>
-          <option value="published">已发布</option>
-          <option value="offline">已下架</option>
-        </select>
-      </FilterBar>
+      />
       <DataTable
         columns={[...columns, actionColumn]}
+        statusFilter={{
+          value: query.status ?? "",
+          onChange: (value) => update({ status: value }, true),
+          options: [
+            { value: "", label: "全部状态" },
+            { value: "draft", label: "草稿" },
+            { value: "published", label: "已发布" },
+            { value: "offline", label: "已下架" },
+          ],
+        }}
         data={list.data?.items ?? []}
         rowKey={(item) => item.id}
         loading={list.isLoading}

@@ -2,12 +2,14 @@ import type { Post } from '../posts/types'
 import type { ResourceState } from '../../shared/hooks/resource'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Icon } from '../../shared/ui/Icon'
+import { Button } from '@astryxdesign/core/Button'
+import { Heading } from '@astryxdesign/core/Heading'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Text } from '@astryxdesign/core/Text'
+import { VStack } from '@astryxdesign/core/VStack'
 import { AsyncState } from '../../shared/ui/AsyncState'
 import { PageHero } from '../../shared/ui/PageHero'
 import { PostCollection } from '../posts/PostCollection'
-
-const colors = ['pink', 'blue', 'green', 'amber']
 
 interface CategoriesPageProps {
   resource: ResourceState<Post[]>
@@ -29,11 +31,7 @@ export function CategoriesPage({ resource }: CategoriesPageProps) {
 
   return (
     <>
-      <PageHero
-        eyebrow="COLLECTIONS"
-        title="拾光分类"
-        description="生活、旅途、技术与四季，被收进不同抽屉。循着感兴趣的方向，慢慢翻阅。"
-      />
+      <PageHero title="文章分类" />
       <section className="inner-page section-shell">
         <AsyncState
           status={status}
@@ -41,41 +39,48 @@ export function CategoriesPage({ resource }: CategoriesPageProps) {
           empty={status === 'success' && categoryNames.length === 0}
           onRetry={retry}
         >
-          <>
-            <div className="category-overview">
-              {categoryNames.map((category, index) => {
+          <VStack gap={6}>
+            <HStack gap={1} wrap="wrap" className="category-overview">
+              {categoryNames.map((category) => {
                 const count = posts.filter(
                   (post) => post.category === category,
                 ).length
                 return (
-                  <button
+                  <Button
                     key={category}
-                    className={active === category ? 'is-active' : ''}
+                    label={category}
+                    aria-pressed={active === category}
+                    variant={active === category ? 'secondary' : 'ghost'}
+                    size="sm"
+                    endContent={
+                      <Text type="supporting" color="inherit">
+                        {count}
+                      </Text>
+                    }
                     onClick={() => setParams({ name: category })}
-                  >
-                    <span
-                      className={`category-index ${colors[index % colors.length]}`}
-                    >
-                      0{index + 1}
-                    </span>
-                    <span>
-                      <strong>{category}</strong>
-                      <small>{count} 篇文章</small>
-                    </span>
-                    <Icon name="arrow" size={17} />
-                  </button>
+                  />
                 )
               })}
-            </div>
-            <div className="collection-heading">
-              <div>
-                <span>当前分类</span>
-                <h2>{active}</h2>
-              </div>
-              <small>{filtered.length} STORIES</small>
-            </div>
+            </HStack>
+            <HStack
+              justify="between"
+              align="end"
+              wrap="wrap"
+              gap={3}
+              className="collection-heading"
+            >
+              <VStack gap={0.5}>
+                <Text type="supporting" color="secondary">
+                  当前分类
+                </Text>
+                <Heading level={2}>{active}</Heading>
+              </VStack>
+              <Text type="supporting" color="secondary">
+                {filtered.length} 篇文章
+              </Text>
+            </HStack>
             <PostCollection posts={filtered} />
-          </>
+          </VStack>
         </AsyncState>
       </section>
     </>

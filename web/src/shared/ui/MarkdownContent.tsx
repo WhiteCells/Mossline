@@ -23,7 +23,7 @@ interface MarkdownContentProps {
 /** 先清理用户内容，再渲染受信任的 KaTeX 标记，保留公式所需的 MathML */
 export function MarkdownContent({ children }: MarkdownContentProps) {
   return (
-    <div className="markdown-content">
+    <article className="markdown-content">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[[rehypeSanitize, markdownSchema], rehypeKatex]}
@@ -44,6 +44,6 @@ export function MarkdownContent({ children }: MarkdownContentProps) {
       >
         {children || ''}
       </ReactMarkdown>
-    </div>
+    </article>
   )
 }

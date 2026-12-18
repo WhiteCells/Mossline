@@ -1,17 +1,11 @@
 import type { Friend } from './types'
+import { Avatar } from '@astryxdesign/core/Avatar'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Text } from '@astryxdesign/core/Text'
+import { VStack } from '@astryxdesign/core/VStack'
 import { Icon } from '../../shared/ui/Icon'
 
-const FRIEND_COLORS = ['rose', 'sage', 'blue', 'violet', 'amber', 'ink']
-
-interface FriendCardProps {
-  friend: Friend
-  index: number
-}
-
-export function FriendCard({ friend, index }: FriendCardProps) {
-  const logo = friend.logo
-  const color = FRIEND_COLORS[index % FRIEND_COLORS.length]
-
+export function FriendCard({ friend }: { friend: Friend }) {
   return (
     <a
       className="friend-card"
@@ -19,14 +13,23 @@ export function FriendCard({ friend, index }: FriendCardProps) {
       target="_blank"
       rel="noreferrer"
     >
-      <span className={`friend-mark ${color}`}>
-        {logo ? <img src={logo} alt="" /> : friend.name.slice(0, 1)}
-      </span>
-      <div>
-        <strong>{friend.name}</strong>
-        <p>{friend.desc}</p>
-      </div>
-      <Icon name="arrow" size={18} />
+      <HStack align="center" gap={3}>
+        <Avatar
+          name={friend.name}
+          src={friend.logo}
+          size="md"
+          tooltip={false}
+        />
+        <VStack gap={0.5} className="friend-card__copy">
+          <Text weight="semibold">{friend.name}</Text>
+          {friend.desc && (
+            <Text type="supporting" color="secondary" maxLines={2}>
+              {friend.desc}
+            </Text>
+          )}
+        </VStack>
+        <Icon name="arrow" size={16} />
+      </HStack>
     </a>
   )
 }

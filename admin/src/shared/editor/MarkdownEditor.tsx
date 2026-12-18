@@ -1,4 +1,3 @@
-import { FieldLabel } from "../ui/FieldLabel";
 import {
   Bold,
   CheckSquare,
@@ -14,7 +13,6 @@ import {
   Link,
   List,
   ListOrdered,
-  LoaderCircle,
   MessageSquareQuote,
   Pencil,
   Redo2,
@@ -36,6 +34,18 @@ import {
   useRef,
   useState,
 } from "react";
+import { Button } from "../ui/Button";
+import { Divider } from "@astryxdesign/core/Divider";
+import { HStack } from "@astryxdesign/core/HStack";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@astryxdesign/core/SegmentedControl";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
+import { createRandomId } from "../utils/randomId";
 import { AttachmentPicker } from "./AttachmentPicker";
 import { MarkdownPreview } from "./MarkdownPreview";
 import type {
@@ -358,7 +368,7 @@ export function MarkdownEditor({
       const tasks = images.map((original): UploadTask => {
         const file = createUniqueUploadFile(original);
         return {
-          id: crypto.randomUUID(),
+          id: createRandomId(),
           file,
           draftName: file.name,
           progress: 0,
@@ -502,7 +512,8 @@ export function MarkdownEditor({
   }>;
 
   return (
-    <div
+    <VStack
+      gap={0}
       className={`markdown-editor ${error ? "markdown-editor--error" : ""} ${className}`.trim()}
       style={{ "--md-editor-min-height": `${minHeight}px` } as CSSProperties}
       onDragEnter={(event) => {
@@ -518,110 +529,138 @@ export function MarkdownEditor({
       }}
       onDrop={handleDrop}
     >
-      <div className="markdown-editor__heading">
-        <FieldLabel htmlFor={id}>
+      <HStack
+        gap={3}
+        justify="between"
+        align="center"
+        className="markdown-editor__heading"
+      >
+        <label htmlFor={id} className="markdown-editor__label">
           {label} {required ? <span aria-hidden="true">*</span> : null}
-        </FieldLabel>
-        <span className={dirty ? "markdown-editor__dirty" : ""}>
-          {dirty ? "有未保存更改" : "已保存"}
-        </span>
-      </div>
+        </label>
+        <Text
+          type="supporting"
+          className={dirty ? "markdown-editor__dirty" : undefined}
+        >
+          {dirty ? "有未保存更改" : value ? "已保存" : ""}
+        </Text>
+      </HStack>
 
-      <div className="markdown-editor__shell">
-        <div className="markdown-editor__topbar">
-          <div
+      <VStack gap={0} className="markdown-editor__shell">
+        <HStack
+          gap={2}
+          align="start"
+          justify="between"
+          className="markdown-editor__topbar"
+        >
+          <HStack
+            gap={0.5}
+            align="center"
+            wrap="wrap"
             className="markdown-editor__toolbar"
             role="toolbar"
             aria-label="Markdown 格式工具"
           >
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               title="撤销"
               aria-label="撤销"
               disabled={disabled}
               onClick={() => document.execCommand("undo")}
             >
-              <Undo2 size={16} />
-            </button>
-            <button
-              type="button"
+              <Undo2 size={16} aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               title="重做"
               aria-label="重做"
               disabled={disabled}
               onClick={() => document.execCommand("redo")}
             >
-              <Redo2 size={16} />
-            </button>
-            <span className="markdown-editor__separator" />
-            {toolbar.map(({ label: itemLabel, icon: Icon, template }) => (
-              <button
-                key={itemLabel}
-                type="button"
-                title={itemLabel}
-                aria-label={itemLabel}
-                disabled={disabled}
-                onClick={() => applyTemplate(template)}
-              >
-                <Icon size={16} />
-              </button>
-            ))}
-            <span className="markdown-editor__separator" />
-            <button
-              type="button"
+              <Redo2 size={16} aria-hidden="true" />
+            </Button>
+            <Divider
+              orientation="vertical"
+              className="markdown-editor__separator"
+            />
+            {toolbar.map(
+              ({ label: itemLabel, icon: ToolbarIcon, template }) => (
+                <Button
+                  key={itemLabel}
+                  variant="ghost"
+                  size="sm"
+                  title={itemLabel}
+                  aria-label={itemLabel}
+                  disabled={disabled}
+                  onClick={() => applyTemplate(template)}
+                >
+                  <ToolbarIcon size={16} aria-hidden="true" />
+                </Button>
+              ),
+            )}
+            <Divider
+              orientation="vertical"
+              className="markdown-editor__separator"
+            />
+            <Button
+              variant="ghost"
+              size="sm"
               title="上传图片"
               aria-label="上传图片"
               disabled={disabled}
               onClick={() => fileInputRef.current?.click()}
             >
-              <ImagePlus size={16} />
-            </button>
+              <ImagePlus size={16} aria-hidden="true" />
+            </Button>
             {attachmentLibrary ? (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 title="从附件库选择"
                 aria-label="从附件库选择"
                 disabled={disabled}
                 onClick={() => setPickerOpen(true)}
               >
-                <Library size={16} />
-              </button>
+                <Library size={16} aria-hidden="true" />
+              </Button>
             ) : null}
-          </div>
+          </HStack>
 
-          <div
-            className="markdown-editor__modes"
-            role="group"
-            aria-label="编辑器视图"
+          <SegmentedControl
+            value={mode}
+            onChange={(value) => setMode(value as EditorMode)}
+            label="编辑器视图"
+            size="sm"
           >
-            <button
-              type="button"
-              className={mode === "edit" ? "is-active" : ""}
-              onClick={() => setMode("edit")}
-            >
-              <Pencil size={14} /> 编辑
-            </button>
-            <button
-              type="button"
-              className={mode === "split" ? "is-active" : ""}
-              onClick={() => setMode("split")}
-            >
-              <Columns2 size={14} /> 分栏
-            </button>
-            <button
-              type="button"
-              className={mode === "preview" ? "is-active" : ""}
-              onClick={() => setMode("preview")}
-            >
-              <Eye size={14} /> 预览
-            </button>
-          </div>
-        </div>
+            <SegmentedControlItem
+              value="edit"
+              label="编辑"
+              icon={<Pencil size={14} aria-hidden="true" />}
+            />
+            <SegmentedControlItem
+              value="split"
+              label="分栏"
+              icon={<Columns2 size={14} aria-hidden="true" />}
+            />
+            <SegmentedControlItem
+              value="preview"
+              label="预览"
+              icon={<Eye size={14} aria-hidden="true" />}
+            />
+          </SegmentedControl>
+        </HStack>
 
-        <div
+        <VStack
+          gap={0}
           className={`markdown-editor__workspace markdown-editor__workspace--${mode}`}
         >
           {mode !== "preview" ? (
-            <div className="markdown-editor__pane markdown-editor__edit-pane">
+            <VStack
+              gap={0}
+              className="markdown-editor__pane markdown-editor__edit-pane"
+            >
               <textarea
                 ref={textareaRef}
                 id={id}
@@ -636,110 +675,141 @@ export function MarkdownEditor({
                 onPaste={handlePaste}
                 onKeyDown={handleKeyDown}
               />
-            </div>
+            </VStack>
           ) : null}
           {mode !== "edit" ? (
-            <div
+            <VStack
+              gap={0}
               className="markdown-editor__pane markdown-editor__preview-pane"
               aria-label="Markdown 预览"
             >
               <MarkdownPreview value={value} />
-            </div>
+            </VStack>
           ) : null}
-        </div>
+        </VStack>
 
-        <footer className="markdown-editor__footer">
-          <span>{value.length.toLocaleString()} 字符</span>
-          <span>
+        <HStack
+          gap={3}
+          justify="end"
+          align="center"
+          className="markdown-editor__footer"
+        >
+          <Text type="supporting">{value.length.toLocaleString()} 字符</Text>
+          <Text type="supporting">
             {value.trim()
               ? value.trim().split(/\s+/u).length.toLocaleString()
               : 0}{" "}
             词
-          </span>
-          <span>支持 GFM · KaTeX · 代码高亮</span>
-        </footer>
-      </div>
+          </Text>
+          <Text type="supporting">支持 GFM · KaTeX · 代码高亮</Text>
+        </HStack>
+      </VStack>
 
       {error ? (
-        <p id={`${id}-error`} className="markdown-editor__error">
+        <Text
+          id={`${id}-error`}
+          type="supporting"
+          color="accent"
+          className="markdown-editor__error"
+          role="alert"
+        >
           {error}
-        </p>
+        </Text>
       ) : null}
 
       {uploadTasks.length > 0 ? (
-        <aside className="markdown-editor__uploads" aria-label="图片上传队列">
-          <div className="markdown-editor__uploads-title">
-            <span>
-              <UploadCloud size={16} /> 图片上传
-            </span>
-            <small>{uploadTasks.length} 项</small>
-          </div>
+        <VStack
+          as="aside"
+          gap={0}
+          className="markdown-editor__uploads"
+          aria-label="图片上传队列"
+        >
+          <HStack
+            gap={2}
+            justify="between"
+            align="center"
+            className="markdown-editor__uploads-title"
+          >
+            <Text weight="semibold">
+              <UploadCloud size={16} aria-hidden="true" /> 图片上传
+            </Text>
+            <Text type="supporting">{uploadTasks.length} 项</Text>
+          </HStack>
           {uploadTasks.map((task) => (
-            <div key={task.id} className="markdown-editor__upload-item">
-              <div className="markdown-editor__upload-row">
-                <input
-                  aria-label="上传文件名"
+            <VStack
+              gap={2}
+              key={task.id}
+              className="markdown-editor__upload-item"
+            >
+              <HStack
+                gap={2}
+                align="center"
+                className="markdown-editor__upload-row"
+              >
+                <TextInput
+                  label="上传文件名"
+                  isLabelHidden
+                  size="sm"
                   value={task.draftName}
-                  disabled={task.status === "uploading"}
-                  onChange={(event) =>
+                  isDisabled={task.status === "uploading"}
+                  onChange={(value) =>
                     setTask(task.id, (current) => ({
                       ...current,
-                      draftName: event.target.value,
+                      draftName: value,
                     }))
                   }
+                  width={190}
                 />
                 {task.status === "preparing" ? (
-                  <button
-                    type="button"
-                    className="md-primary-button"
-                    onClick={() => void startUpload(task)}
-                  >
+                  <Button size="sm" onClick={() => void startUpload(task)}>
                     上传
-                  </button>
+                  </Button>
                 ) : task.status === "failed" ? (
-                  <button
-                    type="button"
-                    className="md-secondary-button"
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={() => void startUpload(task)}
                   >
                     重试
-                  </button>
+                  </Button>
                 ) : (
-                  <LoaderCircle
-                    className="md-spin"
-                    size={18}
-                    aria-label="上传中"
-                  />
+                  <Text type="supporting">上传中…</Text>
                 )}
-                <button
-                  type="button"
-                  className="md-icon-button"
-                  onClick={() => cancelTask(task.id)}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title="取消上传"
                   aria-label="取消上传"
+                  onClick={() => cancelTask(task.id)}
                 >
-                  <X size={16} />
-                </button>
-              </div>
+                  <X size={16} aria-hidden="true" />
+                </Button>
+              </HStack>
               {task.status === "uploading" ? (
-                <div
-                  className="markdown-editor__progress"
-                  aria-label={`上传进度 ${task.progress}%`}
-                >
-                  <span style={{ width: `${task.progress}%` }} />
-                  <small>{task.progress}%</small>
-                </div>
+                <ProgressBar
+                  label={`上传进度 ${task.progress}%`}
+                  isLabelHidden
+                  value={task.progress}
+                  max={100}
+                  hasValueLabel
+                  variant="accent"
+                />
               ) : null}
-              {task.error ? <p>{task.error}</p> : null}
-            </div>
+              {task.error ? (
+                <Text type="supporting" color="accent">
+                  {task.error}
+                </Text>
+              ) : null}
+            </VStack>
           ))}
-        </aside>
+        </VStack>
       ) : null}
 
       {dragging ? (
-        <div className="markdown-editor__dropzone">
-          <UploadCloud size={34} />
-          <strong>松开即可上传并插入图片</strong>
-        </div>
+        <VStack gap={2} align="center" className="markdown-editor__dropzone">
+          <UploadCloud size={34} aria-hidden="true" />
+          <Text weight="semibold">松开即可上传并插入图片</Text>
+        </VStack>
       ) : null}
 
       <input
@@ -750,13 +820,14 @@ export function MarkdownEditor({
         multiple
         onChange={handleFileSelection}
       />
-      <div
+      <VStack
+        gap={0}
         className="markdown-editor__sr-only"
         role="status"
         aria-live="polite"
       >
         {announcement}
-      </div>
+      </VStack>
 
       {attachmentLibrary ? (
         <AttachmentPicker
@@ -770,6 +841,6 @@ export function MarkdownEditor({
           onRefresh={attachmentLibrary.onRefresh}
         />
       ) : null}
-    </div>
+    </VStack>
   );
 }

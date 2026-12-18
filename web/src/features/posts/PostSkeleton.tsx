@@ -1,14 +1,17 @@
+import { Skeleton } from '@astryxdesign/core/Skeleton'
+import { VStack } from '@astryxdesign/core/VStack'
+
 export function PostSkeleton() {
   return (
-    <div className="post-card skeleton-card" aria-hidden="true">
-      <div className="skeleton skeleton-cover" />
-      <div className="post-content">
-        <div className="skeleton skeleton-short" />
-        <div className="skeleton skeleton-title" />
-        <div className="skeleton skeleton-line" />
-        <div className="skeleton skeleton-line narrow" />
-        <div className="skeleton skeleton-meta" />
-      </div>
-    </div>
+    <VStack as="article" gap={0} className="post-card" aria-hidden="true">
+      <VStack className="post-date">
+        <Skeleton width="5rem" height="1rem" />
+      </VStack>
+      <VStack gap={2} className="post-content">
+        <Skeleton width="70%" height="1.5rem" />
+        <Skeleton width="90%" height="1rem" />
+        <Skeleton width="40%" height="1rem" />
+      </VStack>
+    </VStack>
   )
 }

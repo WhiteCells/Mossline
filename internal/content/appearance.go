@@ -2,9 +2,11 @@ package content
 
 import (
 	"context"
+	"database/sql"
 	"net/url"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 
@@ -15,16 +17,20 @@ import (
 
 // SiteAppearance 是前台公开的外观配置，不包含管理端信息。
 type SiteAppearance struct {
+	HomepageTitle        string `json:"homepage_title"`
+	HomepageSubtitle     string `json:"homepage_subtitle"`
 	DesktopBackgroundURL string `json:"desktop_background_url"`
 	MobileBackgroundURL  string `json:"mobile_background_url"`
 	OverlayEnabled       bool   `json:"overlay_enabled"`
 }
 
 type SiteAppearanceInput struct {
-	DesktopBackgroundURL  string `json:"desktop_background_url" maxLength:"1000"`
-	MobileBackgroundURL   string `json:"mobile_background_url" maxLength:"1000"`
-	OverlayEnabled        *bool  `json:"overlay_enabled"`
-	AttachmentRelationKey string `json:"attachment_relation_key" required:"false" maxLength:"64"`
+	HomepageTitle         *string `json:"homepage_title" required:"false" maxLength:"80" doc:"首页标题。省略时保持原值，留空恢复 Mossline。"`
+	HomepageSubtitle      *string `json:"homepage_subtitle" required:"false" maxLength:"160" doc:"首页简介。省略时保持原值，留空时隐藏简介。"`
+	DesktopBackgroundURL  string  `json:"desktop_background_url" maxLength:"1000"`
+	MobileBackgroundURL   string  `json:"mobile_background_url" maxLength:"1000"`
+	OverlayEnabled        *bool   `json:"overlay_enabled"`
+	AttachmentRelationKey string  `json:"attachment_relation_key" required:"false" maxLength:"64"`
 }
 
 func registerAppearanceRoutes(api *apidoc.Router, handler *Handler, admin gin.HandlerFunc) {
@@ -54,10 +60,36 @@ func (h *Handler) SaveAppearance(c *gin.Context) {
 	httpx.Success(c, item)
 }
 
-func (s *Service) GetAppearance(ctx context.Context) (SiteAppearance, error) {
+const (
+	selectAppearanceSQL  = `SELECT homepage_title,homepage_subtitle,desktop_background_url,mobile_background_url,overlay_enabled FROM site_appearance WHERE id=1`
+	defaultHomepageTitle = "Mossline"
+	maxHomepageTitle     = 80
+	maxHomepageSubtitle  = 160
+)
+
+func scanAppearance(row *sql.Row) (SiteAppearance, error) {
 	var item SiteAppearance
-	err := s.db.QueryRowContext(ctx, `SELECT desktop_background_url,mobile_background_url,overlay_enabled FROM site_appearance WHERE id=1`).Scan(&item.DesktopBackgroundURL, &item.MobileBackgroundURL, &item.OverlayEnabled)
+	err := row.Scan(&item.HomepageTitle, &item.HomepageSubtitle, &item.DesktopBackgroundURL, &item.MobileBackgroundURL, &item.OverlayEnabled)
 	return item, err
+}
+
+func (s *Service) GetAppearance(ctx context.Context) (SiteAppearance, error) {
+	return scanAppearance(s.db.QueryRowContext(ctx, selectAppearanceSQL))
+}
+
+// normalizeHomepageText 区分省略和清空，按字符数校验修剪后的单行文本。
+func normalizeHomepageText(input *string, maxLength int, fallback string) (*string, bool) {
+	if input == nil {
+		return nil, true
+	}
+	value := strings.TrimSpace(*input)
+	if utf8.RuneCountInString(value) > maxLength || strings.IndexFunc(value, unicode.IsControl) >= 0 || strings.ContainsAny(value, "\u2028\u2029") {
+		return nil, false
+	}
+	if value == "" {
+		value = fallback
+	}
+	return &value, true
 }
 
 // validBackgroundURL 只允许站内绝对路径或完整 HTTP(S) 地址，空值表示恢复默认背景。
@@ -81,7 +113,9 @@ func validBackgroundURL(raw string) bool {
 func (s *Service) SaveAppearance(ctx context.Context, input SiteAppearanceInput) (SiteAppearance, error) {
 	input.DesktopBackgroundURL = strings.TrimSpace(input.DesktopBackgroundURL)
 	input.MobileBackgroundURL = strings.TrimSpace(input.MobileBackgroundURL)
-	if input.OverlayEnabled == nil || !validBackgroundURL(input.DesktopBackgroundURL) || !validBackgroundURL(input.MobileBackgroundURL) || len(input.AttachmentRelationKey) > 64 {
+	title, titleOK := normalizeHomepageText(input.HomepageTitle, maxHomepageTitle, defaultHomepageTitle)
+	subtitle, subtitleOK := normalizeHomepageText(input.HomepageSubtitle, maxHomepageSubtitle, "")
+	if !titleOK || !subtitleOK || input.OverlayEnabled == nil || !validBackgroundURL(input.DesktopBackgroundURL) || !validBackgroundURL(input.MobileBackgroundURL) || len(input.AttachmentRelationKey) > 64 {
 		return SiteAppearance{}, ErrInvalid
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -89,15 +123,22 @@ func (s *Service) SaveAppearance(ctx context.Context, input SiteAppearanceInput)
 		return SiteAppearance{}, err
 	}
 	defer tx.Rollback()
-	_, err = tx.ExecContext(ctx, `UPDATE site_appearance SET desktop_background_url=?,mobile_background_url=?,overlay_enabled=? WHERE id=1`, input.DesktopBackgroundURL, input.MobileBackgroundURL, *input.OverlayEnabled)
+	_, err = tx.ExecContext(ctx, `UPDATE site_appearance
+		SET homepage_title=COALESCE(?,homepage_title),homepage_subtitle=COALESCE(?,homepage_subtitle),
+			desktop_background_url=?,mobile_background_url=?,overlay_enabled=? WHERE id=1`,
+		title, subtitle, input.DesktopBackgroundURL, input.MobileBackgroundURL, *input.OverlayEnabled)
 	if err != nil {
 		return SiteAppearance{}, err
 	}
 	if err = attachment.SyncReferences(ctx, tx, "site", 1, input.AttachmentRelationKey, "首页背景", input.DesktopBackgroundURL+"\n"+input.MobileBackgroundURL); err != nil {
 		return SiteAppearance{}, err
 	}
+	item, err := scanAppearance(tx.QueryRowContext(ctx, selectAppearanceSQL))
+	if err != nil {
+		return SiteAppearance{}, err
+	}
 	if err = tx.Commit(); err != nil {
 		return SiteAppearance{}, err
 	}
-	return SiteAppearance{DesktopBackgroundURL: input.DesktopBackgroundURL, MobileBackgroundURL: input.MobileBackgroundURL, OverlayEnabled: *input.OverlayEnabled}, nil
+	return item, nil
 }

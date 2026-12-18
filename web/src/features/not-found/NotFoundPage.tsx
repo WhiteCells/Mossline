@@ -1,19 +1,20 @@
 import { Link } from 'react-router-dom'
-import { Icon } from '../../shared/ui/Icon'
+import { Button } from '@astryxdesign/core/Button'
 import { PageHero } from '../../shared/ui/PageHero'
+import { Icon } from '../../shared/ui/Icon'
 
 export function NotFoundPage() {
   return (
-    <>
-      <PageHero
-        eyebrow="404 · LOST PATH"
-        title="这条小径走远了"
-        description="你寻找的页面也许已经搬家，或从来没有在这里生长过。"
-      >
-        <Link className="primary-button page-hero-button" to="/">
-          回到首页 <Icon name="arrow" size={17} />
-        </Link>
-      </PageHero>
-    </>
+    <PageHero title="找不到该页面" description="请检查网址，或返回首页。">
+      <Button
+        label="回到首页"
+        href="/"
+        as={Link}
+        variant="primary"
+        size="lg"
+        icon={<Icon name="arrow" size={17} />}
+        className="page-hero-button"
+      />
+    </PageHero>
   )
 }

@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
-import { CoverArt } from '../posts/CoverArt'
+import { Heading } from '@astryxdesign/core/Heading'
+import { Text } from '@astryxdesign/core/Text'
+import { HStack } from '@astryxdesign/core/HStack'
 import { Hero } from './Hero'
-import { Icon } from '../../shared/ui/Icon'
+import type { SiteAppearance } from './appearance'
 import type { Post } from '../posts/types'
 import type { ResourceState } from '../../shared/hooks/resource'
 import { PostCollection } from '../posts/PostCollection'
@@ -9,70 +11,44 @@ import { AsyncState } from '../../shared/ui/AsyncState'
 
 interface HomePageProps {
   resource: ResourceState<Post[]>
+  appearance: SiteAppearance
 }
 
-export function HomePage({ resource }: HomePageProps) {
+export function HomePage({ resource, appearance }: HomePageProps) {
   const { status, error, retry } = resource
   const posts = resource.data ?? []
   return (
     <>
-      <Hero />
-      <div className="home-journal" id="home-stories">
-        <section className="home-shortcuts" aria-labelledby="home-start-title">
-          <h2 className="home-section-title" id="home-start-title">
-            <Icon name="spark" size={18} /> 从这里开始 <span>START HERE</span>
-          </h2>
-          <div className="home-shortcut-grid">
-            {[
-              {
-                to: '/articles',
-                title: '文字与灵感',
-                caption: '在字里行间，拾起日常',
-                variant: 'room',
-              },
-              {
-                to: '/moments',
-                title: '此刻的片段',
-                caption: '把生活的微光收藏',
-                variant: 'lake',
-              },
-              {
-                to: '/about',
-                title: '关于这片苔原',
-                caption: '很高兴，在这里相遇',
-                variant: 'code',
-              },
-            ].map((item) => (
-              <Link
-                className="home-shortcut"
-                to={item.to}
-                key={item.to}
-                aria-label={`${item.title}：${item.caption}`}
-              >
-                <CoverArt variant={item.variant} title={item.title} />
-                <div>
-                  <h3>{item.title}</h3>
-                  <p>{item.caption}</p>
-                </div>
-                <Icon name="arrow" size={18} />
-              </Link>
-            ))}
-          </div>
-        </section>
-        <section className="home-stories" aria-labelledby="home-stories-title">
-          <h2 className="home-section-title" id="home-stories-title">
-            <Icon name="leaf" size={18} /> 最近的书写 <span>DISCOVERY</span>
-          </h2>
-          <AsyncState status={status} error={error} onRetry={retry}>
-            <PostCollection posts={posts.slice(0, 6)} />
-          </AsyncState>
-          {status === 'success' && (
-            <Link className="page-link-button" to="/articles">
-              查看全部文章 <Icon name="arrow" size={18} />
-            </Link>
-          )}
-        </section>
-      </div>
+      <Hero appearance={appearance} />
+      <section
+        className="home-journal section-shell"
+        aria-labelledby="home-stories-title"
+      >
+        <HStack
+          justify="between"
+          align="center"
+          gap={3}
+          className="journal-section-heading"
+        >
+          <Heading level={2} id="home-stories-title">
+            最近文章
+          </Heading>
+          <Link to="/articles" className="journal-link">
+            全部文章{' '}
+            <Text
+              as="span"
+              type="supporting"
+              aria-hidden="true"
+              color="inherit"
+            >
+              →
+            </Text>
+          </Link>
+        </HStack>
+        <AsyncState status={status} error={error} onRetry={retry}>
+          <PostCollection posts={posts.slice(0, 6)} />
+        </AsyncState>
+      </section>
     </>
   )
 }

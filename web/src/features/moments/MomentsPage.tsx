@@ -2,7 +2,7 @@ import { AsyncState } from '../../shared/ui/AsyncState'
 import { PageHero } from '../../shared/ui/PageHero'
 import { useApiResource } from '../../shared/hooks/useApiResource'
 import { parseMoments } from './parseMoments'
-
+import { VStack } from '@astryxdesign/core/VStack'
 import { MomentEntry } from './MomentEntry'
 
 const LIST_QUERY = { page: 1, size: 50 }
@@ -13,11 +13,7 @@ export function MomentsPage() {
 
   return (
     <>
-      <PageHero
-        eyebrow="LITTLE MOMENTS"
-        title="片刻动态"
-        description="未必足够写成文章，却依然想要记住的瞬间。这里是一条缓慢更新的生活时间线。"
-      />
+      <PageHero title="动态" />
       <section className="inner-page section-shell moments-timeline">
         <AsyncState
           status={resource.status}
@@ -25,9 +21,11 @@ export function MomentsPage() {
           empty={!moments.length}
           onRetry={resource.retry}
         >
-          {moments.map((moment, index) => (
-            <MomentEntry key={moment.id} moment={moment} index={index} />
-          ))}
+          <VStack gap={0}>
+            {moments.map((moment) => (
+              <MomentEntry key={moment.id} moment={moment} />
+            ))}
+          </VStack>
         </AsyncState>
       </section>
     </>
