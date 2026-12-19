@@ -48,6 +48,18 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { createRandomId } from "../utils/randomId";
 import { AttachmentPicker } from "./AttachmentPicker";
 import { MarkdownPreview } from "./MarkdownPreview";
+import {
+  createContentHistory,
+  currentContent,
+  getContentHistoryAvailability,
+  pushContentHistory,
+  redoContent,
+  undoContent,
+  updateCurrentContentPosition,
+  type ContentEditKind,
+  type ContentHistory,
+  type ContentSnapshot,
+} from "./contentHistory";
 import type {
   AttachmentLibraryConfig,
   AttachmentLibraryItem,
@@ -154,6 +166,18 @@ export function MarkdownEditor({
   const cleanValue = savedValue ?? initialValue.current;
   const dirty = value !== cleanValue;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const historyRef = useRef<ContentHistory>(
+    createContentHistory({
+      value,
+      selectionStart: 0,
+      selectionEnd: 0,
+      scrollTop: 0,
+    }),
+  );
+  const historyIdentityRef = useRef(id);
+  const [historyAvailability, setHistoryAvailability] = useState(() =>
+    getContentHistoryAvailability(historyRef.current),
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortControllers = useRef(new Map<string, AbortController>());
   const [mode, setMode] = useState<EditorMode>(defaultMode);
@@ -165,6 +189,21 @@ export function MarkdownEditor({
     () => uploadAttachment ?? createAttachmentUploader(),
     [uploadAttachment],
   );
+
+  useEffect(() => {
+    const identityChanged = historyIdentityRef.current !== id;
+    historyIdentityRef.current = id;
+    if (!identityChanged && currentContent(historyRef.current).value === value)
+      return;
+    const textarea = textareaRef.current;
+    historyRef.current = createContentHistory({
+      value,
+      selectionStart: textarea?.selectionStart ?? 0,
+      selectionEnd: textarea?.selectionEnd ?? 0,
+      scrollTop: textarea?.scrollTop ?? 0,
+    });
+    setHistoryAvailability(getContentHistoryAvailability(historyRef.current));
+  }, [id, value]);
 
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
@@ -230,6 +269,89 @@ export function MarkdownEditor({
     [],
   );
 
+  const commitContent = useCallback(
+    (
+      nextValue: string,
+      kind: ContentEditKind,
+      selectionStart: number,
+      selectionEnd = selectionStart,
+      scrollTop = textareaRef.current?.scrollTop ?? 0,
+    ) => {
+      const nextSnapshot: ContentSnapshot = {
+        value: nextValue,
+        selectionStart,
+        selectionEnd,
+        scrollTop,
+      };
+      historyRef.current = pushContentHistory(
+        historyRef.current,
+        nextSnapshot,
+        kind,
+        Date.now(),
+      );
+      valueRef.current = nextValue;
+      setHistoryAvailability(getContentHistoryAvailability(historyRef.current));
+      onChange(nextValue);
+    },
+    [onChange],
+  );
+
+  const rememberEditorPosition = useCallback(
+    (textarea: HTMLTextAreaElement) => {
+      historyRef.current = updateCurrentContentPosition(
+        historyRef.current,
+        textarea.selectionStart,
+        textarea.selectionEnd,
+        textarea.scrollTop,
+      );
+    },
+    [],
+  );
+
+  const rememberPositionBeforeToolbarAction = useCallback(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const pageScrollX = window.scrollX;
+    const pageScrollY = window.scrollY;
+    const selectionStart = textarea.selectionStart;
+    const selectionEnd = textarea.selectionEnd;
+    const scrollTop = textarea.scrollTop;
+    textarea.focus({ preventScroll: true });
+    textarea.setSelectionRange(selectionStart, selectionEnd);
+    textarea.scrollTop = scrollTop;
+    rememberEditorPosition(textarea);
+    window.scrollTo({
+      left: pageScrollX,
+      top: pageScrollY,
+      behavior: "instant",
+    });
+  }, [rememberEditorPosition]);
+
+  const restoreHistory = useCallback(
+    (direction: "undo" | "redo") => {
+      const nextHistory =
+        direction === "undo"
+          ? undoContent(historyRef.current)
+          : redoContent(historyRef.current);
+      historyRef.current = nextHistory;
+      const snapshot = currentContent(nextHistory);
+      valueRef.current = snapshot.value;
+      setHistoryAvailability(getContentHistoryAvailability(nextHistory));
+      onChange(snapshot.value);
+      window.requestAnimationFrame(() => {
+        const textarea = textareaRef.current;
+        if (!textarea) return;
+        textarea.focus({ preventScroll: true });
+        textarea.setSelectionRange(
+          snapshot.selectionStart,
+          snapshot.selectionEnd,
+        );
+        textarea.scrollTop = snapshot.scrollTop;
+      });
+    },
+    [onChange],
+  );
+
   // 在指定位置或当前选区插入正文，补全换行并在渲染后恢复光标
   const insertText = useCallback(
     (text: string, position?: number) => {
@@ -242,15 +364,14 @@ export function MarkdownEditor({
         start < currentValue.length && currentValue[start] !== "\n" ? "\n" : "";
       const insertion = `${prefix}${text}${suffix}`;
       const nextValue = `${currentValue.slice(0, start)}${insertion}${currentValue.slice(end)}`;
-      valueRef.current = nextValue;
-      onChange(nextValue);
+      commitContent(nextValue, "discrete", start + insertion.length);
       window.requestAnimationFrame(() => {
         textareaRef.current?.focus();
         const cursor = start + insertion.length;
         textareaRef.current?.setSelectionRange(cursor, cursor);
       });
     },
-    [onChange],
+    [commitContent],
   );
 
   // 为选中文本套用 Markdown 模板，无选区时使用占位文本并选中它
@@ -266,14 +387,20 @@ export function MarkdownEditor({
       if (!textarea) return;
       const start = textarea.selectionStart;
       const end = textarea.selectionEnd;
-      const selected = value.slice(start, end) || fallback;
+      const currentValue = valueRef.current;
+      const selected = currentValue.slice(start, end) || fallback;
       const needsLineBreak =
-        lineStart && start > 0 && value[start - 1] !== "\n";
+        lineStart && start > 0 && currentValue[start - 1] !== "\n";
       const prefix = needsLineBreak ? `\n${before}` : before;
       const replacement = `${prefix}${selected}${after}`;
-      const nextValue = `${value.slice(0, start)}${replacement}${value.slice(end)}`;
-      valueRef.current = nextValue;
-      onChange(nextValue);
+      const nextValue = `${currentValue.slice(0, start)}${replacement}${currentValue.slice(end)}`;
+      const selectionStart = start + prefix.length;
+      commitContent(
+        nextValue,
+        "discrete",
+        selectionStart,
+        selectionStart + selected.length,
+      );
       window.requestAnimationFrame(() => {
         textarea.focus();
         const selectionStart = start + prefix.length;
@@ -283,7 +410,7 @@ export function MarkdownEditor({
         );
       });
     },
-    [disabled, onChange, value],
+    [commitContent, disabled],
   );
 
   // 上传任务独立维护取消控制器，成功后插入附件，失败后保留任务供重试
@@ -407,6 +534,19 @@ export function MarkdownEditor({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.ctrlKey || event.metaKey) {
+      const key = event.key.toLowerCase();
+      if (key === "z") {
+        event.preventDefault();
+        restoreHistory(event.shiftKey ? "redo" : "undo");
+        return;
+      }
+      if (key === "y") {
+        event.preventDefault();
+        restoreHistory("redo");
+        return;
+      }
+    }
     if (!(event.ctrlKey || event.metaKey)) return;
     if (event.key.toLowerCase() === "b") {
       event.preventDefault();
@@ -566,8 +706,12 @@ export function MarkdownEditor({
               size="sm"
               title="撤销"
               aria-label="撤销"
-              disabled={disabled}
-              onClick={() => document.execCommand("undo")}
+              disabled={disabled || !historyAvailability.canUndo}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                rememberPositionBeforeToolbarAction();
+                restoreHistory("undo");
+              }}
             >
               <Undo2 size={16} aria-hidden="true" />
             </Button>
@@ -576,8 +720,12 @@ export function MarkdownEditor({
               size="sm"
               title="重做"
               aria-label="重做"
-              disabled={disabled}
-              onClick={() => document.execCommand("redo")}
+              disabled={disabled || !historyAvailability.canRedo}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                rememberPositionBeforeToolbarAction();
+                restoreHistory("redo");
+              }}
             >
               <Redo2 size={16} aria-hidden="true" />
             </Button>
@@ -594,7 +742,11 @@ export function MarkdownEditor({
                   title={itemLabel}
                   aria-label={itemLabel}
                   disabled={disabled}
-                  onClick={() => applyTemplate(template)}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    rememberPositionBeforeToolbarAction();
+                    applyTemplate(template);
+                  }}
                 >
                   <ToolbarIcon size={16} aria-hidden="true" />
                 </Button>
@@ -671,7 +823,24 @@ export function MarkdownEditor({
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${id}-error` : undefined}
                 spellCheck="true"
-                onChange={(event) => onChange(event.target.value)}
+                onSelect={(event) =>
+                  rememberEditorPosition(event.currentTarget)
+                }
+                onKeyUp={(event) => rememberEditorPosition(event.currentTarget)}
+                onScroll={(event) =>
+                  rememberEditorPosition(event.currentTarget)
+                }
+                onBlur={(event) => rememberEditorPosition(event.currentTarget)}
+                onChange={(event) => {
+                  const textarea = event.currentTarget;
+                  commitContent(
+                    textarea.value,
+                    "typing",
+                    textarea.selectionStart,
+                    textarea.selectionEnd,
+                    textarea.scrollTop,
+                  );
+                }}
                 onPaste={handlePaste}
                 onKeyDown={handleKeyDown}
               />

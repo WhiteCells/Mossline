@@ -55,16 +55,27 @@
 
 .markdown-editor__workspace {
   display: grid;
+  height: var(--md-editor-min-height, 520px);
   min-height: var(--md-editor-min-height, 520px);
+  max-height: 85vh;
+  overflow: auto;
+  resize: vertical;
+}
+
+.markdown-editor__workspace--edit,
+.markdown-editor__workspace--preview {
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .markdown-editor__workspace--split {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .markdown-editor__pane {
   min-width: 0;
-  min-height: var(--md-editor-min-height, 520px);
+  min-height: 0;
+  height: 100%;
 }
 
 .markdown-editor__edit-pane {
@@ -78,15 +89,16 @@
 .markdown-editor textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--md-editor-min-height, 520px);
-  resize: vertical;
+  height: 100%;
+  min-height: 0;
+  resize: none;
   padding: var(--spacing-4);
   border: 0;
   outline: 0;
   color: var(--color-text-primary);
   background: var(--color-background-surface);
   font-family: var(--font-family-code);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   line-height: 1.72;
   tab-size: 2;
 }
@@ -103,7 +115,7 @@
 
 @media (forced-colors: none) {
   html[data-field-focus-origin="pointer"]
-    .post-editor-page
+    :is(.post-editor-page, .moment-editor-page)
     .markdown-editor
     textarea:focus {
     outline: none;
@@ -124,7 +136,7 @@
 .markdown-editor__preview-pane {
   box-sizing: border-box;
   overflow: auto;
-  max-height: max(70vh, var(--md-editor-min-height, 520px));
+  max-height: none;
   padding: var(--spacing-4) var(--spacing-5);
   background: var(--color-background-surface);
 }
@@ -196,7 +208,7 @@
 
 .md-preview {
   color: var(--color-text-primary);
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-lg);
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
@@ -287,7 +299,7 @@
 
 .md-preview pre code {
   font-family: var(--font-family-code);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   line-height: 1.65;
 }
 
@@ -427,6 +439,7 @@
 
   .markdown-editor__workspace--split {
     grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
   .markdown-editor__workspace--split .markdown-editor__edit-pane {
@@ -434,10 +447,6 @@
     border-bottom: 1px solid var(--color-border);
   }
 
-  .markdown-editor__workspace--split .markdown-editor__pane,
-  .markdown-editor__workspace--split textarea {
-    min-height: calc(var(--md-editor-min-height, 520px) * 0.7);
-  }
 }
 
 @media (max-width: 600px) {

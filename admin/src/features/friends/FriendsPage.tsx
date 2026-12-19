@@ -35,8 +35,6 @@ const columns: DataTableColumn<FriendResource>[] = [
 export function FriendsPage() {
   return (
     <ResourceManager<FriendResource>
-      title="友链管理"
-      description="维护相邻站点、展示分组和排序。"
       endpoint={apiPaths.friends}
       queryKey="friends"
       singular="友链"

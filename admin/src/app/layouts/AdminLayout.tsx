@@ -19,10 +19,6 @@ import { AppShell } from "@astryxdesign/core/AppShell";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
-import {
-  BreadcrumbItem as AstryxBreadcrumbItem,
-  Breadcrumbs,
-} from "@astryxdesign/core/Breadcrumbs";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { HStack } from "@astryxdesign/core/HStack";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
@@ -71,7 +67,6 @@ export interface AdminLayoutProps {
   onNotificationsClick?: () => void;
   onLogout: () => void | Promise<void>;
   brandName?: string;
-  brandSubtitle?: string;
   brandMark?: ReactNode;
   children?: ReactNode;
   headerActions?: ReactNode;
@@ -101,7 +96,6 @@ export function AdminLayout({
   onNotificationsClick,
   onLogout,
   brandName = "Mossline",
-  brandSubtitle = "后台",
   brandMark,
   children,
   headerActions,
@@ -113,11 +107,6 @@ export function AdminLayout({
   const location = useLocation();
   const contentRef = useRef<HTMLElement>(null);
   const previousPath = useRef(location.pathname);
-  const pageName =
-    navigation
-      .flatMap((group) => group.items)
-      .find((item) => isItemActive(location.pathname, item))?.label ??
-    "内容管理";
   const currentStatus = statusContent[systemStatus];
   const statusLabel = systemStatusText ?? currentStatus.label;
 
@@ -174,7 +163,7 @@ export function AdminLayout({
               <SideNavItem
                 key={item.to}
                 label={item.label}
-                icon={<IconComponent aria-hidden="true" />}
+                icon={<IconComponent aria-hidden="true" size={18} />}
                 href={item.to}
                 as={Link}
                 isSelected={isItemActive(location.pathname, item)}
@@ -202,14 +191,6 @@ export function AdminLayout({
           headingHref="/"
           as={Link}
         />
-      }
-      startContent={
-        <Breadcrumbs variant="supporting" label="当前位置">
-          <AstryxBreadcrumbItem href="/" as={Link}>
-            {brandSubtitle}
-          </AstryxBreadcrumbItem>
-          <AstryxBreadcrumbItem isCurrent>{pageName}</AstryxBreadcrumbItem>
-        </Breadcrumbs>
       }
       endContent={
         <HStack gap={1} align="center">

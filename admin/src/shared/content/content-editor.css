@@ -81,6 +81,19 @@
   min-width: 0;
 }
 
+.moment-editor-layout {
+  grid-template-areas: "main settings";
+  grid-template-rows: auto 1fr;
+}
+
+.moment-editor-layout .editor-main {
+  grid-area: main;
+}
+
+.moment-editor-settings {
+  grid-area: settings;
+}
+
 /* 附件弹窗挂载在表单外，因此通过当前编辑页识别它。 */
 @media (forced-colors: none) {
   :is(.post-editor-page, html:has(.post-editor-page) .attachment-picker)
@@ -107,6 +120,13 @@
 }
 
 @media (max-width: 64rem) {
+  .moment-editor-layout {
+    grid-template-areas:
+      "main"
+      "settings";
+    grid-template-rows: auto;
+  }
+
   .post-editor-layout {
     grid-template-areas:
       "details"

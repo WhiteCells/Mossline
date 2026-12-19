@@ -3,7 +3,6 @@ import type { ResourceState } from '../../shared/hooks/resource'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '@astryxdesign/core/Button'
-import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
@@ -32,7 +31,7 @@ export function CategoriesPage({ resource }: CategoriesPageProps) {
   return (
     <>
       <PageHero title="文章分类" />
-      <section className="inner-page section-shell">
+      <section className="inner-page section-shell category-page">
         <AsyncState
           status={status}
           error={error}
@@ -61,23 +60,6 @@ export function CategoriesPage({ resource }: CategoriesPageProps) {
                   />
                 )
               })}
-            </HStack>
-            <HStack
-              justify="between"
-              align="end"
-              wrap="wrap"
-              gap={3}
-              className="collection-heading"
-            >
-              <VStack gap={0.5}>
-                <Text type="supporting" color="secondary">
-                  当前分类
-                </Text>
-                <Heading level={2}>{active}</Heading>
-              </VStack>
-              <Text type="supporting" color="secondary">
-                {filtered.length} 篇文章
-              </Text>
             </HStack>
             <PostCollection posts={filtered} />
           </VStack>

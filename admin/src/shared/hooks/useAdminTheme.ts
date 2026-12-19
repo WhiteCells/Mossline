@@ -20,6 +20,9 @@ function applyTheme(theme: ThemeMode) {
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", theme === "dark" ? "#1c1c1c" : "#f3eee4");
+  document
+    .querySelector<HTMLLinkElement>('link[rel="icon"]')
+    ?.setAttribute("href", theme === "dark" ? "/favicon-dark.svg" : "/favicon.svg");
 }
 
 let currentTheme: ThemeMode | null = null;

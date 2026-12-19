@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { Heading } from '@astryxdesign/core/Heading'
-import { Text } from '@astryxdesign/core/Text'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Hero } from './Hero'
 import type { SiteAppearance } from './appearance'
@@ -8,6 +7,7 @@ import type { Post } from '../posts/types'
 import type { ResourceState } from '../../shared/hooks/resource'
 import { PostCollection } from '../posts/PostCollection'
 import { AsyncState } from '../../shared/ui/AsyncState'
+import { Icon } from '../../shared/ui/Icon'
 
 interface HomePageProps {
   resource: ResourceState<Post[]>
@@ -34,15 +34,7 @@ export function HomePage({ resource, appearance }: HomePageProps) {
             最近文章
           </Heading>
           <Link to="/articles" className="journal-link">
-            全部文章{' '}
-            <Text
-              as="span"
-              type="supporting"
-              aria-hidden="true"
-              color="inherit"
-            >
-              →
-            </Text>
+            全部文章 <Icon name="arrow" size={16} aria-hidden="true" />
           </Link>
         </HStack>
         <AsyncState status={status} error={error} onRetry={retry}>

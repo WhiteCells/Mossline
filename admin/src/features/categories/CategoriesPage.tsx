@@ -26,8 +26,6 @@ const columns: DataTableColumn<CategoryResource>[] = [
 export function CategoriesPage() {
   return (
     <ResourceManager<CategoryResource>
-      title="文章分类"
-      description="组织文章目录，调整顺序与展示状态。"
       endpoint={apiPaths.categories}
       queryKey="categories"
       singular="分类"

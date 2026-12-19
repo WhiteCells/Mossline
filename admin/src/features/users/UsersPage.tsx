@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useState, type Key } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Edit3, Plus, Power, Trash2 } from "lucide-react";
+import { Edit3, Plus, Power, Trash2, Users } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../../shared/ui/DataTable";
-import { FilterBar, FilterSelect } from "../../shared/ui/FilterBar";
+import { FilterSelect } from "../../shared/ui/FilterBar";
 import { Modal } from "../../shared/ui/Modal";
-import { PageHeader } from "../../shared/ui/PageHeader";
 import { Pagination } from "../../shared/ui/Pagination";
 import { useToast } from "../../shared/ui/Toast";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Grid } from "@astryxdesign/core/Grid";
 import { HStack } from "@astryxdesign/core/HStack";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Popover } from "@astryxdesign/core/Popover";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue";
 import { useListParams } from "../../shared/hooks/useListParams";
 import { apiClient } from "../../shared/api/api";
 import { formatDate } from "../../shared/utils/format";
@@ -49,12 +49,8 @@ const emptyForm: UserForm = {
 };
 
 export function UsersPage() {
-  const { query, update } = useListParams({
-    sort: "created_at",
-    order: "desc",
-  });
+  const { query, update } = useListParams();
   const [search, setSearch] = useState(query.search ?? "");
-  const debounced = useDebouncedValue(search);
   const [selected, setSelected] = useState<Set<Key>>(new Set());
   const [editing, setEditing] = useState<UserSummary | "new" | null>(null);
   const [deleting, setDeleting] = useState<UserSummary | "batch" | null>(null);
@@ -63,7 +59,7 @@ export function UsersPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  useEffect(() => update({ search: debounced }, true), [debounced, update]);
+  useEffect(() => setSearch(query.search ?? ""), [query.search]);
 
   const list = useQuery({
     queryKey: ["users", query],
@@ -182,7 +178,6 @@ export function UsersPage() {
       {
         key: "nickname",
         header: "用户",
-        sortable: true,
         cell: (user) => (
           <HStack gap={3} align="center" className="user-cell">
             <Avatar
@@ -244,15 +239,6 @@ export function UsersPage() {
             >
               <Edit3 />
             </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="danger-action"
-              title="删除"
-              onClick={() => setDeleting(user)}
-            >
-              <Trash2 />
-            </Button>
           </HStack>
         ),
       },
@@ -262,50 +248,71 @@ export function UsersPage() {
 
   return (
     <>
-      <PageHeader
-        title="用户管理"
-        description="管理后台账号、角色和启用状态。"
-        actions={
+      <DataTable
+        toolbarStart={
           <Button leftIcon={<Plus />} onClick={() => open("new")}>
             新增用户
           </Button>
         }
-      />
-      <FilterBar
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索昵称、用户名或邮箱…"
-        actions={
+        toolbarEnd={
           selected.size ? (
             <Button
               variant="danger"
               size="sm"
               leftIcon={<Trash2 />}
-              onClick={() => setDeleting("batch")}
+              onClick={() => {
+                const user = list.data?.items.find((item) =>
+                  selected.has(item.id),
+                );
+                setDeleting(selected.size === 1 && user ? user : "batch");
+              }}
             >
               删除所选 ({selected.size})
             </Button>
           ) : undefined
         }
-      >
-        <FilterSelect
-          label="角色筛选"
-          value={String(query.role ?? "")}
-          onChange={(value) => update({ role: value } as never, true)}
-          options={[
-            { value: "", label: "全部角色" },
-            { value: "admin", label: "管理员" },
-            { value: "editor", label: "编辑" },
-          ]}
-        />
-      </FilterBar>
-      <DataTable
         columns={columns}
+        search={{
+          value: search,
+          onChange: setSearch,
+          onSubmit: () => update({ search: search.trim() }, true),
+          placeholder: "搜索昵称、用户名或邮箱…",
+        }}
+        headerActions={{
+          role: (
+            <Popover
+              label="角色筛选"
+              padding={3}
+              content={
+                <FilterSelect
+                  label="角色筛选"
+                  value={String(query.role ?? "")}
+                  onChange={(value) => update({ role: value } as never, true)}
+                  width={200}
+                  options={[
+                    { value: "", label: "全部角色" },
+                    { value: "admin", label: "管理员" },
+                    { value: "editor", label: "编辑" },
+                  ]}
+                />
+              }
+            >
+              <IconButton
+                label="角色筛选"
+                variant="ghost"
+                size="sm"
+                icon={<Users aria-hidden="true" size={16} />}
+              />
+            </Popover>
+          ),
+        }}
         data={list.data?.items ?? []}
         rowKey={(user) => user.id}
         loading={list.isLoading}
         error={list.isError ? messageFromError(list.error) : null}
         onRetry={() => void list.refetch()}
+        selectedKeys={selected}
+        onSelectionChange={setSelected}
         statusFilter={{
           value: query.status ?? "",
           onChange: (value) => update({ status: value }, true),
@@ -315,15 +322,18 @@ export function UsersPage() {
             { value: "disabled", label: "已禁用" },
           ],
         }}
-        selectedKeys={selected}
-        onSelectionChange={setSelected}
         sort={
           query.sort
             ? { key: query.sort, direction: query.order ?? "desc" }
             : undefined
         }
         onSortChange={(sort) =>
-          update({ sort: sort.key, order: sort.direction }, true)
+          update(
+            sort
+              ? { sort: sort.key, order: sort.direction }
+              : { sort: undefined, order: undefined },
+            true,
+          )
         }
         emptyTitle="暂无用户"
         emptyDescription="创建首个可登录的管理账号。"

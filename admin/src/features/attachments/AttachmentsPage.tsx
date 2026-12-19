@@ -6,29 +6,28 @@ import {
   File,
   Link2,
   Pencil,
-  Plus,
   Trash2,
   UploadCloud,
 } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../../shared/ui/DataTable";
-import { FilterBar, FilterSelect } from "../../shared/ui/FilterBar";
+import { FilterSelect } from "../../shared/ui/FilterBar";
 import { Modal } from "../../shared/ui/Modal";
-import { PageHeader } from "../../shared/ui/PageHeader";
 import { Pagination } from "../../shared/ui/Pagination";
 import { useToast } from "../../shared/ui/Toast";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Card } from "@astryxdesign/core/Card";
 import { HStack } from "@astryxdesign/core/HStack";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
+import { Popover } from "@astryxdesign/core/Popover";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue";
 import { useListParams } from "../../shared/hooks/useListParams";
 import { apiClient } from "../../shared/api/api";
 import { formatBytes, formatDate } from "../../shared/utils/format";
@@ -43,7 +42,6 @@ export function AttachmentsPage() {
     size: 20,
   });
   const [search, setSearch] = useState(query.search ?? "");
-  const debounced = useDebouncedValue(search);
   const [selected, setSelected] = useState<Set<Key>>(new Set());
   const [preview, setPreview] = useState<Attachment | null>(null);
   const [renaming, setRenaming] = useState<Attachment | null>(null);
@@ -55,7 +53,7 @@ export function AttachmentsPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  useEffect(() => update({ search: debounced }, true), [debounced, update]);
+  useEffect(() => setSearch(query.search ?? ""), [query.search]);
   const list = useQuery({
     queryKey: ["attachments", query],
     queryFn: async ({ signal }) =>
@@ -159,7 +157,6 @@ export function AttachmentsPage() {
     {
       key: "name",
       header: "附件",
-      sortable: true,
       cell: (item) => (
         <HStack gap={3} align="center" className="attachment-cell">
           {item.mime_type.startsWith("image/") ? (
@@ -253,15 +250,6 @@ export function AttachmentsPage() {
           >
             <Pencil />
           </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="danger-action"
-            title="删除"
-            onClick={() => setDeleting(item)}
-          >
-            <Trash2 />
-          </Button>
         </HStack>
       ),
     },
@@ -271,26 +259,12 @@ export function AttachmentsPage() {
   const deleteName = deleting && deleting !== "batch" ? deleting.name : "";
   return (
     <>
-      <PageHeader
-        title="附件管理"
-        description="上传、检索、预览附件并检查内容引用。"
-        actions={
-          <>
-            <input
-              ref={inputRef}
-              className="sr-only"
-              type="file"
-              multiple
-              onChange={(event) => void uploadFiles(event.target.files)}
-            />
-            <Button
-              leftIcon={<UploadCloud />}
-              onClick={() => inputRef.current?.click()}
-            >
-              上传附件
-            </Button>
-          </>
-        }
+      <input
+        ref={inputRef}
+        className="sr-only"
+        type="file"
+        multiple
+        onChange={(event) => void uploadFiles(event.target.files)}
       />
       {uploads.length > 0 && (
         <Card padding={4} className="upload-queue">
@@ -317,47 +291,94 @@ export function AttachmentsPage() {
           </VStack>
         </Card>
       )}
-      <FilterBar
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="搜索附件名称…"
-        actions={
+      <DataTable
+        toolbarStart={
+          <Button
+            leftIcon={<UploadCloud />}
+            onClick={() => inputRef.current?.click()}
+          >
+            上传附件
+          </Button>
+        }
+        toolbarEnd={
           selected.size ? (
             <Button
               variant="danger"
               size="sm"
               leftIcon={<Trash2 />}
-              onClick={() => setDeleting("batch")}
+              onClick={() => {
+                const item = list.data?.items.find((entry) =>
+                  selected.has(entry.id),
+                );
+                setDeleting(selected.size === 1 && item ? item : "batch");
+              }}
             >
               删除所选 ({selected.size})
             </Button>
           ) : undefined
         }
-      >
-        <FilterSelect
-          label="类型筛选"
-          value={String(query.type ?? "")}
-          onChange={(value) => update({ type: value } as never, true)}
-          options={[
-            { value: "", label: "全部类型" },
-            { value: "image", label: "图片" },
-            { value: "document", label: "文档" },
-            { value: "other", label: "其他" },
-          ]}
-        />
-        <FilterSelect
-          label="关联筛选"
-          value={String(query.referenced ?? "")}
-          onChange={(value) => update({ referenced: value } as never, true)}
-          options={[
-            { value: "", label: "全部关联" },
-            { value: "true", label: "已关联" },
-            { value: "false", label: "未关联" },
-          ]}
-        />
-      </FilterBar>
-      <DataTable
         columns={columns}
+        search={{
+          value: search,
+          onChange: setSearch,
+          onSubmit: () => update({ search: search.trim() }, true),
+          placeholder: "搜索附件名称…",
+        }}
+        headerActions={{
+          name: (
+            <Popover
+              label="类型筛选"
+              padding={3}
+              content={
+                <FilterSelect
+                  label="类型筛选"
+                  value={String(query.type ?? "")}
+                  onChange={(value) => update({ type: value } as never, true)}
+                  width={200}
+                  options={[
+                    { value: "", label: "全部类型" },
+                    { value: "image", label: "图片" },
+                    { value: "document", label: "文档" },
+                    { value: "other", label: "其他" },
+                  ]}
+                />
+              }
+            >
+              <IconButton
+                label="类型筛选"
+                variant="ghost"
+                size="sm"
+                icon={<File aria-hidden="true" size={16} />}
+              />
+            </Popover>
+          ),
+          references: (
+            <Popover
+              label="关联筛选"
+              padding={3}
+              content={
+                <FilterSelect
+                  label="关联筛选"
+                  value={String(query.referenced ?? "")}
+                  onChange={(value) => update({ referenced: value } as never, true)}
+                  width={200}
+                  options={[
+                    { value: "", label: "全部关联" },
+                    { value: "true", label: "已关联" },
+                    { value: "false", label: "未关联" },
+                  ]}
+                />
+              }
+            >
+              <IconButton
+                label="关联筛选"
+                variant="ghost"
+                size="sm"
+                icon={<Link2 aria-hidden="true" size={16} />}
+              />
+            </Popover>
+          ),
+        }}
         data={list.data?.items ?? []}
         rowKey={(item) => item.id}
         loading={list.isLoading}
@@ -366,12 +387,7 @@ export function AttachmentsPage() {
         selectedKeys={selected}
         onSelectionChange={setSelected}
         emptyTitle="附件库为空"
-        emptyDescription="上传图片或文件后，会在这里展示。"
-        emptyAction={
-          <Button leftIcon={<Plus />} onClick={() => inputRef.current?.click()}>
-            上传附件
-          </Button>
-        }
+        emptyDescription="使用上方按钮上传图片或文件。"
       />
       {list.data && (
         <Pagination

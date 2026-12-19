@@ -44,8 +44,6 @@ const columns: DataTableColumn<Moment>[] = [
 export function MomentsPage() {
   return (
     <ContentListPage<Moment>
-      title="动态管理"
-      description="管理片刻动态的内容、可见性和发布状态。"
       singular="动态"
       endpoint={apiPaths.moments}
       queryKey="moments"

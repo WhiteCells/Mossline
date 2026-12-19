@@ -5,7 +5,6 @@ import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
-import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Icon } from '../../shared/ui/Icon'
 import { PostCard } from './PostCard'
@@ -26,30 +25,19 @@ export function PostsSection({
 }: PostsSectionProps) {
   const { status, error, retry } = resource
   const posts = useMemo(() => resource.data ?? [], [resource.data])
-  const [activeCategory, setActiveCategory] = useState('全部')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
-  const categoryNames = useMemo(
-    () => ['全部', ...new Set(posts.map((post) => post.category))],
-    [posts],
-  )
   const filteredPosts = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase('zh-CN')
     return posts.filter((post) => {
-      const matchesCategory =
-        activeCategory === '全部' || post.category === activeCategory
       const searchSource = [post.title, post.desc, post.category, ...post.tags]
         .join(' ')
         .toLocaleLowerCase('zh-CN')
-      return matchesCategory && (!query || searchSource.includes(query))
+      return !query || searchSource.includes(query)
     })
-  }, [activeCategory, posts, searchQuery])
+  }, [posts, searchQuery])
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE)
-  }, [activeCategory, searchQuery])
-
-  useEffect(() => {
-    setActiveCategory('全部')
   }, [searchQuery])
 
   return (
@@ -69,20 +57,6 @@ export function PostsSection({
             size="sm"
             onClick={onClearSearch}
           />
-        </HStack>
-      )}
-
-      {status === 'success' && posts.length > 0 && (
-        <HStack className="category-filter">
-          <TabList
-            value={activeCategory}
-            onChange={setActiveCategory}
-            size="sm"
-          >
-            {categoryNames.map((category) => (
-              <Tab key={category} value={category} label={category} />
-            ))}
-          </TabList>
         </HStack>
       )}
 
@@ -125,10 +99,7 @@ export function PostsSection({
                 <Button
                   label="查看全部文章"
                   variant="primary"
-                  onClick={() => {
-                    setActiveCategory('全部')
-                    onClearSearch()
-                  }}
+                  onClick={onClearSearch}
                 />
               ) : undefined
             }

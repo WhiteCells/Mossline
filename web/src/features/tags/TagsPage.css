@@ -2,3 +2,7 @@
   padding-block: var(--spacing-2);
   border-block: 1px solid var(--color-border);
 }
+
+.tag-page .posts-list {
+  border-top: 0;
+}

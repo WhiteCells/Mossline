@@ -2,12 +2,6 @@
   padding-bottom: var(--spacing-12);
 }
 
-.category-filter {
-  margin-bottom: var(--spacing-3);
-  overflow-x: auto;
-  max-width: 100%;
-}
-
 .load-more-row {
   margin-top: var(--spacing-5);
 }

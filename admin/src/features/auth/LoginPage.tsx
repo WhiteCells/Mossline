@@ -1,22 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
-  LockKeyhole,
   Moon,
   Sun,
-  UserRound,
 } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Text } from "@astryxdesign/core/Text";
-import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useAdminTheme } from "../../shared/hooks/useAdminTheme";
 import { useAuth } from "./AuthContext";
-import { Button, LinkButton } from "../../shared/ui/Button";
+import { Button } from "../../shared/ui/Button";
 import { messageFromError } from "../../shared/utils/normalize";
 
 export function LoginPage() {
@@ -56,14 +51,6 @@ export function LoginPage() {
   return (
     <main className="login-page">
       <HStack gap={1} align="center" className="login-toolbar">
-        <LinkButton
-          href="/"
-          variant="ghost"
-          size="sm"
-          leftIcon={<ArrowLeft aria-hidden="true" />}
-        >
-          返回首页
-        </LinkButton>
         <Button
           variant="ghost"
           size="icon"
@@ -82,13 +69,10 @@ export function LoginPage() {
       <VStack as="section" className="login-form-panel">
         <form className="login-form" onSubmit={submit} noValidate>
           <VStack gap={4}>
-            <VStack gap={1} className="login-heading">
+            <VStack gap={1} align="center" className="login-heading">
               <Text type="supporting" weight="semibold" className="login-brand">
                 Mossline
               </Text>
-              <Heading level={1} className="login-title">
-                登录管理端
-              </Heading>
             </VStack>
             {error && (
               <VStack role="alert">
@@ -97,22 +81,18 @@ export function LoginPage() {
             )}
             <TextInput
               label="用户名"
-              placeholder="输入用户名"
               value={username}
               onChange={setUsername}
               autoComplete="username"
-              startIcon={<UserRound aria-hidden="true" />}
               size="lg"
               width="100%"
             />
             <TextInput
               label="密码"
-              placeholder="输入密码"
               type="password"
               value={password}
               onChange={setPassword}
               autoComplete="current-password"
-              startIcon={<LockKeyhole aria-hidden="true" />}
               size="lg"
               width="100%"
             />
@@ -120,7 +100,6 @@ export function LoginPage() {
               type="submit"
               size="lg"
               loading={submitting}
-              rightIcon={<ArrowRight aria-hidden="true" />}
               disabled={!username.trim() || !password}
               className="login-submit"
             >

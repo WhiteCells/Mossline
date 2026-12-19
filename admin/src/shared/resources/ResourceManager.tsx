@@ -4,16 +4,13 @@ import { Edit3, Plus, Power, Trash2 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../ui/DataTable";
-import { FilterBar } from "../ui/FilterBar";
 import { Modal } from "../ui/Modal";
-import { PageHeader } from "../ui/PageHeader";
 import { Pagination } from "../ui/Pagination";
 import { useToast } from "../ui/Toast";
 import { Grid } from "@astryxdesign/core/Grid";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useListParams } from "../hooks/useListParams";
 import { apiClient } from "../api/api";
 import { formatDate } from "../utils/format";
@@ -34,8 +31,6 @@ import type {
 export type { ManagedResource, ResourceField } from "./resourceTypes";
 
 export interface ResourceManagerProps<T extends ManagedResource> {
-  title: string;
-  description: string;
   endpoint: string;
   queryKey: string;
   singular: string;
@@ -50,8 +45,6 @@ export interface ResourceManagerProps<T extends ManagedResource> {
 
 /** 按字段配置组织通用资源的筛选、编辑、启停和删除流程，并统一刷新列表缓存 */
 export function ResourceManager<T extends ManagedResource>({
-  title,
-  description,
   endpoint,
   queryKey,
   singular,
@@ -63,9 +56,8 @@ export function ResourceManager<T extends ManagedResource>({
   impact,
   apiNote,
 }: ResourceManagerProps<T>) {
-  const { query, update } = useListParams({ sort: "sort", order: "asc" });
+  const { query, update } = useListParams();
   const [search, setSearch] = useState(query.search ?? "");
-  const debouncedSearch = useDebouncedValue(search);
   const [selected, setSelected] = useState<Set<Key>>(new Set());
   const [editing, setEditing] = useState<T | null | "new">(null);
   const [deleting, setDeleting] = useState<T | "batch" | null>(null);
@@ -75,10 +67,7 @@ export function ResourceManager<T extends ManagedResource>({
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  useEffect(
-    () => update({ search: debouncedSearch }, true),
-    [debouncedSearch, update],
-  );
+  useEffect(() => setSearch(query.search ?? ""), [query.search]);
 
   const list = useQuery({
     queryKey: [queryKey, query],
@@ -192,7 +181,6 @@ export function ResourceManager<T extends ManagedResource>({
     {
       key: "name",
       header: "名称",
-      sortable: true,
       cell: (item) => (
         <VStack gap={0.5} className="table-primary">
           <Text weight="medium">{item.name}</Text>
@@ -226,7 +214,7 @@ export function ResourceManager<T extends ManagedResource>({
     {
       key: "actions",
       header: "操作",
-      width: 150,
+      width: 106,
       align: "right",
       cell: (item) => (
         <HStack
@@ -253,14 +241,6 @@ export function ResourceManager<T extends ManagedResource>({
           >
             <Edit3 />
           </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            title="删除"
-            onClick={() => setDeleting(item)}
-          >
-            <Trash2 />
-          </Button>
         </HStack>
       ),
     },
@@ -268,35 +248,37 @@ export function ResourceManager<T extends ManagedResource>({
 
   return (
     <>
-      <PageHeader
-        title={title}
-        description={description}
-        actions={
+      {apiNote}
+      <DataTable
+        toolbarStart={
           <Button leftIcon={<Plus />} onClick={() => openEditor("new")}>
-            新增{singular}
+            新建{singular}
           </Button>
         }
-      />
-      {apiNote}
-      <FilterBar
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder={`搜索${singular}…`}
-        actions={
+        toolbarEnd={
           selected.size ? (
             <Button
               variant="danger"
               size="sm"
               leftIcon={<Trash2 />}
-              onClick={() => setDeleting("batch")}
+              onClick={() => {
+                const item = list.data?.items.find((entry) =>
+                  selected.has(entry.id),
+                );
+                setDeleting(selected.size === 1 && item ? item : "batch");
+              }}
             >
               删除所选 ({selected.size})
             </Button>
           ) : undefined
         }
-      />
-      <DataTable
         columns={columns}
+        search={{
+          value: search,
+          onChange: setSearch,
+          onSubmit: () => update({ search: search.trim() }, true),
+          placeholder: `搜索${singular}…`,
+        }}
         statusFilter={{
           value: query.status ?? "",
           onChange: (value) => update({ status: value }, true),
@@ -319,15 +301,15 @@ export function ResourceManager<T extends ManagedResource>({
             : undefined
         }
         onSortChange={(sort) =>
-          update({ sort: sort.key, order: sort.direction }, true)
+          update(
+            sort
+              ? { sort: sort.key, order: sort.direction }
+              : { sort: undefined, order: undefined },
+            true,
+          )
         }
         emptyTitle={`暂无${singular}`}
-        emptyDescription="可通过右上角按钮创建第一条数据。"
-        emptyAction={
-          <Button leftIcon={<Plus />} onClick={() => openEditor("new")}>
-            新增{singular}
-          </Button>
-        }
+        emptyDescription="可通过上方按钮创建第一条数据。"
       />
       {list.data && (
         <Pagination

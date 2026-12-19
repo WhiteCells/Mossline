@@ -19,7 +19,22 @@
   text-decoration: none;
 }
 
-.journal-link:hover,
+.journal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding-block-end: 0.15em;
+  border-bottom: 1px solid transparent;
+  transition:
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.journal-link:hover {
+  color: var(--color-text-hover);
+  border-bottom-color: currentColor;
+}
+
 .post-tag:hover {
   color: var(--color-text-hover);
   text-decoration: underline;

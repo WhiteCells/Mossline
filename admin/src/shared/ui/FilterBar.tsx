@@ -61,6 +61,15 @@ export function FilterBar({
   activeFilterCount = 0,
   onReset,
 }: FilterBarProps) {
+  if (
+    !onSearchChange &&
+    !children &&
+    !actions &&
+    !(activeFilterCount > 0 && onReset)
+  ) {
+    return null;
+  }
+
   return (
     <HStack
       gap={3}

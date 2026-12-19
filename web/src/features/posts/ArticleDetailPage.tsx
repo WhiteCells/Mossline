@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Button } from '@astryxdesign/core/Button'
 import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Text } from '@astryxdesign/core/Text'
@@ -81,15 +80,10 @@ export function ArticleDetailPage() {
         {post && (
           <VStack gap={6}>
             <HStack>
-              <Button
-                label="返回文章"
-                href="/articles"
-                as={Link}
-                variant="ghost"
-                size="sm"
-                icon={<Icon name="arrowLeft" size={16} />}
-                className="article-back"
-              />
+              <Link to="/articles" className="journal-link article-back">
+                <Icon name="arrowLeft" size={16} aria-hidden="true" />
+                全部文章
+              </Link>
             </HStack>
             <ArticleHeader post={post} />
             {hasCover && failedCover !== post.cover ? (

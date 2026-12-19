@@ -1,7 +1,11 @@
 import type { Key, ReactNode, SetStateAction } from "react";
+import { Search } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { EmptyState as AstryxEmptyState } from "@astryxdesign/core/EmptyState";
+import { HStack } from "@astryxdesign/core/HStack";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Popover } from "@astryxdesign/core/Popover";
 import { usePowerSearchConfig } from "@astryxdesign/core/PowerSearch";
 import {
   Table,
@@ -13,6 +17,8 @@ import {
   useTableSortable,
 } from "@astryxdesign/core/Table";
 import type { TableColumn, TablePlugin } from "@astryxdesign/core/Table";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import type { FilterOption } from "./FilterBar";
 import { ErrorState, LoadingState } from "./States";
 
@@ -41,8 +47,18 @@ export interface DataTableProps<T> {
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  toolbarStart?: ReactNode;
+  toolbarEnd?: ReactNode;
+  search?: {
+    value: string;
+    onChange: (value: string) => void;
+    onSubmit: () => void;
+    placeholder: string;
+    columnKey?: string;
+  };
+  headerActions?: Record<string, ReactNode>;
   sort?: TableSort;
-  onSortChange?: (sort: TableSort) => void;
+  onSortChange?: (sort: TableSort | undefined) => void;
   statusFilter?: {
     value: string;
     onChange: (value: string) => void;
@@ -67,6 +83,10 @@ export function DataTable<T extends object>({
   loading = false,
   error,
   onRetry,
+  toolbarStart,
+  toolbarEnd,
+  search,
+  headerActions,
   sort,
   onSortChange,
   statusFilter,
@@ -109,10 +129,14 @@ export function DataTable<T extends object>({
           },
         ]
       : [],
-    allowUnsortedState: false,
+    allowUnsortedState: true,
     onSortChange: (next) => {
       const first = next[0];
-      if (!first || !onSortChange) return;
+      if (!onSortChange) return;
+      if (!first) {
+        onSortChange(undefined);
+        return;
+      }
       onSortChange({
         key: first.sortKey,
         direction: first.direction === "ascending" ? "asc" : "desc",
@@ -144,21 +168,85 @@ export function DataTable<T extends object>({
     searchConfig,
   });
   const hasStatusFilter = Boolean(statusFilter?.value);
+  const toolbar =
+    toolbarStart || toolbarEnd ? (
+      <HStack
+        gap={2}
+        align="center"
+        justify="between"
+        wrap="wrap"
+        className="ui-table-toolbar"
+      >
+        <HStack gap={2} align="center" wrap="wrap">
+          {toolbarStart}
+        </HStack>
+        <HStack gap={2} align="center" wrap="wrap">
+          {toolbarEnd}
+        </HStack>
+      </HStack>
+    ) : null;
 
-  if (loading) {
-    return (
-      <Card padding={4} className="ui-table-card">
-        <LoadingState label="正在加载列表…" />
-      </Card>
-    );
-  }
-  if (error && !hasStatusFilter) {
-    return (
-      <Card padding={4} className="ui-table-card">
-        <ErrorState description={error} onRetry={onRetry} />
-      </Card>
-    );
-  }
+  const searchColumnKey = search?.columnKey ?? columns[0]?.key;
+  const headerActionPlugin: TablePlugin<Row<T>> = {
+    transformHeaderCell: (props, column) => {
+      const actions = [
+        search && column.key === searchColumnKey ? (
+          <Popover
+            key="search"
+            label={search.placeholder}
+            padding={3}
+            content={
+              <form
+                className="ui-table-search-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  search.onSubmit();
+                }}
+              >
+                <TextInput
+                  type="search"
+                  label={search.placeholder}
+                  size="sm"
+                  width={280}
+                  value={search.value}
+                  onChange={search.onChange}
+                  placeholder={search.placeholder}
+                  startIcon="search"
+                  hasClear
+                />
+                <Button label="确认搜索" size="sm" type="submit" />
+              </form>
+            }
+          >
+            <IconButton
+              label={search.placeholder}
+              variant="ghost"
+              size="sm"
+              icon={<Search aria-hidden="true" size={16} />}
+            />
+          </Popover>
+        ) : null,
+        headerActions?.[column.key],
+      ].filter((action) => action != null);
+
+      if (!actions.length) return props;
+      return {
+        ...props,
+        after: (
+          <>
+            {props.after}
+            <HStack
+              gap={0.5}
+              align="center"
+              className="ui-table-header-actions"
+            >
+              {actions}
+            </HStack>
+          </>
+        ),
+      };
+    },
+  };
 
   const tableColumns: TableColumn<Row<T>>[] = columns.map((column, index) => ({
     key: column.key,
@@ -184,43 +272,68 @@ export function DataTable<T extends object>({
   if (selectedKeys && onSelectionChange) plugins.selection = selectionPlugin;
   if (onSortChange) plugins.sort = sortPlugin;
   if (statusFilter) plugins.filter = filterPlugin;
+  if (search || headerActions) plugins.headerActions = headerActionPlugin;
+
+  if (loading) {
+    return (
+      <VStack gap={2} className="ui-table-layout">
+        {toolbar}
+        <Card padding={4} className="ui-table-card">
+          <LoadingState label="正在加载列表…" />
+        </Card>
+      </VStack>
+    );
+  }
+  if (error && !hasStatusFilter) {
+    return (
+      <VStack gap={2} className="ui-table-layout">
+        {toolbar}
+        <Card padding={4} className="ui-table-card">
+          <ErrorState description={error} onRetry={onRetry} />
+        </Card>
+      </VStack>
+    );
+  }
 
   return (
-    <Card padding={0} className="ui-table-card">
-      <Table<Row<T>>
-        data={error ? [] : rows}
-        columns={tableColumns}
-        idKey={getStringKey}
-        density="compact"
-        dividers="rows"
-        hasHover
-        plugins={Object.keys(plugins).length ? plugins : undefined}
-        emptyState={
-          error ? (
-            <ErrorState description={error} onRetry={onRetry} />
-          ) : hasStatusFilter ? (
-            <AstryxEmptyState
-              title="没有符合筛选条件的结果"
-              actions={
-                <Button
-                  label="清除状态筛选"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => statusFilter?.onChange("")}
-                />
-              }
-              isCompact
-            />
-          ) : (
-            <AstryxEmptyState
-              title={emptyTitle ?? "暂无数据"}
-              description={emptyDescription}
-              actions={emptyAction}
-              isCompact
-            />
-          )
-        }
-      />
-    </Card>
+    <VStack gap={2} className="ui-table-layout">
+      {toolbar}
+      <Card padding={0} className="ui-table-card">
+        <Table<Row<T>>
+          data={error ? [] : rows}
+          columns={tableColumns}
+          idKey={getStringKey}
+          density="compact"
+          dividers="rows"
+          hasHover
+          plugins={Object.keys(plugins).length ? plugins : undefined}
+          emptyState={
+            error ? (
+              <ErrorState description={error} onRetry={onRetry} />
+            ) : hasStatusFilter ? (
+              <AstryxEmptyState
+                title="没有符合筛选条件的结果"
+                actions={
+                  <Button
+                    label="清除状态筛选"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => statusFilter?.onChange("")}
+                  />
+                }
+                isCompact
+              />
+            ) : (
+              <AstryxEmptyState
+                title={emptyTitle ?? "暂无数据"}
+                description={emptyDescription}
+                actions={emptyAction}
+                isCompact
+              />
+            )
+          }
+        />
+      </Card>
+    </VStack>
   );
 }

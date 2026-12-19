@@ -19,8 +19,6 @@ const columns: DataTableColumn<TagResource>[] = [
 export function TagsPage() {
   return (
     <ResourceManager<TagResource>
-      title="文章标签"
-      description="维护文章关键词与标签启用状态。"
       endpoint={apiPaths.tags}
       queryKey="tags"
       singular="标签"

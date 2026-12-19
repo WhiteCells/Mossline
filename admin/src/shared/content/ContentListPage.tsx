@@ -5,12 +5,9 @@ import { Link } from "react-router-dom";
 import { Button, LinkButton } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../ui/DataTable";
-import { FilterBar } from "../ui/FilterBar";
-import { PageHeader } from "../ui/PageHeader";
 import { Pagination } from "../ui/Pagination";
 import { useToast } from "../ui/Toast";
 import { HStack } from "@astryxdesign/core/HStack";
-import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useListParams } from "../hooks/useListParams";
 import { apiClient } from "../api/api";
 import { messageFromError, normalizePage } from "../utils/normalize";
@@ -21,8 +18,6 @@ interface Identified {
   status?: string;
 }
 export interface ContentListPageProps<T extends Identified> {
-  title: string;
-  description: string;
   singular: string;
   endpoint: string;
   queryKey: string;
@@ -34,8 +29,6 @@ export interface ContentListPageProps<T extends Identified> {
 
 /** 共用文章和动态的分页、筛选与批量操作流程，具体列和请求由页面配置 */
 export function ContentListPage<T extends Identified>({
-  title,
-  description,
   singular,
   endpoint,
   queryKey,
@@ -44,18 +37,14 @@ export function ContentListPage<T extends Identified>({
   newPath,
   editPath,
 }: ContentListPageProps<T>) {
-  const { query, update } = useListParams({
-    sort: "updated_at",
-    order: "desc",
-  });
+  const { query, update } = useListParams();
   const [search, setSearch] = useState(query.search ?? "");
-  const debounced = useDebouncedValue(search);
   const [selected, setSelected] = useState<Set<Key>>(new Set());
   const [confirm, setConfirm] = useState<T | "batch" | null>(null);
   const [statusItem, setStatusItem] = useState<T | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  useEffect(() => update({ search: debounced }, true), [debounced, update]);
+  useEffect(() => setSearch(query.search ?? ""), [query.search]);
   const list = useQuery({
     queryKey: [queryKey, query],
     queryFn: async ({ signal }) =>
@@ -106,7 +95,7 @@ export function ContentListPage<T extends Identified>({
   const actionColumn: DataTableColumn<T> = {
     key: "actions",
     header: "操作",
-    width: 165,
+    width: 120,
     align: "right",
     cell: (item) => (
       <HStack gap={0.5} justify="end" className="table-actions">
@@ -121,48 +110,41 @@ export function ContentListPage<T extends Identified>({
         <Link className="icon-link" to={editPath(item)} title="编辑">
           <Edit3 />
         </Link>
-        <Button
-          variant="ghost"
-          size="icon"
-          title="删除"
-          className="danger-action"
-          onClick={() => setConfirm(item)}
-        >
-          <Trash2 />
-        </Button>
       </HStack>
     ),
   };
   return (
     <>
-      <PageHeader
-        title={title}
-        description={description}
-        actions={
+      <DataTable
+        toolbarStart={
           <LinkButton to={newPath} leftIcon={<Plus aria-hidden="true" />}>
             新增{singular}
           </LinkButton>
         }
-      />
-      <FilterBar
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder={`搜索${singular}…`}
-        actions={
+        toolbarEnd={
           selected.size ? (
             <Button
               variant="danger"
               size="sm"
               leftIcon={<Trash2 />}
-              onClick={() => setConfirm("batch")}
+              onClick={() => {
+                const item = list.data?.items.find((entry) =>
+                  selected.has(entry.id),
+                );
+                setConfirm(selected.size === 1 && item ? item : "batch");
+              }}
             >
               删除所选 ({selected.size})
             </Button>
           ) : undefined
         }
-      />
-      <DataTable
         columns={[...columns, actionColumn]}
+        search={{
+          value: search,
+          onChange: setSearch,
+          onSubmit: () => update({ search: search.trim() }, true),
+          placeholder: `搜索${singular}…`,
+        }}
         statusFilter={{
           value: query.status ?? "",
           onChange: (value) => update({ status: value }, true),
@@ -186,10 +168,15 @@ export function ContentListPage<T extends Identified>({
             : undefined
         }
         onSortChange={(sort) =>
-          update({ sort: sort.key, order: sort.direction }, true)
+          update(
+            sort
+              ? { sort: sort.key, order: sort.direction }
+              : { sort: undefined, order: undefined },
+            true,
+          )
         }
         emptyTitle={`暂无${singular}`}
-        emptyDescription={`创建第一条${singular}后会显示在这里。`}
+        emptyDescription={`使用上方按钮创建第一条${singular}。`}
       />
       {list.data && (
         <Pagination
