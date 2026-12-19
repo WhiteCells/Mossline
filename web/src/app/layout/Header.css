@@ -31,7 +31,7 @@
   display: flex;
   align-items: center;
   margin-inline-start: var(--spacing-3);
-  gap: clamp(var(--spacing-2), 1.5vw, var(--spacing-4));
+  gap: clamp(var(--spacing-3), 1.8vw, var(--spacing-5));
   white-space: nowrap;
 }
 
