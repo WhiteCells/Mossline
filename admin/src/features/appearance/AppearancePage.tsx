@@ -24,7 +24,7 @@ import {
 } from "../../shared/editor";
 import { useAuth } from "../auth/AuthContext";
 import { Button, LinkButton } from "../../shared/ui/Button";
-import { PageHeader } from "../../shared/ui/PageHeader";
+import { EditorHeader } from "../../shared/content/EditorHeader";
 import { ErrorState, LoadingState } from "../../shared/ui/States";
 import { useToast } from "../../shared/ui/Toast";
 import type { Attachment } from "../../shared/types/content";
@@ -201,28 +201,24 @@ function AppearanceForm({
 
   return (
     <>
-      <PageHeader
-        title="外观设置"
-        description="设置首页的标题、简介和图片。"
-        actions={
-          <Button
-            leftIcon={<Save aria-hidden="true" />}
-            disabled={!canEdit || !dirty || hasTextError || busy}
-            loading={save.isPending}
-            onClick={() =>
-              save.mutate({
-                ...value,
-                homepage_title: value.homepage_title.trim(),
-                homepage_subtitle: value.homepage_subtitle.trim(),
-                desktop_background_url: value.desktop_background_url.trim(),
-                mobile_background_url: value.mobile_background_url.trim(),
-              })
-            }
-          >
-            保存设置
-          </Button>
-        }
-      />
+      <EditorHeader>
+        <Button
+          leftIcon={<Save aria-hidden="true" />}
+          disabled={!canEdit || !dirty || hasTextError || busy}
+          loading={save.isPending}
+          onClick={() =>
+            save.mutate({
+              ...value,
+              homepage_title: value.homepage_title.trim(),
+              homepage_subtitle: value.homepage_subtitle.trim(),
+              desktop_background_url: value.desktop_background_url.trim(),
+              mobile_background_url: value.mobile_background_url.trim(),
+            })
+          }
+        >
+          保存设置
+        </Button>
+      </EditorHeader>
       {!canEdit && (
         <Text type="supporting" role="status">
           只有管理员可以修改外观设置。

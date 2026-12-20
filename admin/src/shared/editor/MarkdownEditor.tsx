@@ -101,7 +101,7 @@ export interface MarkdownEditorProps {
   onDirtyChange?: (dirty: boolean) => void;
   onAutoSave?: (value: string) => void | Promise<void>;
   autoSaveDelay?: number;
-  label?: string;
+  ariaLabel: string;
   placeholder?: string;
   disabled?: boolean;
   required?: boolean;
@@ -144,7 +144,7 @@ export function MarkdownEditor({
   onDirtyChange,
   onAutoSave,
   autoSaveDelay = 1500,
-  label = "正文",
+  ariaLabel,
   placeholder = "使用 Markdown 开始写作…",
   disabled = false,
   required = false,
@@ -669,23 +669,6 @@ export function MarkdownEditor({
       }}
       onDrop={handleDrop}
     >
-      <HStack
-        gap={3}
-        justify="between"
-        align="center"
-        className="markdown-editor__heading"
-      >
-        <label htmlFor={id} className="markdown-editor__label">
-          {label} {required ? <span aria-hidden="true">*</span> : null}
-        </label>
-        <Text
-          type="supporting"
-          className={dirty ? "markdown-editor__dirty" : undefined}
-        >
-          {dirty ? "有未保存更改" : value ? "已保存" : ""}
-        </Text>
-      </HStack>
-
       <VStack gap={0} className="markdown-editor__shell">
         <HStack
           gap={2}
@@ -820,6 +803,7 @@ export function MarkdownEditor({
                 placeholder={placeholder}
                 disabled={disabled}
                 required={required}
+                aria-label={ariaLabel}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${id}-error` : undefined}
                 spellCheck="true"
@@ -861,8 +845,17 @@ export function MarkdownEditor({
           gap={3}
           justify="end"
           align="center"
+          wrap="wrap"
           className="markdown-editor__footer"
         >
+          {dirty || value ? (
+            <Text
+              type="supporting"
+              className={dirty ? "markdown-editor__dirty" : undefined}
+            >
+              {dirty ? "有未保存更改" : "已保存"}
+            </Text>
+          ) : null}
           <Text type="supporting">{value.length.toLocaleString()} 字符</Text>
           <Text type="supporting">
             {value.trim()

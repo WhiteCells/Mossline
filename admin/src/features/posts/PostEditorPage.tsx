@@ -18,7 +18,7 @@ import {
   type AttachmentLibraryItem,
   type UploadedAttachment,
 } from "../../shared/editor";
-import { PageHeader } from "../../shared/ui/PageHeader";
+import { EditorHeader } from "../../shared/content/EditorHeader";
 import { ErrorState, LoadingState } from "../../shared/ui/States";
 import { useToast } from "../../shared/ui/Toast";
 import { Card } from "@astryxdesign/core/Card";
@@ -273,101 +273,57 @@ export function PostEditorPage() {
     );
   return (
     <form onSubmit={submit} className="editor-page post-editor-page">
-      <PageHeader
-        title={editing ? "编辑文章" : "新建文章"}
-        breadcrumbs={[
-          { label: "文章管理", href: "/posts" },
-          { label: editing ? "编辑" : "新建" },
-        ]}
-        actions={
-          <>
-            <LinkButton
-              to="/posts"
-              variant="ghost"
-              leftIcon={<ArrowLeft aria-hidden="true" />}
-            >
-              返回列表
-            </LinkButton>
-            {editing && form.status === "published" ? (
-              <LinkButton
-                href={publicArticleUrl(form.slug)}
-                target="_blank"
-                variant="outline"
-                leftIcon={<Eye aria-hidden="true" />}
-              >
-                前台查看
-              </LinkButton>
-            ) : editing ? (
-              <Button
-                variant="outline"
-                disabled
-                leftIcon={<Eye aria-hidden="true" />}
-                title="仅已发布文章可在前台查看"
-              >
-                前台不可见
-              </Button>
-            ) : null}
-            <Button
-              variant="outline"
-              type="submit"
-              loading={save.isPending}
-              leftIcon={<Save aria-hidden="true" />}
-            >
-              保存
-            </Button>
-            <Button
-              loading={save.isPending}
-              leftIcon={<Send aria-hidden="true" />}
-              onClick={publish}
-            >
-              发布
-            </Button>
-          </>
-        }
-      />
+      <EditorHeader>
+        <LinkButton
+          to="/posts"
+          variant="ghost"
+          leftIcon={<ArrowLeft aria-hidden="true" />}
+        >
+          返回列表
+        </LinkButton>
+        {editing && form.status === "published" ? (
+          <LinkButton
+            href={publicArticleUrl(form.slug)}
+            target="_blank"
+            variant="outline"
+            leftIcon={<Eye aria-hidden="true" />}
+          >
+            前台查看
+          </LinkButton>
+        ) : editing ? (
+          <Button
+            variant="outline"
+            disabled
+            leftIcon={<Eye aria-hidden="true" />}
+            title="仅已发布文章可在前台查看"
+          >
+            前台不可见
+          </Button>
+        ) : null}
+        <Button
+          variant="outline"
+          type="submit"
+          loading={save.isPending}
+          leftIcon={<Save aria-hidden="true" />}
+        >
+          保存
+        </Button>
+        <Button
+          loading={save.isPending}
+          leftIcon={<Send aria-hidden="true" />}
+          onClick={publish}
+        >
+          发布
+        </Button>
+      </EditorHeader>
 
       <section className="editor-layout post-editor-layout">
-        <VStack as="section" className="post-editor-details editor-section">
-          <VStack gap={3}>
-            <Heading level={2}>文章信息</Heading>
-            <TextInput
-              label="标题"
-              placeholder="输入文章标题"
-              value={form.title}
-              onChange={(value) =>
-                setForm((current) => ({
-                  ...current,
-                  title: value,
-                  slug: current.slug || slugify(value),
-                }))
-              }
-              isRequired
-              description={`${form.title.length}/120`}
-              status={
-                errors.title
-                  ? { type: "error", message: errors.title }
-                  : undefined
-              }
-              width="100%"
-            />
-            <TextArea
-              label="摘要"
-              placeholder="概括文章内容，用于列表与搜索结果。"
-              value={form.desc}
-              onChange={(value) =>
-                setForm((current) => ({ ...current, desc: value }))
-              }
-              rows={4}
-              maxLength={300}
-              width="100%"
-            />
-          </VStack>
-        </VStack>
         <VStack gap={4} className="editor-main">
           <MarkdownEditor
             value={form.content}
             savedValue={savedContent}
             onChange={(content) => setForm((value) => ({ ...value, content }))}
+            ariaLabel="文章内容"
             required
             error={errors.content}
             minHeight={480}
@@ -396,7 +352,44 @@ export function PostEditorPage() {
               })
             }
           />
-
+        </VStack>
+        <VStack gap={4} className="post-editor-sidebar">
+          <VStack as="section" className="editor-section">
+            <VStack gap={3}>
+              <Heading level={2}>文章信息</Heading>
+              <TextInput
+                label="标题"
+                placeholder="输入文章标题"
+                value={form.title}
+                onChange={(value) =>
+                  setForm((current) => ({
+                    ...current,
+                    title: value,
+                    slug: current.slug || slugify(value),
+                  }))
+                }
+                isRequired
+                description={`${form.title.length}/120`}
+                status={
+                  errors.title
+                    ? { type: "error", message: errors.title }
+                    : undefined
+                }
+                width="100%"
+              />
+              <TextArea
+                label="摘要"
+                placeholder="概括文章内容，用于列表与搜索结果。"
+                value={form.desc}
+                onChange={(value) =>
+                  setForm((current) => ({ ...current, desc: value }))
+                }
+                rows={4}
+                maxLength={300}
+                width="100%"
+              />
+            </VStack>
+          </VStack>
           <VStack as="section" gap={3} className="editor-section">
             <Heading level={2}>封面与 SEO</Heading>
             <Grid columns={{ minWidth: 240 }} gap={4}>
@@ -466,9 +459,6 @@ export function PostEditorPage() {
               width="100%"
             />
           </VStack>
-        </VStack>
-
-        <VStack gap={4} className="post-editor-settings">
           <VStack as="section" gap={3} className="editor-section">
             <Heading level={2}>发布设置</Heading>
             <Selector

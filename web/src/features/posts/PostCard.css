@@ -45,12 +45,6 @@
   overflow-wrap: anywhere;
 }
 
-.post-meta > .post-tag + .astryx-text::before {
-  content: '·';
-  display: inline-block;
-  margin-inline-end: var(--spacing-2);
-}
-
 .post-cover-image {
   display: block;
   width: 100%;

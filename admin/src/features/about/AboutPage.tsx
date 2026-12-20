@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Save, Send } from "lucide-react";
+import { Save, Send } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -10,11 +10,9 @@ import { useAuth } from "../auth/AuthContext";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import {
   MarkdownEditor,
-  MarkdownPreview,
   type AttachmentLibraryItem,
 } from "../../shared/editor";
-import { Modal } from "../../shared/ui/Modal";
-import { PageHeader } from "../../shared/ui/PageHeader";
+import { EditorHeader } from "../../shared/content/EditorHeader";
 import { ErrorState, LoadingState } from "../../shared/ui/States";
 import { useToast } from "../../shared/ui/Toast";
 import { apiClient } from "../../shared/api/api";
@@ -28,7 +26,6 @@ import { getAbout, saveAbout, type AboutInput } from "./aboutApi";
 
 export function AboutPage() {
   const [editedContent, setEditedContent] = useState<string | null>(null);
-  const [preview, setPreview] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState<
     AboutInput["status"] | null
   >(null);
@@ -98,70 +95,50 @@ export function AboutPage() {
   );
   if (!canEdit)
     return (
-      <>
-        <PageHeader title="关于页面" />
-        <ErrorState
-          title="无法编辑关于页面"
-          description="仅管理员和编辑可管理关于页面。"
-        />
-      </>
+      <ErrorState
+        title="无法编辑关于页面"
+        description="仅管理员和编辑可管理关于页面。"
+      />
     );
   if (page.data === undefined)
-    return (
-      <>
-        <PageHeader title="关于页面" />
-        {page.isError && !page.isFetching ? (
-          <ErrorState
-            title="无法加载关于页面"
-            description={messageFromError(page.error)}
-            onRetry={() => void page.refetch()}
-          />
-        ) : (
-          <LoadingState label="正在加载关于页面…" />
-        )}
-      </>
+    return page.isError && !page.isFetching ? (
+      <ErrorState
+        title="无法加载关于页面"
+        description={messageFromError(page.error)}
+        onRetry={() => void page.refetch()}
+      />
+    ) : (
+      <LoadingState label="正在加载关于页面…" />
     );
   return (
-    <VStack className="editor-page">
-      <PageHeader
-        title="关于页面"
-        description="编辑访客在前台看到的站点介绍。"
-        actions={
-          <>
-            <Button
-              variant="outline"
-              leftIcon={<Eye aria-hidden="true" />}
-              onClick={() => setPreview(true)}
-            >
-              页面预览
-            </Button>
-            <Button
-              variant="outline"
-              loading={save.isPending}
-              leftIcon={<Save aria-hidden="true" />}
-              onClick={() => {
-                if (isPublished) setConfirmStatus("draft");
-                else save.mutate(saveInput("draft"));
-              }}
-            >
-              保存草稿
-            </Button>
-            <Button
-              loading={save.isPending}
-              leftIcon={<Send aria-hidden="true" />}
-              onClick={() => setConfirmStatus("published")}
-            >
-              发布
-            </Button>
-          </>
-        }
-      />
+    <VStack className="editor-page about-editor-page">
+      <EditorHeader>
+        <Button
+          variant="outline"
+          loading={save.isPending}
+          leftIcon={<Save aria-hidden="true" />}
+          onClick={() => {
+            if (isPublished) setConfirmStatus("draft");
+            else save.mutate(saveInput("draft"));
+          }}
+        >
+          保存草稿
+        </Button>
+        <Button
+          loading={save.isPending}
+          leftIcon={<Send aria-hidden="true" />}
+          onClick={() => setConfirmStatus("published")}
+        >
+          发布
+        </Button>
+      </EditorHeader>
       <section className="editor-layout">
         <VStack gap={0} className="editor-main">
           <MarkdownEditor
             value={content}
             savedValue={saved}
             onChange={setEditedContent}
+            ariaLabel="站点介绍"
             owner={{
               type: "about",
               id: page.data?.id ? String(page.data.id) : undefined,
@@ -196,16 +173,6 @@ export function AboutPage() {
           </Card>
         </VStack>
       </section>
-      <Modal
-        open={preview}
-        onClose={() => setPreview(false)}
-        title="关于页面预览"
-        size="xl"
-      >
-        <VStack gap={0} minHeight="min(24rem, 45dvh)" padding={2}>
-          <MarkdownPreview value={content} />
-        </VStack>
-      </Modal>
       <ConfirmDialog
         open={confirmStatus !== null}
         onClose={() => setConfirmStatus(null)}

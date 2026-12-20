@@ -18,37 +18,25 @@ interface ArticleHeaderProps {
 function ArticleHeader({ post }: ArticleHeaderProps) {
   return (
     <VStack gap={4} className="article-detail-header">
-      <Text
-        type="supporting"
-        weight="semibold"
-        color="accent"
-        className="article-category"
-      >
-        {post.category}
-      </Text>
       <Heading level={1} className="article-title">
         {post.title}
       </Heading>
       <Text type="large" color="secondary" className="article-desc">
         {post.desc}
       </Text>
-      <HStack gap={4} wrap="wrap" align="center" className="article-meta">
-        <HStack gap={1} align="center">
-          <Icon name="calendar" size={15} />
-          <Text type="supporting">
-            {post.published_at?.slice(0, 10) || '尚未发布'}
-          </Text>
-        </HStack>
-        <HStack gap={1} align="center">
-          <Icon name="clock" size={15} />
-          <Text type="supporting">{post.reading_time} 分钟</Text>
-        </HStack>
-        <HStack gap={1} align="center">
-          <Icon name="eye" size={15} />
-          <Text type="supporting">{post.view_count || 0}</Text>
-        </HStack>
+      <HStack gap={1} align="center" className="article-meta">
+        <Icon name="calendar" size={15} />
+        <Text type="supporting">
+          {post.published_at?.slice(0, 10) || '尚未发布'}
+        </Text>
       </HStack>
       <HStack gap={2} wrap="wrap" align="center" className="post-tags">
+        <Link
+          className="post-tag"
+          to={`/categories?name=${encodeURIComponent(post.category)}`}
+        >
+          {post.category}
+        </Link>
         {post.tags.map((tag) => (
           <Link
             className="post-tag"

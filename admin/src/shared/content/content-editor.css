@@ -61,37 +61,20 @@
   }
 }
 
-.post-editor-layout {
-  grid-template-areas:
-    "main details"
-    "main settings";
-  grid-template-rows: auto 1fr;
-}
-
-.post-editor-layout .editor-main {
-  grid-area: main;
-}
-
-.post-editor-details {
-  grid-area: details;
-}
-
-.post-editor-settings {
-  grid-area: settings;
+.post-editor-sidebar {
   min-width: 0;
 }
 
-.moment-editor-layout {
-  grid-template-areas: "main settings";
-  grid-template-rows: auto 1fr;
+.post-editor-page,
+.moment-editor-page,
+.about-editor-page {
+  gap: var(--spacing-2);
 }
 
-.moment-editor-layout .editor-main {
-  grid-area: main;
-}
-
-.moment-editor-settings {
-  grid-area: settings;
+.post-editor-page > .page-header,
+.moment-editor-page > .page-header,
+.about-editor-page > .page-header {
+  padding-bottom: 0;
 }
 
 /* 附件弹窗挂载在表单外，因此通过当前编辑页识别它。 */
@@ -116,23 +99,6 @@
       outline: var(--border-width) solid var(--color-field-focus);
       outline-offset: calc(-2 * var(--border-width));
     }
-  }
-}
-
-@media (max-width: 64rem) {
-  .moment-editor-layout {
-    grid-template-areas:
-      "main"
-      "settings";
-    grid-template-rows: auto;
-  }
-
-  .post-editor-layout {
-    grid-template-areas:
-      "details"
-      "main"
-      "settings";
-    grid-template-rows: auto;
   }
 }
 

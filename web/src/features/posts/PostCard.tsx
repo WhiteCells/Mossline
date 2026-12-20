@@ -4,6 +4,7 @@ import { HStack } from '@astryxdesign/core/HStack'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Link } from 'react-router-dom'
+import { Icon } from '../../shared/ui/Icon'
 import type { Post } from './types'
 
 interface PostCardProps {
@@ -25,7 +26,7 @@ export function PostCard({ post, headingLevel = 3 }: PostCardProps) {
         </time>
         {post.is_top && (
           <Text type="supporting" color="accent">
-            置顶
+            <Icon name="pin" label="置顶" size={16} />
           </Text>
         )}
       </VStack>
@@ -43,16 +44,13 @@ export function PostCard({ post, headingLevel = 3 }: PostCardProps) {
             {post.desc}
           </Text>
         )}
-        <HStack gap={2} align="center" wrap="wrap" className="post-meta">
+        <HStack align="center">
           <Link
             className="post-tag"
             to={`/categories?name=${encodeURIComponent(post.category)}`}
           >
             {post.category}
           </Link>
-          <Text type="supporting" color="secondary">
-            {post.reading_time} 分钟阅读
-          </Text>
         </HStack>
       </VStack>
       {cover && (

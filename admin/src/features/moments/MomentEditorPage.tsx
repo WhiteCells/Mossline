@@ -9,7 +9,7 @@ import {
   MarkdownEditor,
   type AttachmentLibraryItem,
 } from "../../shared/editor";
-import { PageHeader } from "../../shared/ui/PageHeader";
+import { EditorHeader } from "../../shared/content/EditorHeader";
 import { ErrorState, LoadingState } from "../../shared/ui/States";
 import { useToast } from "../../shared/ui/Toast";
 import { DateTimeInput } from "@astryxdesign/core/DateTimeInput";
@@ -129,55 +129,50 @@ export function MomentEditorPage() {
     persist("draft");
   }
 
+  const actions = (
+    <>
+      <LinkButton
+        to="/moments"
+        variant="ghost"
+        leftIcon={<ArrowLeft aria-hidden="true" />}
+      >
+        返回列表
+      </LinkButton>
+      <Button
+        variant="outline"
+        type="submit"
+        loading={save.isPending}
+        leftIcon={<Save aria-hidden="true" />}
+      >
+        保存草稿
+      </Button>
+      <Button
+        type="button"
+        loading={save.isPending}
+        leftIcon={<Send aria-hidden="true" />}
+        onClick={() => {
+          if (!content.trim()) {
+            setError("请输入动态正文");
+            return;
+          }
+          setPublishConfirm(true);
+        }}
+      >
+        发布
+      </Button>
+    </>
+  );
+
   return (
     <form className="editor-page moment-editor-page" onSubmit={submit}>
-      <PageHeader
-        title={editing ? "编辑动态" : "新建动态"}
-        breadcrumbs={[
-          { label: "动态管理", href: "/moments" },
-          { label: editing ? "编辑" : "新建" },
-        ]}
-        actions={
-          <>
-            <LinkButton
-              to="/moments"
-              variant="ghost"
-              leftIcon={<ArrowLeft aria-hidden="true" />}
-            >
-              返回列表
-            </LinkButton>
-            <Button
-              variant="outline"
-              type="submit"
-              loading={save.isPending}
-              leftIcon={<Save aria-hidden="true" />}
-            >
-              保存草稿
-            </Button>
-            <Button
-              type="button"
-              loading={save.isPending}
-              leftIcon={<Send aria-hidden="true" />}
-              onClick={() => {
-                if (!content.trim()) {
-                  setError("请输入动态正文");
-                  return;
-                }
-                setPublishConfirm(true);
-              }}
-            >
-              发布
-            </Button>
-          </>
-        }
-      />
+      <EditorHeader>{actions}</EditorHeader>
       <section className="editor-layout moment-editor-layout">
         <VStack gap={4} className="editor-main">
           <MarkdownEditor
             value={content}
             savedValue={saved}
             onChange={setContent}
-            label="动态正文"
+            ariaLabel="动态内容"
             error={error}
             minHeight={480}
             owner={{ type: "moment", id, relationKey }}

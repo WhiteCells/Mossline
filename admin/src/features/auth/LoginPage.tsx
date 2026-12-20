@@ -1,22 +1,30 @@
-import { useEffect, useState, type FormEvent } from "react";
-import {
-  Moon,
-  Sun,
-} from "lucide-react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { ArrowLeft, Moon, Sun } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Banner } from "@astryxdesign/core/Banner";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
+import { useAnnounce } from "@astryxdesign/core/hooks";
 import { Text } from "@astryxdesign/core/Text";
-import { HStack } from "@astryxdesign/core/HStack";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useAdminTheme } from "../../shared/hooks/useAdminTheme";
 import { useAuth } from "./AuthContext";
 import { Button } from "../../shared/ui/Button";
 import { messageFromError } from "../../shared/utils/normalize";
+import { publicHomeUrl } from "../../shared/utils/publicSite";
+import { mosslineTheme } from "../../theme/mossline";
+
+// Apply the theme colors on first render, even before scoped theme rules match.
+const loginSubmitColors = {
+  "--color-accent": mosslineTheme.localTokens?.["--color-primary-action"],
+  "--color-on-accent": mosslineTheme.tokens["--color-on-accent"],
+} as CSSProperties;
 
 export function LoginPage() {
   const { theme, toggleTheme } = useAdminTheme();
   const { login, isAuthenticated, isLoading } = useAuth();
+  const announce = useAnnounce();
   const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState("");
@@ -29,10 +37,15 @@ export function LoginPage() {
 
   if (!isLoading && isAuthenticated) return <Navigate to={from} replace />;
 
+  function showError(message: string) {
+    setError(message);
+    announce(message);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!username.trim() || !password) {
-      setError("请输入用户名和密码。");
+      showError("请输入用户名和密码。");
       return;
     }
     if (submitting) return;
@@ -42,7 +55,7 @@ export function LoginPage() {
       await login({ username: username.trim(), password });
       navigate(from, { replace: true });
     } catch (reason) {
-      setError(messageFromError(reason, "登录失败，请检查账号和密码。"));
+      showError(messageFromError(reason, "登录失败，请检查账号和密码。"));
     } finally {
       setSubmitting(false);
     }
@@ -50,63 +63,102 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
-      <HStack gap={1} align="center" className="login-toolbar">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={theme === "dark" ? "切换至浅色主题" : "切换至深色主题"}
-          title={theme === "dark" ? "浅色主题" : "深色主题"}
-          onClick={toggleTheme}
+      {error && (
+        <VStack className="login-error-notice">
+          <Banner
+            status="error"
+            title={error}
+            elevation="med"
+            isDismissable
+            dismissLabel="关闭错误提示"
+            onDismiss={() => setError("")}
+          />
+        </VStack>
+      )}
+      <VStack gap={4} width="100%" maxWidth="22rem">
+        <Text
+          as="p"
+          type="display-2"
+          color="accent"
+          weight="semibold"
+          justify="center"
         >
-          {theme === "dark" ? (
-            <Sun aria-hidden="true" />
-          ) : (
-            <Moon aria-hidden="true" />
-          )}
-        </Button>
-      </HStack>
+          Mossline
+        </Text>
 
-      <VStack as="section" className="login-form-panel">
-        <form className="login-form" onSubmit={submit} noValidate>
-          <VStack gap={4}>
-            <VStack gap={1} align="center" className="login-heading">
-              <Text type="supporting" weight="semibold" className="login-brand">
-                Mossline
-              </Text>
-            </VStack>
-            {error && (
-              <VStack role="alert">
-                <Banner status="error" title={error} container="card" />
-              </VStack>
-            )}
-            <TextInput
-              label="用户名"
-              value={username}
-              onChange={setUsername}
-              autoComplete="username"
-              size="lg"
-              width="100%"
+        <VStack
+          as="section"
+          aria-labelledby="login-title"
+          gap={4}
+          paddingBlockStart={4}
+          paddingBlockEnd={6}
+          className="login-form-panel"
+        >
+          <header className="login-heading">
+            <AstryxButton
+              as="a"
+              href={publicHomeUrl()}
+              label="返回站点"
+              tooltip="返回站点"
+              variant="ghost"
+              size="md"
+              isIconOnly
+              icon={<ArrowLeft aria-hidden="true" />}
+              className="login-back-link"
             />
-            <TextInput
-              label="密码"
-              type="password"
-              value={password}
-              onChange={setPassword}
-              autoComplete="current-password"
-              size="lg"
-              width="100%"
-            />
+            <Heading id="login-title" level={1} justify="center">
+              登录管理端
+            </Heading>
             <Button
-              type="submit"
-              size="lg"
-              loading={submitting}
-              disabled={!username.trim() || !password}
-              className="login-submit"
+              variant="ghost"
+              size="icon"
+              className="login-theme-toggle"
+              aria-label={
+                theme === "dark" ? "切换至浅色主题" : "切换至深色主题"
+              }
+              title={theme === "dark" ? "浅色主题" : "深色主题"}
+              onClick={toggleTheme}
             >
-              登录
+              {theme === "dark" ? (
+                <Sun aria-hidden="true" />
+              ) : (
+                <Moon aria-hidden="true" />
+              )}
             </Button>
-          </VStack>
-        </form>
+          </header>
+
+          <form className="login-form" onSubmit={submit} noValidate>
+            <VStack gap={4}>
+              <TextInput
+                label="用户名"
+                value={username}
+                onChange={setUsername}
+                autoComplete="username"
+                size="lg"
+                width="100%"
+              />
+              <TextInput
+                label="密码"
+                type="password"
+                value={password}
+                onChange={setPassword}
+                autoComplete="current-password"
+                size="lg"
+                width="100%"
+              />
+              <Button
+                type="submit"
+                size="lg"
+                loading={submitting}
+                disabled={!username.trim() || !password}
+                className="login-submit"
+                style={loginSubmitColors}
+              >
+                登录
+              </Button>
+            </VStack>
+          </form>
+        </VStack>
       </VStack>
     </main>
   );

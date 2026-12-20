@@ -18,6 +18,7 @@
     "@astryxdesign/theme-matcha": "^0.7.27",
     "@stylexjs/stylex": "^0.19.2",
     "katex": "^0.16.47",
+    "lucide-react": "^0.468.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-markdown": "^10.1.0",

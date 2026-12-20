@@ -105,7 +105,7 @@ export function SearchDialog({
                     <ListItem
                       key={post.id}
                       label={post.title}
-                      description={`${post.category} · ${post.reading_time} 分钟阅读`}
+                      description={post.category}
                       onClick={() => {
                         navigate(`/articles/${encodeURIComponent(post.slug)}`)
                         onClose()

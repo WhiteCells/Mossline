@@ -12,6 +12,7 @@ import rehypeKatex from 'rehype-katex'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
+import { Icon } from './Icon'
 import 'katex/dist/katex.min.css'
 
 const markdownSchema = {
@@ -155,16 +156,7 @@ function MarkdownCodeBlock({
           aria-label={copyLabel}
           title={copyLabel}
         >
-          {copyState === 'copied' ? (
-            <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
-              <path d="m3 8 3.2 3.2L13 4.5" />
-            </svg>
-          ) : (
-            <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
-              <rect x="5.25" y="2.25" width="8.5" height="10.5" rx="1.25" />
-              <path d="M10.75 12.75v.5A1.5 1.5 0 0 1 9.25 14.75h-6A1.5 1.5 0 0 1 1.75 13.25v-8A1.5 1.5 0 0 1 3.25 3.75h.5" />
-            </svg>
-          )}
+          <Icon name={copyState === 'copied' ? 'check' : 'copy'} size="1rem" />
           <span>{copyLabel}</span>
         </button>
       </figcaption>

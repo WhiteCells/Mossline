@@ -4,19 +4,6 @@
   font: inherit;
 }
 
-.markdown-editor__heading {
-  margin-bottom: var(--spacing-2);
-}
-
-.markdown-editor__label {
-  font-weight: var(--font-weight-semibold);
-}
-
-.markdown-editor__label span,
-.markdown-editor__error {
-  color: var(--color-text-error);
-}
-
 .markdown-editor__dirty {
   color: var(--color-text-warning);
 }
@@ -149,6 +136,7 @@
 
 .markdown-editor__error {
   margin: var(--spacing-1) 0 0;
+  color: var(--color-text-error);
 }
 
 .markdown-editor__file-input,
