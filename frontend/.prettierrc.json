@@ -1,0 +1,16 @@
+{
+  "singleQuote": true,
+  "semi": false,
+  "printWidth": 80,
+  "trailingComma": "all",
+  "overrides": [
+    {
+      "files": [
+        "src/**/admin/**",
+        "src/features/{attachments,auth,categories,dashboard,system,tags,users}/**",
+        "src/shared/{content,editor,resources,types,ui,utils}/**"
+      ],
+      "options": { "singleQuote": false, "semi": true }
+    }
+  ]
+}

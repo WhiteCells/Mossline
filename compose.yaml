@@ -76,36 +76,15 @@ services:
       retries: 6
       start_period: 120s
 
-  admin:
-    <<: *service-defaults
-    build:
-      context: .
-      dockerfile: docker/frontend.Dockerfile
-      target: admin
-      args:
-        FRONTEND_DIR: admin
-    expose:
-      - "80"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/admin/index.html"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-
   web:
     <<: *service-defaults
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
-      target: web
-      args:
-        FRONTEND_DIR: web
     ports:
       - "127.0.0.1:${ML_WEB_HOST_PORT:-8080}:80"
     depends_on:
       api:
-        condition: service_healthy
-      admin:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/index.html"]

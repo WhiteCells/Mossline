@@ -1,0 +1,15 @@
+@import "./base.css";
+@import "../layout/AdminLayout.css";
+@import "../../../shared/ui/PageHeader.css";
+@import "../../../shared/ui/Modal.css";
+@import "../../../shared/ui/ConfirmDialog.css";
+@import "../../../shared/ui/DataTable.css";
+@import "../../../shared/ui/Pagination.css";
+@import "../../../shared/content/content-editor.css";
+@import "../../../shared/editor/markdown-editor.css";
+@import "../../../shared/ui/forms.css";
+@import "../../../features/dashboard/DashboardPage.css";
+@import "../../../features/system/ApiStatusPage.css";
+@import "../../../features/attachments/AttachmentsPage.css";
+@import "../../../features/appearance/admin/AppearancePage.css";
+@import "./accessibility.css";

@@ -1,4 +1,4 @@
-.PHONY: docs migrate server test build lint format format-check smoke dev-web dev-admin
+.PHONY: docs migrate server test build lint format format-check smoke dev
 .DEFAULT_GOAL := docs
 
 DOCKER_COMPOSE ?= docker compose
@@ -49,33 +49,26 @@ server:
 
 test:
 	go test ./cmd/... ./internal/... ./migrations/...
+	npm --prefix frontend test
 
 build: docs
 	go build ./cmd/server
-	npm --prefix web run build
-	npm --prefix admin run build
+	npm --prefix frontend run build
 
 lint:
-	npm --prefix web run typecheck
-	npm --prefix web run lint
-	npm --prefix admin run lint
-	npm --prefix admin run typecheck
+	npm --prefix frontend run typecheck
+	npm --prefix frontend run lint
 
 format:
 	gofmt -w cmd internal migrations
-	npm --prefix web run format
-	npm --prefix admin run format
+	npm --prefix frontend run format
 
 format-check:
 	@test -z "$$(gofmt -l cmd internal migrations)" || { gofmt -l cmd internal migrations; exit 1; }
-	npm --prefix web run format:check
-	npm --prefix admin run format:check
+	npm --prefix frontend run format:check
 
 smoke:
 	bash scripts/smoke.sh
 
-dev-web:
-	npm --prefix web run dev
-
-dev-admin:
-	npm --prefix admin run dev
+dev:
+	npm --prefix frontend run dev

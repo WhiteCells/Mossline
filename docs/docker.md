@@ -2,11 +2,13 @@
 
 ## 服务与配置
 
-`compose.yaml` 管理 `mysql`、`api`、`admin` 和 `web`。Web 是浏览器统一入口，Admin 只提供 `/admin/` 静态页面；Web 将 API、附件和文档请求代理到 API。API 等待 MySQL 的实际应用账号查询成功后启动，Web 等待 API 和 Admin 健康后启动。
+`compose.yaml` 管理 `mysql`、`api` 和 `web`。API 等待 MySQL 的应用账号查询成功后启动，Web 等待 API 健康后启动。Web 同时提供公开站点 `/` 和管理端 `/admin/`，并将接口、附件和文档请求代理到 API。
 
-`docker/api.Dockerfile` 使用与 `go.mod` 一致的 Go 工具链编译，运行镜像只包含程序、证书和时区数据。`docker/frontend.Dockerfile` 使用 `FRONTEND_DIR` 参数选择前端，并通过 `web` / `admin` 构建目标放置静态文件和 Nginx 配置。依赖清单先于源码复制，以复用依赖安装层；前端通过锁文件和 `npm ci` 安装。Dockerfile 同时兼容 BuildKit 与传统构建器。
+`docker/api.Dockerfile` 使用与 `go.mod` 一致的 Go 工具链编译，运行镜像只包含程序、证书和时区数据。`docker/frontend.Dockerfile` 先复制 `frontend/` 下的依赖清单和锁文件，运行 `npm ci`，再复制源码并构建一次。Nginx 直接提供 `frontend/dist/` 的内容。更新任一前端页面后，运行 `make docker-up SERVICE=web` 即可。
 
-Web 使用 Docker 内置 DNS 动态解析上游，单独更新 API 或 Admin 后无需重启 Web。静态资源缺失时返回 404，页面路由回退到各自的 `index.html`。带哈希的资源长期缓存，HTML 每次重新验证。
+Web 使用 Docker 内置 DNS 动态解析上游，单独更新 API 后无需重启 Web。公开站点和管理端的页面路由都回退到 `/index.html`，HTML 每次重新验证。管理端响应还包含 `X-Robots-Tag: noindex, nofollow`。带哈希的构建资源统一从 `/assets/` 加载，长期缓存，文件缺失时返回 404。
+
+从旧版升级时，Compose 可能将原 `admin` 容器标记为孤立容器。先更新 `web` 并验证两个入口，确认旧容器已停用后再按需清理。原来指定 `SERVICE=admin` 的部署命令改用 `SERVICE=web`。
 
 API 构建默认使用 `docker/api.Dockerfile` 中的 `GOPROXY` 参数（官方 Go 模块代理）；网络无法访问 `proxy.golang.org` 时，可在 `.env` 设置 `MOSSLINE_DOCKER_GO_PROXY=https://goproxy.cn,direct` 后重新构建，或修改该文件中的 `ARG GOPROXY`。
 
@@ -143,7 +145,9 @@ make docker-config
 make docker-build
 make docker-up
 curl --fail http://localhost:8080/healthz
+curl --fail http://localhost:8080/
 curl --fail http://localhost:8080/admin/
+curl --fail http://localhost:8080/admin/login
 ML_SMOKE_API_URL=http://localhost:8080 \
 ML_SMOKE_ADMIN_USERNAME=admin \
 ML_SMOKE_ADMIN_PASSWORD='实际管理员密码' make smoke

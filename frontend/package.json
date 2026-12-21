@@ -1,0 +1,51 @@
+{
+  "name": "mossline-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc -b --pretty false",
+    "preview": "vite preview",
+    "format": "prettier --write src",
+    "format:check": "prettier --check src",
+    "theme:build": "npx astryx theme build src/theme/site/mossline.ts && npx astryx theme build src/theme/admin/mossline.ts"
+  },
+  "dependencies": {
+    "@astryxdesign/core": "^0.7.27",
+    "@astryxdesign/theme-matcha": "^0.7.27",
+    "@stylexjs/stylex": "^0.19.2",
+    "@tanstack/react-query": "^5.85.5",
+    "katex": "^0.16.47",
+    "lucide-react": "^0.468.0",
+    "mermaid": "^13.0.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.8.2",
+    "rehype-highlight": "^7.0.2",
+    "rehype-katex": "^7.0.1",
+    "rehype-sanitize": "^6.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0"
+  },
+  "devDependencies": {
+    "@astryxdesign/cli": "^0.7.27",
+    "@eslint/js": "^9.34.0",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.0.2",
+    "eslint": "^9.34.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^16.3.0",
+    "prettier": "3.6.2",
+    "typescript": "~5.9.2",
+    "typescript-eslint": "^8.71.2",
+    "vite": "^7.1.3"
+  }
+}

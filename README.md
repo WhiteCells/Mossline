@@ -15,7 +15,7 @@ sudo chown -R 10001:10001 data/uploads
 make docker-up
 ```
 
-Compose 会构建并启动 MySQL、API、Admin、Web，等待健康检查通过后返回；API 启动时由 goose 自动执行数据库迁移。配置见 `.env.example`，数据目录（`./data/mysql`、`./data/uploads`）、备份和旧变量迁移见 [Docker 说明](docs/docker.md)。
+Compose 启动 `mysql`、`api` 和 `web` 三个服务，等待健康检查通过后返回。`web` 在同一端口提供公开站点和管理端，可通过 `ML_WEB_HOST_PORT` 调整宿主机端口。API 启动时由 goose 自动执行数据库迁移。配置见 `.env.example`，数据目录（`./data/mysql`、`./data/uploads`）、备份和旧变量迁移见 [Docker 说明](docs/docker.md)。
 
 API 容器以 UID/GID `10001:10001` 运行，需要附件目录 `data/uploads` 对该用户可写；首次启动前未设置所有权导致上传返回 `500 附件操作失败` 时，重新执行 `sudo chown -R 10001:10001 data/uploads` 即可。
 
@@ -39,38 +39,38 @@ API 容器以 UID/GID `10001:10001` 运行，需要附件目录 `data/uploads` �
 ```sh
 cp .env.example .env
 make docker-up SERVICE=mysql
-npm --prefix web ci && npm --prefix admin ci
+npm --prefix frontend ci
 export ML_DATABASE_HOST=127.0.0.1
 export ML_DATABASE_PORT=3307
 make migrate && make server
-# 另开终端运行前端
-npm --prefix web run dev     # http://localhost:5173
-npm --prefix admin run dev   # http://localhost:5174/admin/
+# 另开终端，在仓库根目录运行
+make dev
 ```
+
+`make dev` 等同于 `npm --prefix frontend run dev`。启动后，公开站点位于 <http://localhost:5173/>，管理端位于 <http://localhost:5173/admin/>。开发服务器默认将 `/api` 和 `/uploads` 代理到 `http://localhost:8081`。若 API 使用其他端口，可运行 `ML_DEV_API_TARGET=http://127.0.0.1:8083 make dev`。
 
 Compose 容器内固定通过 `mysql:3306` 连接数据库；本地运行 API 时需通过环境变量设置 `ML_DATABASE_HOST=127.0.0.1` 和宿主机映射端口 `ML_DATABASE_PORT`（默认 `3307`）。API 默认位于 `http://localhost:8081`，文档位于 `/docs`，OpenAPI 位于 `/openapi.json` 和 `/openapi.yaml`。
 
 ## 前端设计系统
 
-`web/` 与 `admin/` 的界面基于 [Astryx](https://astryx.atmeta.com/docs/getting-started) 设计系统，均使用 `Theme`、`LinkProvider` 与 `InternationalizationProvider`（简体中文）。两端的 `src/theme/mossline.ts` 都扩展 Matcha 主题，复用 `frontend/brand.ts` 中的浅色与深色配色、字号、间距和控件样式。公开站点单独设置标题字体，管理端单独设置表单和导航样式。
+前端使用 [Astryx](https://astryx.atmeta.com/docs/getting-started) 设计系统，基于 Matcha 扩展主题。`frontend/src/theme/brand.ts` 定义共享配色、字号、间距和控件样式。同目录下的 `site/mossline.ts` 设置公开站点的标题字体，`admin/mossline.ts` 设置管理端的表单和导航样式。
 
-修改共享主题后，在仓库根目录依次执行以下命令，提交两端重新生成的主题文件。仅修改一端的主题定义时，在该端目录运行对应的构建命令即可。
+修改主题定义后，在仓库根目录运行以下命令，并提交重新生成的主题文件。
 
 ```sh
-cd admin && npx astryx theme build src/theme/mossline.ts
-cd ../web && npx astryx theme build src/theme/mossline.ts
+npm --prefix frontend run theme:build
 ```
 
 管理员在「外观设置」中修改首页标题即可更改站名，无需重新构建。公开站点的页头和首页、管理端的登录页和导航，以及两端的浏览器标签页都会使用该站名。
 
-前端本地开发默认将 `/api`、`/uploads` 代理到 `http://localhost:8081`；如果 API 映射在其他端口，可设置 `ML_DEV_API_TARGET=http://127.0.0.1:8083` 后启动 `npm run dev`。提交前可运行 `npx astryx doctor --built dist` 检查设计系统接入情况。
+前端构建完成后，在 `frontend/` 目录运行 `npx astryx doctor --built dist` 检查设计系统接入情况。
 
 ## 文档、迁移与测试
 
 - 接口使用 Huma v2 注册并生成 OpenAPI 3.1；`make docs` 更新 `docs/openapi.json` 和 `docs/openapi.yaml`。
 - 迁移 SQL 位于 `migrations/`，新增文件按 `00002_xxx.sql` 递增命名并包含 `-- +goose Up`；`make migrate` 可单独执行。
-- 后端测试：`go test ./cmd/... ./internal/... ./migrations/...`；格式化检查：`make format-check`。
-- 前端检查：`npm --prefix web run lint && npm --prefix web run test && npm --prefix web run build`，Admin 运行对应的 `typecheck`、`lint`、`test`、`build`。
+- 运行 `make test` 执行 Go 和前端测试，`make format-check` 检查格式，`make lint` 检查前端类型和代码规范。
+- 运行 `npm --prefix frontend run build` 一次构建公开站点和管理端，产物位于 `frontend/dist/`。
 - 冒烟测试：设置 `ML_SMOKE_API_URL`、`ML_SMOKE_ADMIN_USERNAME`、`ML_SMOKE_ADMIN_PASSWORD` 后执行 `bash scripts/smoke.sh`。
 
 ## 项目结构
@@ -78,8 +78,7 @@ cd ../web && npx astryx theme build src/theme/mossline.ts
 - `cmd/`：API 服务与文档导出入口
 - `internal/`：应用生命周期、HTTP 基础设施及业务模块
 - `migrations/`：goose 数据库迁移 SQL
-- `web/`、`admin/`：公开站点与管理端前端
-- `frontend/` 存放两端共享的主题、样式和外观逻辑
+- [`frontend/`](frontend/README.md) 包含公开站点、管理端及共享组件
 - `docs/`：部署、维护说明及生成的 OpenAPI 文档
 - `scripts/`：验证脚本
 
