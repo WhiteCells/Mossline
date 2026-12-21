@@ -43,20 +43,37 @@ func (h *Handler) Dashboard(c *gin.Context) {
 		return
 	}
 	var used int64
-	_ = h.db.QueryRowContext(ctx, "SELECT COALESCE(SUM(size),0) FROM attachments WHERE deleted_at IS NULL").Scan(&used)
-	rows, err := h.db.QueryContext(ctx, `SELECT l.id,l.action,u.nickname,l.created_at FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_id ORDER BY l.created_at DESC LIMIT 10`)
-	operations := make([]gin.H, 0)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var id uint64
-			var action string
-			var operator sql.NullString
-			var created time.Time
-			if rows.Scan(&id, &action, &operator, &created) == nil {
-				operations = append(operations, gin.H{"id": id, "action": action, "operator": operator.String, "created_at": created})
-			}
-		}
+	if err := h.db.QueryRowContext(ctx, "SELECT COALESCE(SUM(size),0) FROM attachments WHERE deleted_at IS NULL").Scan(&used); err != nil {
+		httpx.Failure(c, 500, "INTERNAL_ERROR", "无法读取附件存储统计", nil)
+		return
 	}
-	httpx.Success(c, gin.H{"stats": stats, "recent_posts": posts, "recent_operations": operations, "storage": gin.H{"used": used, "total": int64(10) << 30}, "system": gin.H{"api": "healthy", "database": "MySQL 已连接", "cache": "未启用", "uptime": int64(time.Since(h.started).Seconds()), "go": runtime.Version()}})
+	rows, err := h.db.QueryContext(ctx, `SELECT l.id,l.action,u.nickname,l.created_at FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_id ORDER BY l.created_at DESC LIMIT 10`)
+	if err != nil {
+		httpx.Failure(c, 500, "INTERNAL_ERROR", "无法读取操作记录", nil)
+		return
+	}
+	defer rows.Close()
+	operations := make([]gin.H, 0)
+	for rows.Next() {
+		var id uint64
+		var action string
+		var operator sql.NullString
+		var created time.Time
+		if err := rows.Scan(&id, &action, &operator, &created); err != nil {
+			httpx.Failure(c, 500, "INTERNAL_ERROR", "无法读取操作记录", nil)
+			return
+		}
+		operations = append(operations, gin.H{"id": id, "action": action, "operator": operator.String, "created_at": created})
+	}
+	if err := rows.Err(); err != nil {
+		httpx.Failure(c, 500, "INTERNAL_ERROR", "无法读取操作记录", nil)
+		return
+	}
+	httpx.Success(c, gin.H{
+		"stats":             stats,
+		"recent_posts":      posts,
+		"recent_operations": operations,
+		"storage":           gin.H{"used": used},
+		"system":            gin.H{"api": "healthy", "database": "MySQL 已连接", "cache": "未启用", "uptime": int64(time.Since(h.started).Seconds()), "go": runtime.Version()},
+	})
 }

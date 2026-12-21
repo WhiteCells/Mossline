@@ -1,7 +1,7 @@
 .editor-page {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--spacing-2);
 }
 
 .editor-layout {
@@ -35,7 +35,7 @@
   width: min(22rem, 100%);
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 1px solid var(--color-border);
+  border: var(--border-width) solid var(--color-border);
 }
 
 .editor-cover-preview img {
@@ -45,7 +45,7 @@
   object-fit: cover;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 64rem) {
   .editor-layout {
     grid-template-columns: 1fr;
   }
@@ -55,7 +55,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45rem) {
   .editor-page .page-header__actions {
     gap: var(--spacing-1);
   }
@@ -65,21 +65,8 @@
   min-width: 0;
 }
 
-.post-editor-page,
-.moment-editor-page,
-.about-editor-page {
-  gap: var(--spacing-2);
-}
-
-.post-editor-page > .page-header,
-.moment-editor-page > .page-header,
-.about-editor-page > .page-header {
-  padding-bottom: 0;
-}
-
-/* 附件弹窗挂载在表单外，因此通过当前编辑页识别它。 */
 @media (forced-colors: none) {
-  :is(.post-editor-page, html:has(.post-editor-page) .attachment-picker)
+  :is(.editor-page, .attachment-picker)
     :is(
       .astryx-text-input,
       .astryx-text-area,
@@ -104,7 +91,7 @@
 
 .editor-section {
   padding-block: var(--spacing-3) var(--spacing-1);
-  border-top: 1px solid var(--color-border-emphasized);
+  border-top: var(--border-width) solid var(--color-border-emphasized);
 }
 
 .editor-section h2 {

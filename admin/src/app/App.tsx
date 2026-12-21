@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy } from "react";
 import {
   Activity,
   FileImage,
@@ -15,10 +15,11 @@ import {
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
 import { RequireAuth } from "../features/auth/RequireAuth";
-import { LoadingState } from "../shared/ui/States";
+import { useAppearance } from "../features/appearance/useAppearance";
+import { defaultHomepageTitle } from "../../../frontend/appearance";
 import { useToast } from "../shared/ui/Toast";
 import { AdminLayout, type AdminNavGroup } from "./layouts/AdminLayout";
-import { LoginPage } from "../features/auth/LoginPage";
+import LoginPage from "./login-card/page";
 
 const DashboardPage = lazy(() =>
   import("../features/dashboard/DashboardPage").then((module) => ({
@@ -86,41 +87,47 @@ const ApiStatusPage = lazy(() =>
   })),
 );
 
-const navigation: AdminNavGroup[] = [
-  { items: [{ label: "控制台", to: "/", icon: Gauge, end: true }] },
-  {
-    label: "内容",
-    items: [
-      { label: "文章管理", to: "/posts", icon: FileText },
-      { label: "文章分类", to: "/categories", icon: FolderTree },
-      { label: "文章标签", to: "/tags", icon: Tags },
-      { label: "动态管理", to: "/moments", icon: Zap },
-      { label: "关于页面", to: "/about", icon: Info },
-    ],
-  },
-  {
-    label: "资源",
-    items: [
-      { label: "附件管理", to: "/attachments", icon: FileImage },
-      { label: "友链管理", to: "/friends", icon: Link2 },
-    ],
-  },
-  {
-    label: "系统",
-    items: [
-      { label: "用户管理", to: "/users", icon: Users },
-      { label: "外观设置", to: "/appearance", icon: Palette },
-      { label: "API 状态", to: "/api-status", icon: Activity },
-    ],
-  },
-];
+function navigation(isAdmin: boolean): AdminNavGroup[] {
+  return [
+    { items: [{ label: "控制台", to: "/", icon: Gauge, end: true }] },
+    {
+      label: "内容",
+      items: [
+        { label: "文章管理", to: "/posts", icon: FileText },
+        { label: "文章分类", to: "/categories", icon: FolderTree },
+        { label: "文章标签", to: "/tags", icon: Tags },
+        { label: "动态管理", to: "/moments", icon: Zap },
+        { label: "关于页面", to: "/about", icon: Info },
+      ],
+    },
+    {
+      label: "资源",
+      items: [
+        { label: "附件管理", to: "/attachments", icon: FileImage },
+        { label: "友链管理", to: "/friends", icon: Link2 },
+      ],
+    },
+    {
+      label: "系统",
+      items: [
+        ...(isAdmin ? [{ label: "用户管理", to: "/users", icon: Users }] : []),
+        { label: "外观设置", to: "/appearance", icon: Palette },
+        { label: "API 状态", to: "/api-status", icon: Activity },
+      ],
+    },
+  ];
+}
 
-function AuthenticatedLayout() {
-  const { user, logout } = useAuth();
+function AuthenticatedLayout({ siteTitle }: { siteTitle?: string }) {
+  const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   if (!user) return null;
-  const name = user.nickname ?? user.name ?? user.username ?? String(user.id);
+  const name =
+    user.nickname?.trim() ||
+    user.name?.trim() ||
+    user.username ||
+    String(user.id);
   async function signOut() {
     try {
       await logout();
@@ -137,45 +144,35 @@ function AuthenticatedLayout() {
   }
   return (
     <AdminLayout
-      navigation={navigation}
+      navigation={navigation(isAdmin)}
+      brandName={siteTitle}
       user={{
         name,
         email: user.email,
-        role: user.role ?? user.roles?.join(" / ") ?? "管理员",
+        role: user.role ?? user.roles?.join(" / "),
         avatarUrl: user.avatar ?? undefined,
       }}
-      systemStatus="operational"
-      systemStatusText="管理端已连接"
       onLogout={signOut}
     />
   );
 }
 
 export default function App() {
+  const { isAdmin } = useAuth();
+  const appearance = useAppearance();
+  const siteTitle =
+    appearance.data?.homepage_title ??
+    (appearance.isError ? defaultHomepageTitle : undefined);
+
   return (
-    <Suspense
-      fallback={
-        <div className="route-loading">
-          <LoadingState label="正在加载管理模块…" />
-        </div>
-      }
-    >
+    <>
+      {siteTitle && <title>{`${siteTitle} 管理端`}</title>}
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route
-          element={
-            <RequireAuth
-              loadingFallback={
-                <div className="route-loading">
-                  <LoadingState label="正在验证登录状态…" />
-                </div>
-              }
-            />
-          }
-        >
-          <Route element={<AuthenticatedLayout />}>
+        <Route path="/login" element={<LoginPage siteTitle={siteTitle} />} />
+        <Route element={<RequireAuth />}>
+          <Route element={<AuthenticatedLayout siteTitle={siteTitle} />}>
             <Route index element={<DashboardPage />} />
-            <Route path="users" element={<UsersPage />} />
+            {isAdmin && <Route path="users" element={<UsersPage />} />}
             <Route path="posts" element={<PostsPage />} />
             <Route path="posts/new" element={<PostEditorPage />} />
             <Route path="posts/:id/edit" element={<PostEditorPage />} />
@@ -193,6 +190,6 @@ export default function App() {
           </Route>
         </Route>
       </Routes>
-    </Suspense>
+    </>
   );
 }

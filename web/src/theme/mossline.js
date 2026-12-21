@@ -97,7 +97,7 @@ export const mosslineTheme = {
     "--font-family-code": "\"JetBrains Mono\", \"SF Mono\", Menlo, Monaco, Consolas, monospace",
     "--color-syntax-keyword": "light-dark(#5a6b2a, #a8bf6a)",
     "--color-syntax-string": "light-dark(#2e6b5a, #6ccaaa)",
-    "--color-syntax-comment": "light-dark(#5a6b2a, #7a894f)",
+    "--color-syntax-comment": "light-dark(#5a6b2a, #9a9a9a)",
     "--color-syntax-number": "light-dark(#836700, #e0b318)",
     "--color-syntax-function": "light-dark(#3a5e8c, #7ba8d4)",
     "--color-syntax-type": "light-dark(#6b4a8c, #b08ed4)",
@@ -239,14 +239,20 @@ export const mosslineTheme = {
     "--focus-outline-color": "var(--color-accent)"
   },
   localTokens: {
+    "--font-family-journal": "Georgia, \"Noto Serif CJK SC\", \"Songti SC\", \"Times New Roman\", serif",
     "--color-text-hover": "light-dark(#514941, #ededed)",
     "--color-primary-action": "light-dark(#335744, #dedede)",
-    "--color-field-focus": "color-mix(in srgb, var(--color-border-control) 85%, var(--color-text-primary))"
+    "--color-field-focus": "color-mix(in srgb, var(--color-border-control) 85%, var(--color-text-primary))",
+    "--shadow-field-focus": "inset 0 0 0 var(--border-width) color-mix(in srgb, var(--color-field-focus) 24%, transparent)",
+    "--color-editor-focus": "color-mix(in srgb, var(--color-field-focus) 80%, var(--color-background-surface))"
   },
   __localTokenOwners: {
+    "--font-family-journal": "mossline",
     "--color-text-hover": "mossline",
     "--color-primary-action": "mossline",
-    "--color-field-focus": "mossline"
+    "--color-field-focus": "mossline",
+    "--shadow-field-focus": "mossline",
+    "--color-editor-focus": "mossline"
   },
   __localTokenLineage: ["mossline"],
   components: {
@@ -400,22 +406,18 @@ export const mosslineTheme = {
     },
     "text-input": {
       "base": {
-        ":focus-within": {
-          "boxShadow": "inset 0 0 0 var(--border-width) color-mix(in srgb, var(--color-field-focus) 24%, transparent)"
-        },
         ":not([data-status]):focus-within": {
-          "borderColor": "var(--color-field-focus)"
+          "borderColor": "var(--color-field-focus)",
+          "boxShadow": "var(--shadow-field-focus)"
+        },
+        ":is([data-status]):focus-within": {
+          "boxShadow": "inset 0 0 0 var(--border-width) var(--color-field-focus)"
         }
       }
     },
     "app-shell": {
       "variant:section": {
         "backgroundColor": "var(--color-background-body)"
-      }
-    },
-    "side-nav": {
-      "base": {
-        "maxWidth": "14rem"
       }
     },
     "icon": {

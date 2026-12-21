@@ -1,5 +1,9 @@
-import { useEffect, useMemo, useState, type Key } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMediaQuery } from "@astryxdesign/core/hooks";
+import { usePostOptions } from "../../shared/resources/usePostOptions";
+import { ErrorState, LoadingState } from "../../shared/ui/States";
+import { DeleteSelection } from "../../shared/resources/DeleteSelection";
+import { useMemo, useState } from "react";
+import { useMutation, type UseQueryResult } from "@tanstack/react-query";
 import {
   CalendarDays,
   FolderTree,
@@ -9,38 +13,89 @@ import {
   Send,
   Star,
   Tags,
-  Trash2,
   Undo2,
+  type LucideIcon,
 } from "lucide-react";
-import { Link } from "react-router-dom";
-import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Popover } from "@astryxdesign/core/Popover";
 import { Button, LinkButton } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../../shared/ui/DataTable";
-import { FilterSelect } from "../../shared/ui/FilterBar";
-import { Pagination } from "../../shared/ui/Pagination";
+import { TableFilter } from "../../shared/ui/TableFilter";
 import { useToast } from "../../shared/ui/Toast";
 import { Calendar } from "@astryxdesign/core/Calendar";
 import type { DateRange } from "@astryxdesign/core/DateRangeInput";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Icon } from "@astryxdesign/core/Icon";
-import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useListParams } from "../../shared/hooks/useListParams";
+import {
+  useResourceList,
+  publicationOptions,
+} from "../../shared/resources/useResourceList";
+import { PrimaryCell, TableActions } from "../../shared/ui/TableCells";
 import { apiClient } from "../../shared/api/api";
 import { formatDate } from "../../shared/utils/format";
-import { messageFromError, normalizePage } from "../../shared/utils/normalize";
+import { messageFromError } from "../../shared/utils/normalize";
 import { publicArticleUrl } from "../../shared/utils/publicSite";
 import type { Category, EntityId, Post, Tag } from "../../shared/types/content";
 import { apiPaths } from "../../shared/api/paths";
 import { StatusBadge, displayName } from "../../shared/content/status";
 import { postDateFilter, postDateRangePresets } from "./postDateRange";
 
+function PostFilter({
+  name,
+  icon,
+  value,
+  options,
+  onChange,
+}: {
+  name: string;
+  icon: LucideIcon;
+  value: string;
+  options: UseQueryResult<Category[]> | UseQueryResult<Tag[]>;
+  onChange: (value: string) => void;
+}) {
+  const items = options.data ?? [];
+  const match =
+    value &&
+    items.find((item) =>
+      [String(item.id), item.name, item.slug].includes(value),
+    );
+  return (
+    <TableFilter
+      label={`${name}筛选`}
+      icon={icon}
+      state={
+        options.isPending ? (
+          <LoadingState compact />
+        ) : options.isError ? (
+          <ErrorState
+            compact
+            description={messageFromError(options.error)}
+            onRetry={() => void options.refetch()}
+          />
+        ) : null
+      }
+      value={match ? String(match.id) : value}
+      onChange={onChange}
+      options={[
+        { value: "", label: `全部${name}` },
+        ...items.map(({ id, name }) => ({ value: String(id), label: name })),
+      ]}
+    />
+  );
+}
+
 export function PostsPage() {
-  const { query, update } = useListParams();
-  const [search, setSearch] = useState(query.search ?? "");
+  const { query, update, tableProps, selected, setSelected, refresh } =
+    useResourceList<Post>({
+      queryKey: "posts",
+      endpoint: apiPaths.posts,
+      listKeys: ["items", "posts", "post"],
+      searchPlaceholder: "搜索标题、Slug、摘要…",
+      statusOptions: publicationOptions,
+    });
+  const compact = useMediaQuery("(max-width: 42rem)");
   const [dateFilterOpen, setDateFilterOpen] = useState(false);
   const [draftDateRange, setDraftDateRange] = useState<DateRange | null>(null);
   const { date_from, date_to } = query;
@@ -52,7 +107,6 @@ export function PostsPage() {
       ),
     [date_from, date_to],
   );
-  const [selected, setSelected] = useState<Set<Key>>(new Set());
   const [topPost, setTopPost] = useState<Post | null>(null);
   const [confirm, setConfirm] = useState<{
     action: "delete" | "publish" | "offline";
@@ -60,43 +114,7 @@ export function PostsPage() {
     batch?: boolean;
   } | null>(null);
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  useEffect(() => setSearch(query.search ?? ""), [query.search]);
-  const list = useQuery({
-    queryKey: ["posts", query],
-    queryFn: async ({ signal }) =>
-      normalizePage<Post>(
-        await apiClient.get<unknown>(apiPaths.posts, { query, signal }),
-        ["items", "posts", "post"],
-        { page: query.page, size: query.size },
-      ),
-    placeholderData: (value) => value,
-  });
-  const categories = useQuery({
-    queryKey: ["categories", "post-filter"],
-    queryFn: async ({ signal }) =>
-      normalizePage<Category>(
-        await apiClient.get<unknown>(apiPaths.categories, {
-          query: { page: 1, size: 200 },
-          signal,
-        }),
-        ["items", "categories"],
-        { page: 1, size: 200 },
-      ).items,
-  });
-  const tags = useQuery({
-    queryKey: ["tags", "post-filter"],
-    queryFn: async ({ signal }) =>
-      normalizePage<Tag>(
-        await apiClient.get<unknown>(apiPaths.tags, {
-          query: { page: 1, size: 500 },
-          signal,
-        }),
-        ["items", "tags"],
-        { page: 1, size: 500 },
-      ).items,
-  });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["posts"] });
+  const { categories, tags } = usePostOptions();
   const operation = useMutation({
     mutationFn: async () => {
       if (!confirm) return;
@@ -151,23 +169,15 @@ export function PostsPage() {
         key: "title",
         header: "文章",
         cell: (post) => (
-          <HStack
-            gap={2}
-            align="center"
-            className="table-primary post-title-cell"
-          >
-            <VStack gap={0} className="post-title-cell__copy">
-              <Text weight="medium" maxLines={1}>
-                {post.title}
-              </Text>
-              <Text type="supporting" maxLines={1}>
-                /{post.slug}
-              </Text>
-            </VStack>
-            {post.is_top && (
-              <Icon icon={Star} size="sm" color="warning" label="置顶文章" />
-            )}
-          </HStack>
+          <PrimaryCell
+            title={post.title}
+            detail={`/${post.slug}`}
+            trailing={
+              post.is_top && (
+                <Icon icon={Star} size="sm" color="warning" label="置顶文章" />
+              )
+            }
+          />
         ),
       },
       {
@@ -180,14 +190,12 @@ export function PostsPage() {
         key: "category",
         width: 108,
         header: "分类",
-        hideBelow: "tablet",
         cell: (post) => displayName(post.category),
       },
       {
         key: "tags",
         width: 150,
         header: "标签",
-        hideBelow: "tablet",
         cell: (post) =>
           post.tags?.length
             ? post.tags
@@ -202,7 +210,6 @@ export function PostsPage() {
         key: "author",
         width: 104,
         header: "作者",
-        hideBelow: "desktop",
         cell: (post) => displayName(post.author),
       },
       {
@@ -210,41 +217,31 @@ export function PostsPage() {
         width: 155,
         header: "更新时间",
         sortable: true,
-        hideBelow: "tablet",
         cell: (post) => formatDate(post.updated_at),
       },
       {
         key: "published_at",
         width: 155,
         header: "发布时间",
-        hideBelow: "tablet",
         cell: (post) => formatDate(post.published_at),
       },
       {
         key: "actions",
         header: "操作",
-        width: 208,
+        width: 148,
         align: "right",
         cell: (post) => (
-          <HStack gap={0.5} justify="end" className="table-actions">
-            {post.status === "published" ? (
-              <a
-                className="icon-link"
+          <TableActions>
+            {post.status === "published" && (
+              <LinkButton
+                size="icon"
+                variant="ghost"
                 href={publicArticleUrl(post.slug)}
                 target="_blank"
-                rel="noreferrer"
-                title="前台查看"
+                leftIcon={<Eye />}
               >
-                <Eye />
-              </a>
-            ) : (
-              <span
-                className="icon-link icon-link--disabled"
-                aria-disabled="true"
-                title="仅已发布文章可在前台查看"
-              >
-                <Eye />
-              </span>
+                前台查看
+              </LinkButton>
             )}
             <Button
               size="icon"
@@ -254,17 +251,15 @@ export function PostsPage() {
             >
               <Star />
             </Button>
-            <AstryxButton
-              href={`/posts/${post.id}/edit`}
-              as={Link}
+            <LinkButton
+              size="icon"
               variant="ghost"
-              size="md"
-              isIconOnly
-              label="编辑"
-              tooltip="编辑"
-              icon={<Edit3 aria-hidden="true" />}
-            />
-          </HStack>
+              to={`/posts/${post.id}/edit`}
+              leftIcon={<Edit3 />}
+            >
+              编辑
+            </LinkButton>
+          </TableActions>
         ),
       },
     ],
@@ -273,6 +268,7 @@ export function PostsPage() {
   return (
     <>
       <DataTable
+        {...tableProps}
         toolbarStart={
           <LinkButton to="/posts/new" leftIcon={<Plus aria-hidden="true" />}>
             新建文章
@@ -280,7 +276,7 @@ export function PostsPage() {
         }
         toolbarEnd={
           selected.size ? (
-            <HStack gap={2} className="batch-actions" wrap="wrap">
+            <HStack gap={2} wrap="wrap">
               <Button
                 size="sm"
                 variant="outline"
@@ -297,90 +293,39 @@ export function PostsPage() {
               >
                 下架
               </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                leftIcon={<Trash2 />}
-                onClick={() => {
-                  const post = list.data?.items.find((item) =>
-                    selected.has(item.id),
-                  );
+              <DeleteSelection
+                rows={tableProps.data}
+                selected={selected}
+                onDelete={(post) =>
                   setConfirm(
-                    selected.size === 1 && post
-                      ? { action: "delete", post }
-                      : { action: "delete", batch: true },
-                  );
-                }}
-              >
-                删除 ({selected.size})
-              </Button>
+                    post === "batch"
+                      ? { action: "delete", batch: true }
+                      : { action: "delete", post },
+                  )
+                }
+              />
             </HStack>
           ) : undefined
         }
         columns={columns}
-        search={{
-          value: search,
-          onChange: setSearch,
-          onSubmit: () => update({ search: search.trim() }, true),
-          placeholder: "搜索标题、Slug、摘要…",
-          columnKey: "title",
-        }}
         headerActions={{
           category: (
-            <Popover
-              label="分类筛选"
-              padding={3}
-              content={
-                <FilterSelect
-                  label="分类筛选"
-                  value={String(query.category ?? "")}
-                  onChange={(value) => update({ category: value }, true)}
-                  width={240}
-                  options={[
-                    { value: "", label: "全部分类" },
-                    ...(categories.data ?? []).map((item) => ({
-                      value: String(item.id),
-                      label: item.name,
-                    })),
-                  ]}
-                />
-              }
-            >
-              <IconButton
-                label="分类筛选"
-                variant="ghost"
-                size="sm"
-                icon={<FolderTree aria-hidden="true" size={16} />}
-              />
-            </Popover>
+            <PostFilter
+              name="分类"
+              icon={FolderTree}
+              value={String(query.category ?? "")}
+              onChange={(category) => update({ category }, true)}
+              options={categories}
+            />
           ),
           tags: (
-            <Popover
-              label="标签筛选"
-              padding={3}
-              content={
-                <FilterSelect
-                  label="标签筛选"
-                  value={String(query.tag ?? "")}
-                  onChange={(value) => update({ tag: value }, true)}
-                  width={240}
-                  options={[
-                    { value: "", label: "全部标签" },
-                    ...(tags.data ?? []).map((item) => ({
-                      value: String(item.id),
-                      label: item.name,
-                    })),
-                  ]}
-                />
-              }
-            >
-              <IconButton
-                label="标签筛选"
-                variant="ghost"
-                size="sm"
-                icon={<Tags aria-hidden="true" size={16} />}
-              />
-            </Popover>
+            <PostFilter
+              name="标签"
+              icon={Tags}
+              value={String(query.tag ?? "")}
+              onChange={(tag) => update({ tag }, true)}
+              options={tags}
+            />
           ),
           published_at: (
             <Popover
@@ -391,116 +336,79 @@ export function PostsPage() {
                 if (isOpen) setDraftDateRange(dateFilter.value ?? null);
                 setDateFilterOpen(isOpen);
               }}
-              width={640}
+              width={compact ? "auto" : 640}
+              presentation="adaptive"
               content={
-                <VStack gap={3} className="post-date-filter">
-                  <HStack gap={1} wrap="wrap">
-                    {postDateRangePresets.map((preset) => (
+                dateFilterOpen && (
+                  <VStack gap={3}>
+                    <HStack gap={1} wrap="wrap">
+                      {postDateRangePresets.map((preset) => (
+                        <Button
+                          key={preset.label}
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setDraftDateRange(preset.getRange())}
+                        >
+                          {preset.label}
+                        </Button>
+                      ))}
+                    </HStack>
+                    <Calendar
+                      mode="range"
+                      value={draftDateRange}
+                      onChange={setDraftDateRange}
+                      numberOfMonths={compact ? 1 : 2}
+                      weekStartsOn="mon"
+                    />
+                    <HStack gap={2} justify="end">
                       <Button
-                        key={preset.label}
+                        size="sm"
+                        variant="ghost"
+                        disabled={!draftDateRange && !date_from && !date_to}
+                        onClick={() => setDraftDateRange(null)}
+                      >
+                        清除
+                      </Button>
+                      <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => setDraftDateRange(preset.getRange())}
+                        onClick={() => setDateFilterOpen(false)}
                       >
-                        {preset.label}
+                        取消
                       </Button>
-                    ))}
-                  </HStack>
-                  <Calendar
-                    mode="range"
-                    value={draftDateRange}
-                    onChange={setDraftDateRange}
-                    numberOfMonths={2}
-                    weekStartsOn="mon"
-                  />
-                  <HStack gap={2} justify="end">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={!draftDateRange && !date_from && !date_to}
-                      onClick={() => setDraftDateRange(null)}
-                    >
-                      清除
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setDateFilterOpen(false)}
-                    >
-                      取消
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={!draftDateRange && !date_from && !date_to}
-                      onClick={() => {
-                        update(
-                          {
-                            date_from: draftDateRange?.start,
-                            date_to: draftDateRange?.end,
-                          },
-                          true,
-                        );
-                        setDateFilterOpen(false);
-                      }}
-                    >
-                      确认筛选
-                    </Button>
-                  </HStack>
-                </VStack>
+                      <Button
+                        size="sm"
+                        disabled={!draftDateRange && !date_from && !date_to}
+                        onClick={() => {
+                          update(
+                            {
+                              date_from: draftDateRange?.start,
+                              date_to: draftDateRange?.end,
+                            },
+                            true,
+                          );
+                          setDateFilterOpen(false);
+                        }}
+                      >
+                        确认筛选
+                      </Button>
+                    </HStack>
+                  </VStack>
+                )
               }
             >
               <IconButton
                 label="发布时间范围"
-                variant="ghost"
+                variant={date_from || date_to ? "secondary" : "ghost"}
                 size="sm"
                 icon={<CalendarDays aria-hidden="true" size={16} />}
               />
             </Popover>
           ),
         }}
-        data={list.data?.items ?? []}
-        rowKey={(post) => post.id}
-        loading={list.isLoading}
-        error={list.isError ? messageFromError(list.error) : null}
-        onRetry={() => void list.refetch()}
-        statusFilter={{
-          value: query.status ?? "",
-          onChange: (value) => update({ status: value }, true),
-          options: [
-            { value: "", label: "全部状态" },
-            { value: "draft", label: "草稿" },
-            { value: "published", label: "已发布" },
-            { value: "scheduled", label: "定时发布" },
-            { value: "offline", label: "已下架" },
-          ],
-        }}
-        selectedKeys={selected}
-        onSelectionChange={setSelected}
-        sort={
-          query.sort
-            ? { key: query.sort, direction: query.order ?? "desc" }
-            : undefined
-        }
-        onSortChange={(sort) =>
-          update(
-            sort
-              ? { sort: sort.key, order: sort.direction }
-              : { sort: undefined, order: undefined },
-            true,
-          )
-        }
         emptyTitle="还没有文章"
         emptyDescription="使用上方按钮创建第一篇文章。"
       />
-      {list.data && (
-        <Pagination
-          page={list.data.pagination.page}
-          pageSize={list.data.pagination.size}
-          total={list.data.pagination.total}
-          onPageChange={(page) => update({ page })}
-          onPageSizeChange={(size) => update({ page: 1, size })}
-        />
-      )}
       <ConfirmDialog
         open={confirm !== null}
         onClose={() => !operation.isPending && setConfirm(null)}

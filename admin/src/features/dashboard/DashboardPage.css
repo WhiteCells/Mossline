@@ -1,6 +1,6 @@
 .dashboard-stats {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   border-block: 1px solid var(--color-border);
 }
 
@@ -46,21 +46,18 @@
   font-size: var(--font-size-base);
 }
 
-.dashboard-link {
-  color: var(--color-text-accent);
-  font-size: var(--font-size-sm);
-  text-decoration: none;
-}
-
-.dashboard-link:hover {
-  color: var(--color-text-hover);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
 @media (max-width: 62rem) {
   .dashboard-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .dashboard-stat {
+    grid-column: span 2;
+  }
+
+  .dashboard-stat:nth-child(4):nth-last-child(2),
+  .dashboard-stat:nth-child(5):last-child {
+    grid-column: span 3;
   }
 
   .dashboard-stat:nth-child(n + 4) {

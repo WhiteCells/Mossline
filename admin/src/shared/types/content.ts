@@ -143,7 +143,7 @@ export interface DashboardData {
     operator?: string;
     created_at: string;
   }>;
-  storage?: { used: number; total: number };
+  storage?: { used: number; total?: number };
   system?: {
     api: "healthy" | "degraded" | "down";
     database?: string;

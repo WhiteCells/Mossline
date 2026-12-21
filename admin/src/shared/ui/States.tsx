@@ -4,22 +4,17 @@ import { Button } from "./Button";
 import { Center } from "@astryxdesign/core/Center";
 import { EmptyState as AstryxEmptyState } from "@astryxdesign/core/EmptyState";
 import { Spinner } from "@astryxdesign/core/Spinner";
-import { Skeleton as AstryxSkeleton } from "@astryxdesign/core/Skeleton";
 import { VStack } from "@astryxdesign/core/VStack";
 
 export interface LoadingStateProps {
-  label?: string;
   compact?: boolean;
 }
 
-export function LoadingState({
-  label = "正在加载数据…",
-  compact = false,
-}: LoadingStateProps) {
+export function LoadingState({ compact = false }: LoadingStateProps) {
   return (
     <Center padding={compact ? 4 : 8}>
       <VStack role="status" aria-live="polite" gap={3} hAlign="center">
-        <Spinner size={compact ? "md" : "lg"} label={label} />
+        <Spinner size={compact ? "md" : "lg"} />
       </VStack>
     </Center>
   );
@@ -30,6 +25,7 @@ export interface EmptyStateProps {
   description?: string;
   icon?: ReactNode;
   action?: ReactNode;
+  compact?: boolean;
 }
 
 export function EmptyState({
@@ -37,6 +33,7 @@ export function EmptyState({
   description = "当前条件下没有可显示的内容。",
   icon = <Inbox aria-hidden="true" />,
   action,
+  compact = false,
 }: EmptyStateProps) {
   return (
     <AstryxEmptyState
@@ -44,6 +41,7 @@ export function EmptyState({
       description={description}
       icon={icon}
       actions={action}
+      isCompact={compact}
     />
   );
 }
@@ -84,14 +82,4 @@ export function ErrorState({
       />
     </VStack>
   );
-}
-
-export function Skeleton({
-  width,
-  height = 16,
-}: {
-  width?: number | string;
-  height?: number | string;
-}) {
-  return <AstryxSkeleton width={width} height={height} radius={2} />;
 }

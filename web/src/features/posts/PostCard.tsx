@@ -1,36 +1,32 @@
-import { useState } from 'react'
 import { Heading } from '@astryxdesign/core/Heading'
-import { HStack } from '@astryxdesign/core/HStack'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Link } from 'react-router-dom'
+import { CollectionEntry } from '../../shared/ui/CollectionEntry'
 import { Icon } from '../../shared/ui/Icon'
+import { PostCover } from './PostCover'
+import { PostTopics } from './PostTopics'
 import type { Post } from './types'
 
 interface PostCardProps {
   post: Post
-  headingLevel?: 2 | 3
+  headingLevel: 2 | 3
 }
 
-export function PostCard({ post, headingLevel = 3 }: PostCardProps) {
-  const [failedCover, setFailedCover] = useState('')
+export function PostCard({ post, headingLevel }: PostCardProps) {
   const path = `/articles/${encodeURIComponent(post.slug)}`
-  const cover =
-    /^(\/|https?:\/\/)/i.test(post.cover) && failedCover !== post.cover
-  const date = post.published_at?.slice(0, 10)
   return (
-    <article className={`post-card${cover ? ' has-cover' : ''}`}>
-      <VStack gap={1} className="post-date">
-        <time dateTime={date}>
-          {date?.replaceAll('-', '.') || '未标注日期'}
-        </time>
-        {post.is_top && (
+    <CollectionEntry
+      date={post.published_at}
+      marker={
+        post.is_top && (
           <Text type="supporting" color="accent">
             <Icon name="pin" label="置顶" size={16} />
           </Text>
-        )}
-      </VStack>
-      <VStack gap={1.5} className="post-content">
+        )
+      }
+    >
+      <VStack gap={1.5}>
         <Heading level={headingLevel} className="post-title">
           <Link to={path}>{post.title}</Link>
         </Heading>
@@ -44,24 +40,9 @@ export function PostCard({ post, headingLevel = 3 }: PostCardProps) {
             {post.desc}
           </Text>
         )}
-        <HStack align="center">
-          <Link
-            className="post-tag"
-            to={`/categories?name=${encodeURIComponent(post.category)}`}
-          >
-            {post.category}
-          </Link>
-        </HStack>
+        <PostTopics category={post.category} />
       </VStack>
-      {cover && (
-        <img
-          className="post-cover-image"
-          src={post.cover}
-          alt=""
-          loading="lazy"
-          onError={() => setFailedCover(post.cover)}
-        />
-      )}
-    </article>
+      <PostCover src={post.cover} thumbnail />
+    </CollectionEntry>
   )
 }

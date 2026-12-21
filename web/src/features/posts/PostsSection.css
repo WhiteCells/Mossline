@@ -1,11 +1,7 @@
-.articles-section {
-  padding-bottom: var(--spacing-12);
+.post-filters {
+  border-block-start: thin solid var(--color-border);
 }
 
-.load-more-row {
-  margin-top: var(--spacing-5);
-}
-
-.journal-empty {
-  padding-block: var(--spacing-4);
+.search-results-title {
+  overflow-wrap: anywhere;
 }

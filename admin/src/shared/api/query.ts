@@ -35,6 +35,7 @@ const detailKey = <T extends string>(resource: T, id: string | number) =>
 
 export const queryKeys = {
   dashboard: ["dashboard"] as const,
+  appearance: ["site-appearance"] as const,
   currentUser: ["auth", "current-user"] as const,
   users: {
     all: ["users"] as const,

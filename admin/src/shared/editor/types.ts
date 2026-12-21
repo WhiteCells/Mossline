@@ -35,11 +35,3 @@ export interface UploadAttachmentInput {
 export type UploadAttachment = (
   input: UploadAttachmentInput,
 ) => Promise<UploadedAttachment>;
-
-export interface AttachmentLibraryConfig {
-  items: readonly AttachmentLibraryItem[];
-  loading?: boolean;
-  error?: string | null;
-  onSearch?: (query: string) => void;
-  onRefresh?: () => void;
-}

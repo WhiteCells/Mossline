@@ -4,53 +4,52 @@ import { Center } from '@astryxdesign/core/Center'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { VStack } from '@astryxdesign/core/VStack'
-import type { AsyncState as ResourceStatus } from '../hooks/resource'
+import type { ResourceState } from '../hooks/resource'
 import { Icon } from './Icon'
 
-interface AsyncStateProps {
-  status: ResourceStatus<unknown>['status']
-  error?: Error | null
+export interface AsyncStateProps {
+  resource: ResourceState<unknown>
   empty?: boolean
   emptyTitle?: string
-  onRetry?: () => void
   children: ReactNode
 }
 
+export function LoadingState() {
+  return (
+    <Center padding={8} role="status" aria-live="polite">
+      <Spinner size="lg" />
+    </Center>
+  )
+}
+
 export function AsyncState({
-  status,
-  error,
+  resource,
   empty = false,
   emptyTitle = '暂无内容',
-  onRetry,
   children,
 }: AsyncStateProps) {
-  if (status === 'loading')
-    return (
-      <Center padding={8} role="status" aria-live="polite">
-        <Spinner size="lg" label="正在读取内容…" />
-      </Center>
-    )
-  if (status === 'error')
+  if (resource.status === 'loading') return <LoadingState />
+  if (resource.status === 'error')
     return (
       <VStack role="alert">
         <EmptyState
           title="无法加载内容"
-          description={error?.message || '请稍后重试。'}
+          description={resource.error.message || '请稍后重试。'}
           icon={<Icon name="info" size={28} />}
           actions={
-            onRetry ? (
-              <Button
-                label="重新加载"
-                variant="secondary"
-                icon={<Icon name="arrow" size={17} />}
-                onClick={onRetry}
-              />
-            ) : undefined
+            <Button
+              label="重新加载"
+              variant="secondary"
+              icon={<Icon name="arrow" size={17} />}
+              onClick={resource.retry}
+            />
           }
         />
       </VStack>
     )
   if (empty)
-    return <EmptyState title={emptyTitle} icon={<Icon name="leaf" size={28} />} />
+    return (
+      <EmptyState title={emptyTitle} icon={<Icon name="leaf" size={28} />} />
+    )
   return children
 }

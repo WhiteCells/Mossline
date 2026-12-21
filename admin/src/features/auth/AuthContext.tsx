@@ -52,6 +52,14 @@ function assertAuthUser(value: unknown): AuthUser {
   return candidate;
 }
 
+/** 登录页和后台共用公开外观。其他查询与写入结果只属于当前会话。 */
+function clearSessionCache() {
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) => queryKey[0] !== queryKeys.appearance[0],
+  });
+  queryClient.getMutationCache().clear();
+}
+
 /** 恢复并管理登录会话，同步用户缓存，接收接口层的未授权通知 */
 export function AuthProvider({
   children,
@@ -60,15 +68,26 @@ export function AuthProvider({
   currentUserPath = apiPaths.currentUser,
 }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() =>
+    Boolean(authTokenStorage.get()),
+  );
   const loginPromiseRef = useRef<Promise<AuthUser> | null>(null);
   const logoutPromiseRef = useRef<Promise<void> | null>(null);
 
+  const endSession = useCallback(() => {
+    authTokenStorage.clear();
+    setUser(null);
+    clearSessionCache();
+  }, []);
+
   const loadCurrentUser = useCallback(
     async (signal?: AbortSignal): Promise<AuthUser> => {
+      const token = authTokenStorage.get();
       const currentUser = assertAuthUser(
         await apiClient.get<unknown>(currentUserPath, { signal }),
       );
+      if (signal?.aborted || token !== authTokenStorage.get())
+        throw new DOMException("会话已变更", "AbortError");
       setUser(currentUser);
       queryClient.setQueryData(queryKeys.currentUser, currentUser);
       return currentUser;
@@ -79,21 +98,15 @@ export function AuthProvider({
   const refreshUser = useCallback(
     async (signal?: AbortSignal): Promise<AuthUser> => {
       if (!authTokenStorage.get()) {
-        setUser(null);
+        endSession();
         throw new Error("当前没有登录会话");
       }
       return loadCurrentUser(signal);
     },
-    [loadCurrentUser],
+    [endSession, loadCurrentUser],
   );
 
-  useEffect(() => {
-    const unsubscribe = onUnauthorized(() => {
-      setUser(null);
-      queryClient.removeQueries({ queryKey: queryKeys.currentUser });
-    });
-    return unsubscribe;
-  }, []);
+  useEffect(() => onUnauthorized(endSession), [endSession]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -108,9 +121,11 @@ export function AuthProvider({
       try {
         await loadCurrentUser(controller.signal);
       } catch (error) {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
-          authTokenStorage.clear();
-          if (active) setUser(null);
+        if (
+          active &&
+          !(error instanceof DOMException && error.name === "AbortError")
+        ) {
+          endSession();
         }
       } finally {
         if (active) setIsLoading(false);
@@ -122,9 +137,9 @@ export function AuthProvider({
       active = false;
       controller.abort();
     };
-  }, [loadCurrentUser]);
+  }, [endSession, loadCurrentUser]);
 
-  // 复用进行中的登录请求，失败时清理令牌、用户状态和当前用户缓存
+  // 复用进行中的登录请求，切换用户前清空旧会话数据
   const login = useCallback(
     (credentials: LoginCredentials): Promise<AuthUser> => {
       if (loginPromiseRef.current) return loginPromiseRef.current;
@@ -140,6 +155,7 @@ export function AuthProvider({
             throw new TypeError("登录接口未返回有效 token");
           }
 
+          clearSessionCache();
           authTokenStorage.set(response.token);
           if (response.user !== undefined) {
             const authenticatedUser = assertAuthUser(response.user);
@@ -150,9 +166,7 @@ export function AuthProvider({
 
           return await loadCurrentUser();
         } catch (error) {
-          authTokenStorage.clear();
-          setUser(null);
-          queryClient.removeQueries({ queryKey: queryKeys.currentUser });
+          endSession();
           throw error;
         } finally {
           setIsLoading(false);
@@ -167,7 +181,7 @@ export function AuthProvider({
       void operation.then(release, release);
       return operation;
     },
-    [loadCurrentUser, loginPath],
+    [endSession, loadCurrentUser, loginPath],
   );
 
   // 复用进行中的注销请求，无论服务端是否成功都清理本地会话及查询缓存
@@ -185,9 +199,7 @@ export function AuthProvider({
           );
         }
       } finally {
-        authTokenStorage.clear();
-        setUser(null);
-        queryClient.clear();
+        endSession();
         setIsLoading(false);
       }
     })();
@@ -199,12 +211,14 @@ export function AuthProvider({
     };
     void operation.then(release, release);
     return operation;
-  }, [logoutPath]);
+  }, [endSession, logoutPath]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       isAuthenticated: user !== null,
+      isAdmin:
+        user?.role === "admin" || user?.roles?.includes("admin") === true,
       isLoading,
       login,
       logout,

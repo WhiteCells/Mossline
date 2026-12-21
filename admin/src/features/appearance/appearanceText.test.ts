@@ -4,8 +4,8 @@ import {
   defaultHomepageSubtitle,
   defaultHomepageTitle,
   normalizeHomepageText,
-  validateHomepageText,
-} from "./appearanceText.ts";
+} from "../../../../frontend/appearance.ts";
+import { validateHomepageText } from "./appearanceText.ts";
 
 test("缺失文案时保留原有首页标题和简介", () => {
   assert.deepEqual(normalizeHomepageText({}), {

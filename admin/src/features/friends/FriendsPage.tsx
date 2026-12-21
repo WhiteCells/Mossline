@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { Link } from "@astryxdesign/core/Link";
 import type { DataTableColumn } from "../../shared/ui/DataTable";
 import type { FriendLink } from "../../shared/types/content";
 import { apiPaths } from "../../shared/api/paths";
@@ -13,21 +13,14 @@ const columns: DataTableColumn<FriendResource>[] = [
     key: "uri",
     header: "网址",
     cell: (item) => (
-      <a
-        className="external-link"
-        href={item.uri}
-        target="_blank"
-        rel="noreferrer"
-      >
+      <Link as="a" href={item.uri} isExternalLink>
         {item.uri}
-        <ExternalLink />
-      </a>
+      </Link>
     ),
   },
   {
     key: "group",
     header: "分组",
-    hideBelow: "tablet",
     cell: (item) => item.group || "默认",
   },
 ];
@@ -59,7 +52,6 @@ export function FriendsPage() {
           name: "logo",
           label: "Logo 地址",
           type: "url",
-          hint: "后端附件接口补齐后可替换为附件选择器。",
         },
         { name: "group", label: "分组" },
         { name: "desc", label: "描述", type: "textarea", full: true },

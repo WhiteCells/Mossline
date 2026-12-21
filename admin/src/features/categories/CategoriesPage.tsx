@@ -12,7 +12,6 @@ const columns: DataTableColumn<CategoryResource>[] = [
   {
     key: "parent",
     header: "上级分类",
-    hideBelow: "tablet",
     cell: (item) => (item.parent_id ? String(item.parent_id) : "顶级分类"),
   },
   {
@@ -63,14 +62,9 @@ export function CategoriesPage() {
       })}
       extraColumns={columns}
       impact={(item) =>
-        item.post_count ? (
-          <span>
-            该分类关联 <strong>{item.post_count}</strong>{" "}
-            篇文章。后端必须要求迁移分类或明确解除关联后再删除。
-          </span>
-        ) : (
-          "服务端未提供关联文章数量，请谨慎删除。"
-        )
+        item.post_count
+          ? `该分类关联 ${item.post_count} 篇文章。请先将文章移出此分类，再删除分类。`
+          : "如果还有下级分类，请先调整其上级分类。"
       }
     />
   );

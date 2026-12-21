@@ -1,169 +1,152 @@
-import { File, Image as ImageIcon, RefreshCw } from "lucide-react";
-import { useMemo, useState } from "react";
+import { File, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card } from "@astryxdesign/core/Card";
-import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Grid } from "@astryxdesign/core/Grid";
 import { HStack } from "@astryxdesign/core/HStack";
-import { Spinner } from "@astryxdesign/core/Spinner";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "../ui/Button";
+import { EmptyState, ErrorState, LoadingState } from "../ui/States";
+import { Modal } from "../ui/Modal";
+import { Pagination } from "../ui/Pagination";
+import { apiClient } from "../api/api";
+import { apiPaths } from "../api/paths";
+import { queryKeys } from "../api/query";
+import type { Attachment } from "../types/content";
+import { formatBytes } from "../utils/format";
+import { messageFromError, normalizePage } from "../utils/normalize";
+import { AttachmentImage } from "./AttachmentImage";
 import type { AttachmentLibraryItem } from "./types";
 
 export interface AttachmentPickerProps {
-  open: boolean;
   title?: string;
   description?: string;
-  items: readonly AttachmentLibraryItem[];
-  loading?: boolean;
-  error?: string | null;
+  imagesOnly?: boolean;
   onClose: () => void;
   onSelect: (attachment: AttachmentLibraryItem) => void;
-  onSearch?: (query: string) => void;
-  onRefresh?: () => void;
 }
 
-const formatBytes = (size?: number) => {
-  if (size === undefined) return "";
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-const isImageAttachment = (item: AttachmentLibraryItem) =>
-  item.mimeType?.startsWith("image/") === true ||
-  /\.(?:avif|gif|jpe?g|png|svg|webp)(?:[?#].*)?$/i.test(item.url);
-
+/** 只在选择器打开时查询，封面和首页图片共用图片筛选，正文还可以插入其他附件。 */
 export function AttachmentPicker({
-  open,
   title = "从附件库插入",
   description = "选择图片会插入图片语法，其他文件会插入普通链接。",
-  items,
-  loading = false,
-  error,
+  imagesOnly = false,
   onClose,
   onSelect,
-  onSearch,
-  onRefresh,
 }: AttachmentPickerProps) {
-  const [query, setQuery] = useState("");
-
-  const visibleItems = useMemo(() => {
-    if (onSearch || !query.trim()) return items;
-    const normalized = query.trim().toLocaleLowerCase();
-    return items.filter((item) =>
-      item.name.toLocaleLowerCase().includes(normalized),
-    );
-  }, [items, onSearch, query]);
-
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const query = {
+    page,
+    size: 12,
+    search: search.trim(),
+    type: imagesOnly ? "image" : undefined,
+  };
+  const library = useQuery({
+    queryKey: queryKeys.attachments.list(query),
+    queryFn: async ({ signal }) =>
+      normalizePage<Attachment>(
+        await apiClient.get<unknown>(apiPaths.attachments, { query, signal }),
+        ["items", "attachments", "files"],
+        query,
+      ),
+  });
+  const refresh = () => void library.refetch();
+  const items = library.data?.items ?? [];
+  const pagination = library.data?.pagination;
   return (
-    <Dialog
-      isOpen={open}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
-      }}
-      width={840}
-      maxHeight="82dvh"
-      purpose="info"
-      padding={5}
+    <Modal
+      open
+      onClose={onClose}
+      title={title}
+      description={description}
+      size="lg"
     >
-      <VStack gap={4} className="attachment-picker">
-        <DialogHeader
-          title={title}
-          subtitle={description}
-          onOpenChange={(isOpen) => {
-            if (!isOpen) onClose();
-          }}
-          hasDivider
-        />
+      <VStack gap={3} className="attachment-picker">
         <HStack gap={2} align="center" wrap="wrap">
           <TextInput
             type="search"
             label="搜索附件名称"
             isLabelHidden
-            value={query}
+            value={search}
             placeholder="搜索附件名称"
             startIcon="search"
             hasClear
             onChange={(value) => {
-              setQuery(value);
-              onSearch?.(value);
+              setSearch(value);
+              setPage(1);
             }}
-            width={320}
+            width="min(100%, 20rem)"
           />
-          {onRefresh ? (
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<RefreshCw aria-hidden="true" />}
-              loading={loading}
-              onClick={onRefresh}
-            >
-              刷新
-            </Button>
-          ) : null}
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<RefreshCw aria-hidden="true" />}
+            loading={library.isFetching}
+            onClick={refresh}
+          >
+            刷新
+          </Button>
         </HStack>
         <VStack gap={3} className="attachment-picker__body">
-          {loading ? (
-            <VStack gap={2} hAlign="center" padding={6}>
-              <Spinner size="lg" label="正在加载附件…" />
-            </VStack>
-          ) : error ? (
-            <VStack gap={3} align="center">
-              <EmptyState
-                title="附件加载失败"
-                description={error}
-                isCompact
-                actions={
-                  onRefresh ? (
-                    <Button variant="outline" size="sm" onClick={onRefresh}>
-                      重试
-                    </Button>
-                  ) : undefined
-                }
-              />
-            </VStack>
-          ) : visibleItems.length === 0 ? (
+          {library.isPending || library.isFetching ? (
+            <LoadingState compact />
+          ) : library.isError ? (
+            <ErrorState
+              title="附件加载失败"
+              description={messageFromError(library.error)}
+              onRetry={refresh}
+              compact
+            />
+          ) : !items.length ? (
             <EmptyState
               title="没有符合条件的附件"
               description="换一个关键词，或先上传新的附件。"
-              isCompact
+              compact
             />
           ) : (
             <Grid columns={{ minWidth: 180, max: 3 }} gap={3}>
-              {visibleItems.map((item) => {
-                const image = isImageAttachment(item);
+              {items.map((item) => {
+                const image = item.mime_type?.startsWith("image/");
                 return (
                   <button
                     key={item.id}
                     type="button"
                     className="attachment-picker__item"
-                    onClick={() => onSelect(item)}
+                    onClick={() =>
+                      onSelect({
+                        id: String(item.id),
+                        name: item.name,
+                        url: item.url,
+                        mimeType: item.mime_type,
+                        size: item.size,
+                        relationCount: item.references?.length,
+                      })
+                    }
                   >
-                    <Card variant="muted" padding={0} className="attachment-picker__thumb">
+                    <Card
+                      variant="muted"
+                      padding={0}
+                      className="attachment-picker__thumb"
+                    >
                       {image ? (
-                        <img
-                          src={item.thumbnailUrl ?? item.url}
-                          alt=""
-                          loading="lazy"
-                        />
+                        <AttachmentImage src={item.url} alt="" loading="lazy" />
                       ) : (
                         <File size={28} aria-hidden="true" />
                       )}
                     </Card>
-                    <VStack gap={0} align="start" className="attachment-picker__item-meta">
+                    <VStack
+                      gap={0}
+                      align="start"
+                      className="attachment-picker__item-meta"
+                    >
                       <Text weight="medium" maxLines={1}>
-                        {image ? (
-                          <ImageIcon size={14} aria-hidden="true" />
-                        ) : (
-                          <File size={14} aria-hidden="true" />
-                        )}{" "}
                         {item.name}
                       </Text>
                       <Text type="supporting" color="secondary">
-                        {formatBytes(item.size) || item.mimeType || "文件"}
+                        {formatBytes(item.size)}
                       </Text>
                     </VStack>
                   </button>
@@ -172,7 +155,16 @@ export function AttachmentPicker({
             </Grid>
           )}
         </VStack>
+        {pagination && pagination.total_pages > 1 && (
+          <Pagination
+            page={page}
+            pageSize={pagination.size}
+            pageSizeOptions={[]}
+            total={pagination.total}
+            onPageChange={setPage}
+          />
+        )}
       </VStack>
-    </Dialog>
+    </Modal>
   );
 }

@@ -1,7 +1,13 @@
+html {
+  --header-height: 3.5rem;
+  --content-width: 54rem;
+  --reading-width: 44rem;
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-height);
+}
+
 .app-shell {
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
   background: var(--color-background-body);
   color: var(--color-text-primary);
 }
@@ -21,9 +27,13 @@
   padding-bottom: calc(var(--spacing-10) + var(--spacing-8));
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
+  html {
+    --header-height: 3.25rem;
+  }
+
   .section-shell {
-    width: min(100% - var(--spacing-6), 680px);
+    width: min(100% - var(--spacing-6), 42.5rem);
   }
 
   .inner-page {

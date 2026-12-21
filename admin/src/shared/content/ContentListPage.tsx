@@ -1,16 +1,18 @@
-import { useEffect, useState, type Key } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Edit3, Plus, Power, Trash2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { DeleteSelection } from "../resources/DeleteSelection";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Edit3, Plus, Power } from "lucide-react";
 import { Button, LinkButton } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../ui/DataTable";
-import { Pagination } from "../ui/Pagination";
 import { useToast } from "../ui/Toast";
-import { HStack } from "@astryxdesign/core/HStack";
-import { useListParams } from "../hooks/useListParams";
+import {
+  useResourceList,
+  publicationOptions,
+} from "../resources/useResourceList";
+import { TableActions } from "../ui/TableCells";
 import { apiClient } from "../api/api";
-import { messageFromError, normalizePage } from "../utils/normalize";
+import { messageFromError } from "../utils/normalize";
 import type { EntityId } from "../types/content";
 
 interface Identified {
@@ -37,25 +39,16 @@ export function ContentListPage<T extends Identified>({
   newPath,
   editPath,
 }: ContentListPageProps<T>) {
-  const { query, update } = useListParams();
-  const [search, setSearch] = useState(query.search ?? "");
-  const [selected, setSelected] = useState<Set<Key>>(new Set());
+  const { tableProps, selected, setSelected, refresh } = useResourceList<T>({
+    queryKey,
+    endpoint,
+    listKeys,
+    searchPlaceholder: `搜索${singular}…`,
+    statusOptions: publicationOptions,
+  });
   const [confirm, setConfirm] = useState<T | "batch" | null>(null);
   const [statusItem, setStatusItem] = useState<T | null>(null);
-  const queryClient = useQueryClient();
   const { toast } = useToast();
-  useEffect(() => setSearch(query.search ?? ""), [query.search]);
-  const list = useQuery({
-    queryKey: [queryKey, query],
-    queryFn: async ({ signal }) =>
-      normalizePage<T>(
-        await apiClient.get<unknown>(endpoint, { query, signal }),
-        listKeys,
-        { page: query.page, size: query.size },
-      ),
-    placeholderData: (value) => value,
-  });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: [queryKey] });
   const remove = useMutation({
     mutationFn: () =>
       confirm === "batch"
@@ -98,7 +91,7 @@ export function ContentListPage<T extends Identified>({
     width: 120,
     align: "right",
     cell: (item) => (
-      <HStack gap={0.5} justify="end" className="table-actions">
+      <TableActions>
         <Button
           variant="ghost"
           size="icon"
@@ -107,86 +100,37 @@ export function ContentListPage<T extends Identified>({
         >
           <Power />
         </Button>
-        <Link className="icon-link" to={editPath(item)} title="编辑">
-          <Edit3 />
-        </Link>
-      </HStack>
+        <LinkButton
+          size="icon"
+          variant="ghost"
+          to={editPath(item)}
+          leftIcon={<Edit3 />}
+        >
+          编辑
+        </LinkButton>
+      </TableActions>
     ),
   };
   return (
     <>
       <DataTable
+        {...tableProps}
         toolbarStart={
           <LinkButton to={newPath} leftIcon={<Plus aria-hidden="true" />}>
-            新增{singular}
+            {`新增${singular}`}
           </LinkButton>
         }
         toolbarEnd={
-          selected.size ? (
-            <Button
-              variant="danger"
-              size="sm"
-              leftIcon={<Trash2 />}
-              onClick={() => {
-                const item = list.data?.items.find((entry) =>
-                  selected.has(entry.id),
-                );
-                setConfirm(selected.size === 1 && item ? item : "batch");
-              }}
-            >
-              删除所选 ({selected.size})
-            </Button>
-          ) : undefined
+          <DeleteSelection
+            rows={tableProps.data}
+            selected={selected}
+            onDelete={setConfirm}
+          />
         }
         columns={[...columns, actionColumn]}
-        search={{
-          value: search,
-          onChange: setSearch,
-          onSubmit: () => update({ search: search.trim() }, true),
-          placeholder: `搜索${singular}…`,
-        }}
-        statusFilter={{
-          value: query.status ?? "",
-          onChange: (value) => update({ status: value }, true),
-          options: [
-            { value: "", label: "全部状态" },
-            { value: "draft", label: "草稿" },
-            { value: "published", label: "已发布" },
-            { value: "offline", label: "已下架" },
-          ],
-        }}
-        data={list.data?.items ?? []}
-        rowKey={(item) => item.id}
-        loading={list.isLoading}
-        error={list.isError ? messageFromError(list.error) : null}
-        onRetry={() => void list.refetch()}
-        selectedKeys={selected}
-        onSelectionChange={setSelected}
-        sort={
-          query.sort
-            ? { key: query.sort, direction: query.order ?? "desc" }
-            : undefined
-        }
-        onSortChange={(sort) =>
-          update(
-            sort
-              ? { sort: sort.key, order: sort.direction }
-              : { sort: undefined, order: undefined },
-            true,
-          )
-        }
         emptyTitle={`暂无${singular}`}
         emptyDescription={`使用上方按钮创建第一条${singular}。`}
       />
-      {list.data && (
-        <Pagination
-          page={list.data.pagination.page}
-          pageSize={list.data.pagination.size}
-          total={list.data.pagination.total}
-          onPageChange={(page) => update({ page })}
-          onPageSizeChange={(size) => update({ page: 1, size })}
-        />
-      )}
       <ConfirmDialog
         open={confirm !== null}
         onClose={() => !remove.isPending && setConfirm(null)}

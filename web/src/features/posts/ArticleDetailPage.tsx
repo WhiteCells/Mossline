@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
@@ -10,6 +10,8 @@ import { MarkdownContent } from '../../shared/ui/MarkdownContent'
 import type { Post } from './types'
 import { useAsyncResource } from '../../shared/hooks/useAsyncResource'
 import { getPost } from './posts'
+import { PostCover } from './PostCover'
+import { PostTopics } from './PostTopics'
 
 interface ArticleHeaderProps {
   post: Post
@@ -21,32 +23,22 @@ function ArticleHeader({ post }: ArticleHeaderProps) {
       <Heading level={1} className="article-title">
         {post.title}
       </Heading>
-      <Text type="large" color="secondary" className="article-desc">
-        {post.desc}
-      </Text>
-      <HStack gap={1} align="center" className="article-meta">
-        <Icon name="calendar" size={15} />
-        <Text type="supporting">
-          {post.published_at?.slice(0, 10) || '尚未发布'}
+      {post.desc && (
+        <Text type="large" color="secondary" className="article-desc">
+          {post.desc}
         </Text>
-      </HStack>
-      <HStack gap={2} wrap="wrap" align="center" className="post-tags">
-        <Link
-          className="post-tag"
-          to={`/categories?name=${encodeURIComponent(post.category)}`}
-        >
-          {post.category}
-        </Link>
-        {post.tags.map((tag) => (
-          <Link
-            className="post-tag"
-            key={tag}
-            to={`/tags?name=${encodeURIComponent(tag)}`}
-          >
-            #{tag}
-          </Link>
-        ))}
-      </HStack>
+      )}
+      {post.published_at && (
+        <HStack gap={1} align="center">
+          <Icon name="calendar" size={15} />
+          <Text type="supporting">
+            <time dateTime={post.published_at}>
+              {post.published_at.slice(0, 10)}
+            </time>
+          </Text>
+        </HStack>
+      )}
+      <PostTopics category={post.category} tags={post.tags} />
     </VStack>
   )
 }
@@ -57,14 +49,12 @@ export function ArticleDetailPage() {
     (signal: AbortSignal) => getPost(slug ?? '', signal),
     [slug],
   )
-  const { data: post, status, error, retry } = useAsyncResource(load)
-  const [failedCover, setFailedCover] = useState('')
-  const hasCover =
-    post?.cover?.startsWith('/') || post?.cover?.startsWith('http')
+  const resource = useAsyncResource(load)
+  const post = resource.data
 
   return (
     <section className="article-detail section-shell">
-      <AsyncState status={status} error={error} onRetry={retry}>
+      <AsyncState resource={resource}>
         {post && (
           <VStack gap={6}>
             <HStack>
@@ -74,14 +64,7 @@ export function ArticleDetailPage() {
               </Link>
             </HStack>
             <ArticleHeader post={post} />
-            {hasCover && failedCover !== post.cover ? (
-              <img
-                className="article-cover"
-                src={post.cover}
-                alt=""
-                onError={() => setFailedCover(post.cover)}
-              />
-            ) : null}
+            <PostCover src={post.cover} />
             <MarkdownContent>{post.content}</MarkdownContent>
           </VStack>
         )}

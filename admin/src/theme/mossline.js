@@ -239,6 +239,7 @@ export const mosslineTheme = {
     "--focus-outline-color": "var(--color-accent)"
   },
   localTokens: {
+    "--font-family-journal": "Georgia, \"Noto Serif CJK SC\", \"Songti SC\", \"Times New Roman\", serif",
     "--color-text-hover": "light-dark(#514941, #ededed)",
     "--color-primary-action": "light-dark(#335744, #dedede)",
     "--color-field-focus": "color-mix(in srgb, var(--color-border-control) 85%, var(--color-text-primary))",
@@ -246,6 +247,7 @@ export const mosslineTheme = {
     "--color-editor-focus": "color-mix(in srgb, var(--color-field-focus) 80%, var(--color-background-surface))"
   },
   __localTokenOwners: {
+    "--font-family-journal": "mossline",
     "--color-text-hover": "mossline",
     "--color-primary-action": "mossline",
     "--color-field-focus": "mossline",
@@ -402,11 +404,6 @@ export const mosslineTheme = {
         "padding": "var(--spacing-3)"
       }
     },
-    "field-label": {
-      "base": {
-        "cursor": "default"
-      }
-    },
     "text-input": {
       "base": {
         ":not([data-status]):focus-within": {
@@ -416,6 +413,21 @@ export const mosslineTheme = {
         ":is([data-status]):focus-within": {
           "boxShadow": "inset 0 0 0 var(--border-width) var(--color-field-focus)"
         }
+      }
+    },
+    "app-shell": {
+      "variant:section": {
+        "backgroundColor": "var(--color-background-body)"
+      }
+    },
+    "icon": {
+      "size:md": {
+        "width": "1.125rem",
+        "height": "1.125rem"
+      },
+      "size:lg": {
+        "width": "1.25rem",
+        "height": "1.25rem"
       }
     },
     "text-area": {
@@ -483,11 +495,6 @@ export const mosslineTheme = {
         "--focus-outline-color": "var(--color-field-focus)"
       }
     },
-    "app-shell": {
-      "variant:section": {
-        "backgroundColor": "var(--color-background-body)"
-      }
-    },
     "side-nav": {
       "base": {
         "maxWidth": "clamp(10.75rem, 16vw, 12.5rem)"
@@ -498,6 +505,11 @@ export const mosslineTheme = {
         "borderRadius": "var(--radius-element)"
       }
     },
+    "top-nav-heading": {
+      "base": {
+        "maxWidth": "min(44vw, 28rem)"
+      }
+    },
     "top-nav": {
       "base": {
         "minBlockSize": "3.25rem",
@@ -506,16 +518,6 @@ export const mosslineTheme = {
       },
       "mode:mobile-bar": {
         "paddingInline": "var(--spacing-2)"
-      }
-    },
-    "icon": {
-      "size:md": {
-        "width": "1.125rem",
-        "height": "1.125rem"
-      },
-      "size:lg": {
-        "width": "1.25rem",
-        "height": "1.25rem"
       }
     }
   },

@@ -36,13 +36,9 @@ export function TagsPage() {
       })}
       extraColumns={columns}
       impact={(item) =>
-        item.post_count ? (
-          <span>
-            将影响 <strong>{item.post_count}</strong> 篇文章的标签关联。
-          </span>
-        ) : (
-          "服务端未提供标签关联数。"
-        )
+        item.post_count
+          ? `删除后，${item.post_count} 篇文章将移除此标签。`
+          : undefined
       }
     />
   );

@@ -1,0 +1,39 @@
+.journal-title {
+  font-family: var(--font-family-journal);
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: var(--font-weight-normal);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.journal-title,
+.journal-subtitle {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.journal-image {
+  position: relative;
+  margin: var(--spacing-6) 0 0;
+  overflow: hidden;
+}
+
+.journal-image img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 1;
+  object-fit: cover;
+  object-position: center 60%;
+}
+
+.journal-image[data-mobile='true'] img {
+  aspect-ratio: 3 / 1;
+}
+
+.journal-image[data-overlay='true']:has(> img)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-background-body) 22%, transparent);
+  pointer-events: none;
+}

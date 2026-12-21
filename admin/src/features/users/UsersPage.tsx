@@ -1,33 +1,35 @@
-import { useEffect, useMemo, useState, type Key } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Edit3, Plus, Power, Trash2, Users } from "lucide-react";
+import { DeleteSelection } from "../../shared/resources/DeleteSelection";
+import { useMemo, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Edit3, Plus, Power, Users } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../../shared/ui/DataTable";
-import { FilterSelect } from "../../shared/ui/FilterBar";
+import { TableFilter } from "../../shared/ui/TableFilter";
 import { Modal } from "../../shared/ui/Modal";
-import { Pagination } from "../../shared/ui/Pagination";
 import { useToast } from "../../shared/ui/Toast";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Grid } from "@astryxdesign/core/Grid";
-import { HStack } from "@astryxdesign/core/HStack";
-import { IconButton } from "@astryxdesign/core/IconButton";
-import { Popover } from "@astryxdesign/core/Popover";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { VStack } from "@astryxdesign/core/VStack";
-import { useListParams } from "../../shared/hooks/useListParams";
+import {
+  useResourceList,
+  activationOptions,
+} from "../../shared/resources/useResourceList";
+import { PrimaryCell, TableActions } from "../../shared/ui/TableCells";
 import { apiClient } from "../../shared/api/api";
 import { formatDate } from "../../shared/utils/format";
-import {
-  getFieldErrors,
-  messageFromError,
-  normalizePage,
-} from "../../shared/utils/normalize";
+import { getFieldErrors, messageFromError } from "../../shared/utils/normalize";
 import type { EntityId, UserSummary } from "../../shared/types/content";
 import { apiPaths } from "../../shared/api/paths";
 import { StatusBadge } from "../../shared/content/status";
+
+const roleOptions = [
+  { value: "admin", label: "管理员" },
+  { value: "editor", label: "编辑" },
+  { value: "viewer", label: "只读用户" },
+];
 
 interface UserForm {
   username: string;
@@ -49,29 +51,20 @@ const emptyForm: UserForm = {
 };
 
 export function UsersPage() {
-  const { query, update } = useListParams();
-  const [search, setSearch] = useState(query.search ?? "");
-  const [selected, setSelected] = useState<Set<Key>>(new Set());
+  const { query, update, tableProps, selected, setSelected, refresh } =
+    useResourceList<UserSummary>({
+      queryKey: "users",
+      endpoint: apiPaths.users,
+      listKeys: ["items", "users"],
+      searchPlaceholder: "搜索昵称、用户名或邮箱…",
+      statusOptions: activationOptions,
+    });
   const [editing, setEditing] = useState<UserSummary | "new" | null>(null);
   const [deleting, setDeleting] = useState<UserSummary | "batch" | null>(null);
   const [statusUser, setStatusUser] = useState<UserSummary | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const queryClient = useQueryClient();
   const { toast } = useToast();
-  useEffect(() => setSearch(query.search ?? ""), [query.search]);
-
-  const list = useQuery({
-    queryKey: ["users", query],
-    queryFn: async ({ signal }) =>
-      normalizePage<UserSummary>(
-        await apiClient.get<unknown>(apiPaths.users, { query, signal }),
-        ["items", "users"],
-        { page: query.page, size: query.size },
-      ),
-    placeholderData: (value) => value,
-  });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["users"] });
   const save = useMutation({
     mutationFn: () => {
       const payload: Partial<UserForm> = { ...form };
@@ -179,30 +172,34 @@ export function UsersPage() {
         key: "nickname",
         header: "用户",
         cell: (user) => (
-          <HStack gap={3} align="center" className="user-cell">
-            <Avatar
-              name={user.nickname}
-              src={user.avatar}
-              size="md"
-              tooltip={false}
-            />
-            <VStack gap={0}>
-              <Text weight="medium">{user.nickname}</Text>
-              <Text type="supporting">@{user.username || user.id}</Text>
-            </VStack>
-          </HStack>
+          <PrimaryCell
+            title={user.nickname}
+            detail={`@${user.username || user.id}`}
+            leading={
+              <Avatar
+                name={user.nickname}
+                src={user.avatar}
+                size="md"
+                tooltip={false}
+              />
+            }
+          />
         ),
       },
       {
         key: "email",
         header: "邮箱",
-        hideBelow: "tablet",
         cell: (user) => user.email,
       },
       {
         key: "role",
         header: "角色",
-        cell: (user) => <Text type="supporting">{user.role}</Text>,
+        cell: (user) => (
+          <Text type="supporting">
+            {roleOptions.find((option) => option.value === user.role)?.label ??
+              user.role}
+          </Text>
+        ),
       },
       {
         key: "status",
@@ -213,7 +210,6 @@ export function UsersPage() {
         key: "created_at",
         header: "创建时间",
         sortable: true,
-        hideBelow: "desktop",
         cell: (user) => formatDate(user.created_at),
       },
       {
@@ -222,7 +218,7 @@ export function UsersPage() {
         align: "right",
         width: 150,
         cell: (user) => (
-          <HStack gap={0.5} justify="end" className="table-actions">
+          <TableActions>
             <Button
               size="icon"
               variant="ghost"
@@ -239,7 +235,7 @@ export function UsersPage() {
             >
               <Edit3 />
             </Button>
-          </HStack>
+          </TableActions>
         ),
       },
     ],
@@ -249,104 +245,34 @@ export function UsersPage() {
   return (
     <>
       <DataTable
+        {...tableProps}
         toolbarStart={
           <Button leftIcon={<Plus />} onClick={() => open("new")}>
             新增用户
           </Button>
         }
         toolbarEnd={
-          selected.size ? (
-            <Button
-              variant="danger"
-              size="sm"
-              leftIcon={<Trash2 />}
-              onClick={() => {
-                const user = list.data?.items.find((item) =>
-                  selected.has(item.id),
-                );
-                setDeleting(selected.size === 1 && user ? user : "batch");
-              }}
-            >
-              删除所选 ({selected.size})
-            </Button>
-          ) : undefined
+          <DeleteSelection
+            rows={tableProps.data}
+            selected={selected}
+            onDelete={setDeleting}
+          />
         }
         columns={columns}
-        search={{
-          value: search,
-          onChange: setSearch,
-          onSubmit: () => update({ search: search.trim() }, true),
-          placeholder: "搜索昵称、用户名或邮箱…",
-        }}
         headerActions={{
           role: (
-            <Popover
+            <TableFilter
               label="角色筛选"
-              padding={3}
-              content={
-                <FilterSelect
-                  label="角色筛选"
-                  value={String(query.role ?? "")}
-                  onChange={(value) => update({ role: value } as never, true)}
-                  width={200}
-                  options={[
-                    { value: "", label: "全部角色" },
-                    { value: "admin", label: "管理员" },
-                    { value: "editor", label: "编辑" },
-                  ]}
-                />
-              }
-            >
-              <IconButton
-                label="角色筛选"
-                variant="ghost"
-                size="sm"
-                icon={<Users aria-hidden="true" size={16} />}
-              />
-            </Popover>
+              icon={Users}
+              value={String(query.role ?? "")}
+              onChange={(value) => update({ role: value }, true)}
+              options={[{ value: "", label: "全部角色" }, ...roleOptions]}
+            />
           ),
         }}
-        data={list.data?.items ?? []}
-        rowKey={(user) => user.id}
-        loading={list.isLoading}
-        error={list.isError ? messageFromError(list.error) : null}
-        onRetry={() => void list.refetch()}
-        selectedKeys={selected}
-        onSelectionChange={setSelected}
-        statusFilter={{
-          value: query.status ?? "",
-          onChange: (value) => update({ status: value }, true),
-          options: [
-            { value: "", label: "全部状态" },
-            { value: "active", label: "已启用" },
-            { value: "disabled", label: "已禁用" },
-          ],
-        }}
-        sort={
-          query.sort
-            ? { key: query.sort, direction: query.order ?? "desc" }
-            : undefined
-        }
-        onSortChange={(sort) =>
-          update(
-            sort
-              ? { sort: sort.key, order: sort.direction }
-              : { sort: undefined, order: undefined },
-            true,
-          )
-        }
         emptyTitle="暂无用户"
         emptyDescription="创建首个可登录的管理账号。"
       />
-      {list.data && (
-        <Pagination
-          page={list.data.pagination.page}
-          pageSize={list.data.pagination.size}
-          total={list.data.pagination.total}
-          onPageChange={(page) => update({ page })}
-          onPageSizeChange={(size) => update({ page: 1, size })}
-        />
-      )}
       <Modal
         open={editing !== null}
         onClose={() => !save.isPending && setEditing(null)}
@@ -405,10 +331,7 @@ export function UsersPage() {
           <Selector
             label="角色"
             value={form.role}
-            options={[
-              { value: "admin", label: "管理员" },
-              { value: "editor", label: "编辑" },
-            ]}
+            options={roleOptions}
             onChange={(value) =>
               setForm((current) => ({ ...current, role: value ?? "editor" }))
             }
@@ -438,7 +361,7 @@ export function UsersPage() {
             ? `删除 ${selected.size} 个用户？`
             : "删除该用户？"
         }
-        description="用户删除后可能影响文章作者、审计记录和附件归属。服务端应拒绝删除当前登录用户及最后一个管理员。"
+        description="用户删除后可能影响文章作者、审计记录和附件归属。不能删除当前登录用户或最后一个管理员。"
         confirmLabel="确认删除"
       />
       <ConfirmDialog

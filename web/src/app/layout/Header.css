@@ -23,14 +23,9 @@
   min-inline-size: 0;
 }
 
-.mobile-nav-brand {
-  margin-inline-end: var(--spacing-2);
-}
-
 .desktop-nav {
   display: flex;
   align-items: center;
-  margin-inline-start: var(--spacing-3);
   gap: clamp(var(--spacing-3), 1.8vw, var(--spacing-5));
   white-space: nowrap;
 }
@@ -46,11 +41,11 @@
 }
 
 .nav-link:hover,
-.nav-link.is-active {
+.nav-link[aria-current='page'] {
   color: var(--color-text-primary);
 }
 
-.nav-link.is-active {
+.nav-link[aria-current='page'] {
   border-color: var(--color-accent);
 }
 
@@ -59,21 +54,6 @@
   margin-inline-start: auto;
 }
 
-.menu-button {
-  display: none;
-}
-
 .mobile-nav-content .astryx-button {
   justify-content: flex-start;
-}
-
-@media (max-width: 50rem) {
-  .desktop-nav,
-  .login-button {
-    display: none;
-  }
-
-  .menu-button {
-    display: inline-flex;
-  }
 }

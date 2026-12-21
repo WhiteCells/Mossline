@@ -1,24 +1,9 @@
-import {
-  Suspense,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import {
-  ArrowUpRight,
-  Bell,
-  LogOut,
-  Moon,
-  Sun,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight, LogOut, type LucideIcon } from "lucide-react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Avatar } from "@astryxdesign/core/Avatar";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { LinkButton } from "../../shared/ui/Button";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { HStack } from "@astryxdesign/core/HStack";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
@@ -27,23 +12,18 @@ import {
   SideNavItem,
   SideNavSection,
 } from "@astryxdesign/core/SideNav";
-import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useAdminTheme } from "../../shared/hooks/useAdminTheme";
-import { Button, LoadingState } from "../../shared/ui";
+import { ThemeToggle } from "./ThemeToggle";
+import { LoadingState } from "../../shared/ui/States";
 import { publicHomeUrl } from "../../shared/utils/publicSite";
-
-export type SystemStatus = "operational" | "degraded" | "offline";
-export type { ThemeMode } from "../../shared/hooks/useAdminTheme";
 
 export interface AdminNavItem {
   label: string;
   to: string;
   icon: LucideIcon;
   end?: boolean;
-  badge?: string | number;
 }
 
 export interface AdminNavGroup {
@@ -61,26 +41,9 @@ export interface AdminUser {
 export interface AdminLayoutProps {
   navigation: AdminNavGroup[];
   user: AdminUser;
-  systemStatus?: SystemStatus;
-  systemStatusText?: string;
-  notificationCount?: number;
-  onNotificationsClick?: () => void;
-  onLogout: () => void | Promise<void>;
+  onLogout: () => Promise<void>;
   brandName?: string;
-  brandMark?: ReactNode;
-  children?: ReactNode;
-  headerActions?: ReactNode;
-  profilePath?: string;
 }
-
-const statusContent: Record<
-  SystemStatus,
-  { label: string; variant: "success" | "warning" | "error" }
-> = {
-  operational: { label: "系统运行正常", variant: "success" },
-  degraded: { label: "部分服务异常", variant: "warning" },
-  offline: { label: "服务不可用", variant: "error" },
-};
 
 function isItemActive(pathname: string, item: AdminNavItem) {
   if (item.end || item.to === "/") return pathname === item.to;
@@ -90,40 +53,20 @@ function isItemActive(pathname: string, item: AdminNavItem) {
 export function AdminLayout({
   navigation,
   user,
-  systemStatus = "operational",
-  systemStatusText,
-  notificationCount = 0,
-  onNotificationsClick,
   onLogout,
-  brandName = "Mossline",
-  brandMark,
-  children,
-  headerActions,
-  profilePath,
+  brandName,
 }: AdminLayoutProps) {
   const [collapsed, setCollapsed] = useState(false);
   const compact = useMediaQuery("(max-width: 40rem)");
-  const { theme, toggleTheme } = useAdminTheme();
   const location = useLocation();
   const contentRef = useRef<HTMLElement>(null);
   const previousPath = useRef(location.pathname);
-  const currentStatus = statusContent[systemStatus];
-  const statusLabel = systemStatusText ?? currentStatus.label;
-
   useLayoutEffect(() => {
     if (previousPath.current === location.pathname) return;
     previousPath.current = location.pathname;
     contentRef.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [location.pathname]);
-
-  const handleLogout = () => {
-    try {
-      void Promise.resolve(onLogout()).catch(() => undefined);
-    } catch {
-      // 注销错误由调用方处理，布局组件不重复提示
-    }
-  };
 
   const nav = (
     <SideNav
@@ -135,48 +78,29 @@ export function AdminLayout({
         onCollapsedChange: setCollapsed,
         hasButton: true,
       }}
-      footer={
-        <HStack
-          gap={2}
-          align="center"
-          justify={collapsed ? "center" : "start"}
-          padding={2}
-        >
-          <StatusDot
-            variant={currentStatus.variant}
-            label={statusLabel}
-            tooltip={collapsed ? statusLabel : undefined}
-          />
-          {!collapsed && <Text type="supporting">{statusLabel}</Text>}
-        </HStack>
-      }
     >
-      {navigation.map((group, groupIndex) => (
-        <SideNavSection
-          key={group.label ?? groupIndex}
-          title={group.label ?? "总览"}
-          isHeaderHidden={!group.label}
-        >
-          {group.items.map((item) => {
-            const IconComponent = item.icon;
-            return (
-              <SideNavItem
-                key={item.to}
-                label={item.label}
-                icon={<IconComponent aria-hidden="true" size={18} />}
-                href={item.to}
-                as={Link}
-                isSelected={isItemActive(location.pathname, item)}
-                endContent={
-                  item.badge !== undefined ? (
-                    <Badge label={item.badge} variant="neutral" />
-                  ) : undefined
-                }
-              />
-            );
-          })}
-        </SideNavSection>
-      ))}
+      {navigation.map((group) => {
+        const items = group.items.map((item) => {
+          const IconComponent = item.icon;
+          return (
+            <SideNavItem
+              key={item.to}
+              label={item.label}
+              icon={<IconComponent aria-hidden="true" size={18} />}
+              href={item.to}
+              as={Link}
+              isSelected={isItemActive(location.pathname, item)}
+            />
+          );
+        });
+        return group.label ? (
+          <SideNavSection key={group.label} title={group.label}>
+            {items}
+          </SideNavSection>
+        ) : (
+          items
+        );
+      })}
     </SideNav>
   );
 
@@ -184,60 +108,22 @@ export function AdminLayout({
     <TopNav
       label="管理端顶部导航"
       heading={
-        <TopNavHeading
-          logo={brandMark}
-          logoLabel={brandName}
-          heading={brandName}
-          headingHref="/"
-          as={Link}
-        />
+        brandName ? (
+          <TopNavHeading heading={brandName} headingHref="/" as={Link} />
+        ) : undefined
       }
       endContent={
         <HStack gap={1} align="center">
-          {headerActions}
-          {onNotificationsClick && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={
-                notificationCount > 0
-                  ? `${notificationCount} 条未读通知`
-                  : "通知"
-              }
-              title={
-                notificationCount > 0
-                  ? `${notificationCount} 条未读通知`
-                  : "通知"
-              }
-              onClick={onNotificationsClick}
-            >
-              <Bell aria-hidden="true" />
-            </Button>
-          )}
-          <AstryxButton
-            label="查看站点"
-            isIconOnly={compact}
+          <LinkButton
+            size={compact ? "icon" : "sm"}
             variant="ghost"
-            size="sm"
             href={publicHomeUrl()}
-            as="a"
             target="_blank"
-            rel="noreferrer"
-            icon={<ArrowUpRight aria-hidden="true" />}
-          />
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={theme === "dark" ? "切换至浅色主题" : "切换至深色主题"}
-            title={theme === "dark" ? "浅色主题" : "深色主题"}
-            onClick={toggleTheme}
+            leftIcon={<ArrowUpRight aria-hidden="true" />}
           >
-            {theme === "dark" ? (
-              <Sun aria-hidden="true" />
-            ) : (
-              <Moon aria-hidden="true" />
-            )}
-          </Button>
+            查看站点
+          </LinkButton>
+          <ThemeToggle />
           <DropdownMenu
             button={{
               label: user.name,
@@ -275,20 +161,11 @@ export function AdminLayout({
               </VStack>
             }
             items={[
-              ...(profilePath
-                ? [
-                    {
-                      label: "个人资料",
-                      icon: <UserRound aria-hidden="true" />,
-                      href: profilePath,
-                    },
-                  ]
-                : []),
               {
                 label: "退出登录",
                 icon: <LogOut aria-hidden="true" />,
                 variant: "destructive" as const,
-                onClick: handleLogout,
+                onClick: onLogout,
               },
             ]}
           />
@@ -306,9 +183,9 @@ export function AdminLayout({
       contentPadding={0}
     >
       <VStack ref={contentRef} tabIndex={-1} className="admin-content">
-        <Suspense fallback={<LoadingState label="正在加载管理模块…" />}>
+        <Suspense fallback={<LoadingState />}>
           <VStack key={location.pathname} gap={4} className="route-content">
-            {children ?? <Outlet />}
+            <Outlet />
           </VStack>
         </Suspense>
       </VStack>

@@ -22,15 +22,18 @@ function categoryName(category: unknown): string {
 }
 function tagNames(tags: unknown): string[] {
   if (!Array.isArray(tags)) return []
-  return tags.flatMap((tag: unknown) => {
+  const names = new Set<string>()
+  for (const tag of tags) {
     const value = isRecord(tag) ? tag.name : tag
-    return typeof value === 'string' && value.trim() ? [value] : []
-  })
+    if (typeof value === 'string' && value.trim()) names.add(value)
+  }
+  return [...names]
 }
 /** 校验接口文章字段，页面只接收结构稳定的展示模型 */
 export function normalizePost(input: unknown): Post {
   const source = isRecord(input) ? input : {}
   const content = text(source.content)
+  const cover = text(source.cover).trim()
   const wordCount = nonNegativeNumber(source.word, content.length)
   const readingTime = finiteNumber(source.reading_time)
   return {
@@ -44,7 +47,7 @@ export function normalizePost(input: unknown): Post {
     category: categoryName(source.category),
     tags: tagNames(source.tags),
     content,
-    cover: text(source.cover) || 'code',
+    cover: /^(\/|https?:\/\/)/i.test(cover) ? cover : '',
     is_top: source.is_top === true,
     reading_time:
       readingTime !== null && readingTime > 0

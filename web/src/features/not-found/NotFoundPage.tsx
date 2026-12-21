@@ -13,7 +13,6 @@ export function NotFoundPage() {
         variant="primary"
         size="lg"
         icon={<Icon name="arrow" size={17} />}
-        className="page-hero-button"
       />
     </PageHero>
   )

@@ -24,11 +24,13 @@
   font-size: clamp(1.75rem, 3.75vw, 2.75rem);
   line-height: 1.25;
   letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
 }
 
 .article-desc {
   max-width: 66ch;
   line-height: 1.9;
+  overflow-wrap: anywhere;
 }
 
 .article-cover {

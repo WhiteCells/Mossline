@@ -1,6 +1,9 @@
+import { useAuth } from "../auth/AuthContext";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Link as TextLink } from "@astryxdesign/core/Link";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { List, ListItem } from "@astryxdesign/core/List";
@@ -8,7 +11,7 @@ import {
   MetadataList,
   MetadataListItem,
 } from "@astryxdesign/core/MetadataList";
-import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { queryKeys } from "../../shared/api/query";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { PageHeader } from "../../shared/ui/PageHeader";
@@ -30,16 +33,47 @@ const stats = [
   { key: "users", label: "用户", href: "/users" },
 ] as const;
 
+function DashboardSection({
+  title,
+  link,
+  children,
+}: {
+  title: string;
+  link?: { to: string; label: string };
+  children: ReactNode;
+}) {
+  return (
+    <VStack as="section" gap={3} className="dashboard-section">
+      <HStack justify="between" align="center" gap={2}>
+        <Heading level={2}>{title}</Heading>
+        {link && (
+          <TextLink as={Link} href={link.to} type="supporting">
+            {link.label} ↗
+          </TextLink>
+        )}
+      </HStack>
+      {children}
+    </VStack>
+  );
+}
+
+function formatUptime(seconds: number) {
+  if (seconds < 60) return `${seconds} 秒`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} 分钟`;
+  return `${Math.floor(seconds / 3600)} 小时 ${Math.floor((seconds % 3600) / 60)} 分钟`;
+}
+
 export function DashboardPage() {
+  const { isAdmin } = useAuth();
   const query = useQuery({
-    queryKey: ["dashboard"],
+    queryKey: queryKeys.dashboard,
     queryFn: ({ signal }) =>
       apiClient.get<DashboardData>(apiPaths.dashboard, { signal }),
     refetchInterval: 60_000,
   });
 
   const data = query.data;
-  const apiStatus = data?.system?.api;
+  const system = data?.system;
   return (
     <>
       <PageHeader
@@ -50,8 +84,8 @@ export function DashboardPage() {
           </LinkButton>
         }
       />
-      {query.isLoading ? (
-        <LoadingState label="正在加载控制台…" />
+      {query.isPending || (query.isFetching && !query.isFetchedAfterMount) ? (
+        <LoadingState />
       ) : query.isError ? (
         <ErrorState
           title="无法加载控制台"
@@ -61,115 +95,104 @@ export function DashboardPage() {
       ) : data ? (
         <>
           <section className="dashboard-stats" aria-label="站点统计">
-            {stats.map(({ key, label, href }) => (
-              <Link className="dashboard-stat" to={href} key={key}>
-                <Text type="supporting" color="secondary">
-                  {label}
-                </Text>
-                <Text className="dashboard-stat__value" weight="semibold">
-                  {data.stats[key].toLocaleString()}
-                </Text>
-              </Link>
-            ))}
+            {stats
+              .filter(({ key }) => key !== "users" || isAdmin)
+              .map(({ key, label, href }) => (
+                <Link className="dashboard-stat" to={href} key={key}>
+                  <Text type="supporting" color="secondary">
+                    {label}
+                  </Text>
+                  <Text className="dashboard-stat__value" weight="semibold">
+                    {data.stats[key].toLocaleString()}
+                  </Text>
+                </Link>
+              ))}
           </section>
           <section className="dashboard-grid" aria-label="站点活动">
-            <VStack as="section" gap={3} className="dashboard-section">
-              <HStack justify="between" align="center" gap={2}>
-                <Heading level={2}>近期文章</Heading>
-                <Link className="dashboard-link" to="/posts">
-                  全部文章 ↗
-                </Link>
-              </HStack>
-              {data.recent_posts.length ? (
-                <List hasDividers density="compact" edge="flush">
-                  {data.recent_posts.slice(0, 6).map((post) => (
-                    <ListItem
-                      key={post.id}
-                      href={`/posts/${post.id}/edit`}
-                      label={post.title}
-                      description={`${typeof post.category === "string" ? post.category : post.category?.name || "未分类"} · ${formatDate(post.updated_at)}`}
-                      endContent={<StatusBadge status={post.status} />}
-                    />
-                  ))}
-                </List>
-              ) : (
-                <Text color="secondary">暂无文章。</Text>
-              )}
-            </VStack>
-            <VStack gap={5} className="dashboard-aside">
-              <VStack as="section" gap={3} className="dashboard-section">
-                <HStack justify="between" align="center" gap={2}>
-                  <Heading level={2}>服务状态</Heading>
-                  <Link className="dashboard-link" to="/api-status">
-                    查看详情 ↗
-                  </Link>
-                </HStack>
-                <MetadataList>
-                  <MetadataListItem label="API">
-                    {apiStatus === "healthy"
-                      ? "正常"
-                      : apiStatus === "degraded"
-                        ? "部分异常"
-                        : apiStatus === "down"
-                          ? "不可用"
-                          : "未报告"}
-                  </MetadataListItem>
-                  <MetadataListItem label="数据库">
-                    {data.system?.database || "未报告"}
-                  </MetadataListItem>
-                  <MetadataListItem label="缓存">
-                    {data.system?.cache || "未报告"}
-                  </MetadataListItem>
-                  <MetadataListItem label="运行时长">
-                    {data.system?.uptime === undefined
-                      ? "未报告"
-                      : `${Math.floor(data.system.uptime / 3600)} 小时`}
-                  </MetadataListItem>
-                </MetadataList>
-              </VStack>
-              <VStack as="section" gap={3} className="dashboard-section">
-                <Heading level={2}>附件存储</Heading>
-                {data.storage ? (
-                  <VStack gap={2}>
-                    <Text>
-                      <strong>{formatBytes(data.storage.used)}</strong> /{" "}
-                      {formatBytes(data.storage.total)}
-                    </Text>
-                    <ProgressBar
-                      label="附件存储使用率"
-                      isLabelHidden
-                      value={Math.min(
-                        100,
-                        Math.round(
-                          (data.storage.used /
-                            Math.max(data.storage.total, 1)) *
-                            100,
-                        ),
-                      )}
-                      max={100}
-                      hasValueLabel
-                      variant="accent"
-                    />
-                  </VStack>
+            <VStack gap={5}>
+              <DashboardSection
+                title="近期文章"
+                link={{ to: "/posts", label: "全部文章" }}
+              >
+                {data.recent_posts.length ? (
+                  <List hasDividers density="compact" edge="flush">
+                    {data.recent_posts.slice(0, 6).map((post) => (
+                      <ListItem
+                        key={post.id}
+                        href={`/posts/${post.id}/edit`}
+                        label={post.title}
+                        description={[
+                          typeof post.category === "string"
+                            ? post.category
+                            : post.category?.name,
+                          post.updated_at && formatDate(post.updated_at),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                        endContent={<StatusBadge status={post.status} />}
+                      />
+                    ))}
+                  </List>
                 ) : (
-                  <Text color="secondary">暂无存储统计。</Text>
+                  <Text color="secondary">暂无文章。</Text>
                 )}
-              </VStack>
+              </DashboardSection>
+              <DashboardSection title="最近操作">
+                {data.recent_operations?.length ? (
+                  <List hasDividers density="compact" edge="flush">
+                    {data.recent_operations.map((item) => (
+                      <ListItem
+                        key={item.id}
+                        label={item.action}
+                        description={`${item.operator || "系统"} · ${formatDate(item.created_at)}`}
+                      />
+                    ))}
+                  </List>
+                ) : (
+                  <Text color="secondary">暂无操作记录。</Text>
+                )}
+              </DashboardSection>
             </VStack>
-            <VStack as="section" gap={3} className="dashboard-section">
-              <Heading level={2}>最近操作</Heading>
-              {data.recent_operations?.length ? (
-                <List hasDividers density="compact" edge="flush">
-                  {data.recent_operations.map((item) => (
-                    <ListItem
-                      key={item.id}
-                      label={item.action}
-                      description={`${item.operator || "系统"} · ${formatDate(item.created_at)}`}
-                    />
-                  ))}
-                </List>
-              ) : (
-                <Text color="secondary">暂无操作记录。</Text>
+            <VStack gap={5}>
+              {system && (
+                <DashboardSection
+                  title="服务状态"
+                  link={{ to: "/api-status", label: "查看详情" }}
+                >
+                  <MetadataList>
+                    <MetadataListItem label="API">
+                      <StatusBadge status={system.api} />
+                    </MetadataListItem>
+                    {system.database && (
+                      <MetadataListItem label="数据库">
+                        {system.database}
+                      </MetadataListItem>
+                    )}
+                    {system.cache && (
+                      <MetadataListItem label="缓存">
+                        {system.cache}
+                      </MetadataListItem>
+                    )}
+                    {system.uptime !== undefined && (
+                      <MetadataListItem label="运行时长">
+                        {formatUptime(system.uptime)}
+                      </MetadataListItem>
+                    )}
+                  </MetadataList>
+                </DashboardSection>
+              )}
+              {data.storage && (
+                <DashboardSection
+                  title="附件存储"
+                  link={{ to: "/attachments", label: "管理附件" }}
+                >
+                  <Text>
+                    已用 <strong>{formatBytes(data.storage.used)}</strong>
+                    {data.storage.total !== undefined &&
+                      data.storage.total > 0 &&
+                      ` / ${formatBytes(data.storage.total)}`}
+                  </Text>
+                </DashboardSection>
               )}
             </VStack>
           </section>

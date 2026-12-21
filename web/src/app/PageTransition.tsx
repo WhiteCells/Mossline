@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { Routes, useLocation, useNavigationType } from 'react-router-dom'
+import { LoadingState } from '../shared/ui/AsyncState'
 
 interface PageTransitionProps {
   children: ReactNode
@@ -100,7 +101,9 @@ export function PageTransition({ children }: PageTransitionProps) {
         className="route-content"
         aria-label="页面内容"
       >
-        <Routes>{children}</Routes>
+        <Suspense fallback={<LoadingState />}>
+          <Routes>{children}</Routes>
+        </Suspense>
       </section>
     </main>
   )

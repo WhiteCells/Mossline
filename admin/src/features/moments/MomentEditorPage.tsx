@@ -1,95 +1,81 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { createRandomId } from "../../shared/utils/randomId";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Save, Send } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import { Button, LinkButton } from "../../shared/ui/Button";
-import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
-import {
-  MarkdownEditor,
-  type AttachmentLibraryItem,
-} from "../../shared/editor";
-import { EditorHeader } from "../../shared/content/EditorHeader";
-import { ErrorState, LoadingState } from "../../shared/ui/States";
-import { useToast } from "../../shared/ui/Toast";
-import { DateTimeInput } from "@astryxdesign/core/DateTimeInput";
-import type { ISODateTimeString } from "@astryxdesign/core/DateTimeInput";
-import { Heading } from "@astryxdesign/core/Heading";
 import { Selector } from "@astryxdesign/core/Selector";
 import { VStack } from "@astryxdesign/core/VStack";
 import { apiClient } from "../../shared/api/api";
-import { messageFromError, normalizePage } from "../../shared/utils/normalize";
-import type {
-  Attachment,
-  Moment,
-  PublishStatus,
-} from "../../shared/types/content";
 import { apiPaths } from "../../shared/api/paths";
+import { ContentEditorHeader } from "../../shared/content/EditorHeader";
+import {
+  EditorData,
+  syncSavedDocument,
+  MarkdownEditor,
+  PublicationFields,
+} from "../../shared/editor";
+import type { Moment, PublishStatus } from "../../shared/types/content";
+import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
+import { useToast } from "../../shared/ui/Toast";
+import {
+  apiDateTimeToLocalInput,
+  localInputToApiDateTime,
+} from "../../shared/utils/dateTime";
+import { formatDate } from "../../shared/utils/format";
+import { messageFromError } from "../../shared/utils/normalize";
+import { createRandomId } from "../../shared/utils/randomId";
+
+function momentToForm(moment?: Moment) {
+  return {
+    content: moment?.content ?? "",
+    status: moment?.status ?? "draft",
+    visibility: moment?.visibility ?? "public",
+    published_at: apiDateTimeToLocalInput(moment?.published_at),
+  };
+}
 
 export function MomentEditorPage() {
   const { id } = useParams();
-  const editing = Boolean(id);
+  return (
+    <EditorData resource="moments" id={id}>
+      {(moment) => <MomentEditorForm key={id} id={id} moment={moment} />}
+    </EditorData>
+  );
+}
+
+function MomentEditorForm({ id, moment }: { id?: string; moment?: Moment }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [content, setContent] = useState("");
-  const [saved, setSaved] = useState("");
-  const [status, setStatus] = useState<PublishStatus>("draft");
-  const [visibility, setVisibility] = useState<Moment["visibility"]>("public");
-  const [publishedAt, setPublishedAt] = useState("");
-  const [publishConfirm, setPublishConfirm] = useState(false);
+  const [form, setForm] = useState(() => momentToForm(moment));
+  const [confirmStatus, setConfirmStatus] = useState<
+    "published" | "scheduled" | null
+  >(null);
   const [error, setError] = useState("");
+  const [timeError, setTimeError] = useState("");
   const [relationKey] = useState(createRandomId);
-  const detail = useQuery({
-    queryKey: ["moment", id],
-    enabled: editing,
-    queryFn: ({ signal }) =>
-      apiClient.get<Moment>(`${apiPaths.moments}/${id}`, { signal }),
-  });
-  const attachments = useQuery({
-    queryKey: ["attachments", "editor"],
-    queryFn: async ({ signal }) =>
-      normalizePage<Attachment>(
-        await apiClient.get<unknown>(apiPaths.attachments, {
-          query: { page: 1, size: 100 },
-          signal,
-        }),
-        ["items", "attachments", "files"],
-        { page: 1, size: 100 },
-      ).items,
-  });
-  useEffect(() => {
-    if (!detail.data) return;
-    setContent(detail.data.content);
-    setSaved(detail.data.content);
-    setStatus(detail.data.status);
-    setVisibility(detail.data.visibility);
-    setPublishedAt(detail.data.published_at?.slice(0, 16) ?? "");
-  }, [detail.data]);
+
   const save = useMutation({
-    mutationFn: (nextStatus?: PublishStatus) => {
+    onMutate: () => form,
+    mutationFn: (status: PublishStatus) => {
       const payload = {
-        content,
-        status: nextStatus ?? status,
-        visibility,
-        published_at: publishedAt || null,
+        ...form,
+        status,
+        published_at: localInputToApiDateTime(form.published_at),
         attachment_relation_key: relationKey,
       };
-      return editing
-        ? apiClient.put<Moment, typeof payload>(
-            `${apiPaths.moments}/${id}`,
-            payload,
-          )
-        : apiClient.post<Moment, typeof payload>(apiPaths.moments, payload);
+      return id
+        ? apiClient.put<Moment>(`${apiPaths.moments}/${id}`, payload)
+        : apiClient.post<Moment>(apiPaths.moments, payload);
     },
-    onSuccess: async (data) => {
-      setSaved(content);
-      await queryClient.invalidateQueries({ queryKey: ["moments"] });
+    onSuccess: async (data, _status, submitted) => {
+      setForm((current) =>
+        current === submitted ? momentToForm(data) : current,
+      );
+      await syncSavedDocument(queryClient, "moments", data);
       toast({
         tone: "success",
         title: data.status === "published" ? "动态已发布" : "动态已保存",
       });
-      if (!editing) navigate(`/moments/${data.id}/edit`, { replace: true });
+      if (!id) navigate(`/moments/${data.id}/edit`, { replace: true });
     },
     onError: (reason) =>
       toast({
@@ -98,149 +84,109 @@ export function MomentEditorPage() {
         description: messageFromError(reason),
       }),
   });
-  // 阻止空正文提交，可指定目标状态覆盖当前保存状态
-  function persist(nextStatus?: PublishStatus) {
-    if (!content.trim()) {
-      setError("请输入动态正文");
-      return;
-    }
-    setError("");
-    save.mutate(nextStatus);
+
+  function persist(status: PublishStatus) {
+    const contentError = !form.content.trim() ? "请输入动态正文" : "";
+    const dateError =
+      status === "scheduled" && !form.published_at
+        ? "定时发布需要选择时间"
+        : "";
+    setError(contentError);
+    setTimeError(dateError);
+    if (contentError || dateError) return;
+    if (status === "published" || status === "scheduled")
+      setConfirmStatus(status);
+    else save.mutate(status);
   }
-  const library: AttachmentLibraryItem[] = (attachments.data ?? []).map(
-    (item) => ({
-      id: String(item.id),
-      name: item.name,
-      url: item.url,
-      mimeType: item.mime_type,
-      size: item.size,
-    }),
-  );
-  if (detail.isLoading) return <LoadingState />;
-  if (detail.isError)
-    return (
-      <ErrorState
-        description={messageFromError(detail.error)}
-        onRetry={() => void detail.refetch()}
-      />
-    );
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    persist("draft");
+    persist(form.status);
   }
 
-  const actions = (
-    <>
-      <LinkButton
-        to="/moments"
-        variant="ghost"
-        leftIcon={<ArrowLeft aria-hidden="true" />}
-      >
-        返回列表
-      </LinkButton>
-      <Button
-        variant="outline"
-        type="submit"
-        loading={save.isPending}
-        leftIcon={<Save aria-hidden="true" />}
-      >
-        保存草稿
-      </Button>
-      <Button
-        type="button"
-        loading={save.isPending}
-        leftIcon={<Send aria-hidden="true" />}
-        onClick={() => {
-          if (!content.trim()) {
-            setError("请输入动态正文");
-            return;
-          }
-          setPublishConfirm(true);
-        }}
-      >
-        发布
-      </Button>
-    </>
-  );
-
   return (
-    <form className="editor-page moment-editor-page" onSubmit={submit}>
-      <EditorHeader>{actions}</EditorHeader>
-      <section className="editor-layout moment-editor-layout">
+    <form className="editor-page" onSubmit={submit}>
+      <ContentEditorHeader
+        backTo="/moments"
+        saving={save.isPending}
+        saveLabel={
+          form.status === "draft"
+            ? "保存草稿"
+            : form.status === "scheduled"
+              ? "保存定时设置"
+              : "保存"
+        }
+        onPublish={() => persist("published")}
+      />
+      <section className="editor-layout">
         <VStack gap={4} className="editor-main">
           <MarkdownEditor
-            value={content}
-            savedValue={saved}
-            onChange={setContent}
+            value={form.content}
+            savedValue={moment?.content ?? ""}
+            onChange={(content) =>
+              setForm((current) => ({ ...current, content }))
+            }
             ariaLabel="动态内容"
             error={error}
             minHeight={480}
             owner={{ type: "moment", id, relationKey }}
-            attachmentLibrary={{
-              items: library,
-              loading: attachments.isLoading,
-              error: attachments.isError
-                ? messageFromError(attachments.error)
-                : null,
-              onRefresh: () => void attachments.refetch(),
-            }}
           />
         </VStack>
-        <VStack gap={4} className="editor-aside moment-editor-settings">
-          <VStack as="section" gap={3} className="editor-section">
-            <Heading level={2}>发布设置</Heading>
-            <Selector
-              label="状态"
-              value={status}
-              options={[
-                { value: "draft", label: "草稿" },
-                { value: "published", label: "已发布" },
-                { value: "scheduled", label: "定时发布" },
-                { value: "offline", label: "已下架" },
-              ]}
-              onChange={(value) =>
-                setStatus((value ?? "draft") as PublishStatus)
-              }
-              width="100%"
-            />
+        <VStack as="aside" gap={4} className="editor-aside">
+          <PublicationFields
+            status={form.status}
+            onStatusChange={(status) =>
+              setForm((current) => ({ ...current, status }))
+            }
+            publishedAt={form.published_at}
+            onTimeChange={(published_at) =>
+              setForm((current) => ({ ...current, published_at }))
+            }
+            timeError={timeError}
+          >
             <Selector
               label="可见性"
-              value={visibility}
+              value={form.visibility}
               options={[
                 { value: "public", label: "公开" },
                 { value: "unlisted", label: "不公开列出" },
                 { value: "private", label: "私密" },
               ]}
               onChange={(value) =>
-                setVisibility((value ?? "public") as Moment["visibility"])
+                setForm((current) => ({
+                  ...current,
+                  visibility: value as Moment["visibility"],
+                }))
               }
               width="100%"
             />
-            <DateTimeInput
-              label="发布时间"
-              value={
-                (publishedAt || undefined) as ISODateTimeString | undefined
-              }
-              onChange={(value) => setPublishedAt(value ?? "")}
-              hasClear
-              width="100%"
-            />
-          </VStack>
+          </PublicationFields>
         </VStack>
       </section>
-      <ConfirmDialog
-        open={publishConfirm}
-        onClose={() => !save.isPending && setPublishConfirm(false)}
-        onConfirm={async () => {
-          await save.mutateAsync("published");
-          setPublishConfirm(false);
-        }}
-        loading={save.isPending}
-        danger={false}
-        title="发布这条动态？"
-        description="发布后将按当前可见性设置出现在前台。"
-        confirmLabel="确认发布"
-      />
+      {confirmStatus && (
+        <ConfirmDialog
+          open
+          onClose={() => setConfirmStatus(null)}
+          onConfirm={async () => {
+            await save.mutateAsync(confirmStatus);
+            setConfirmStatus(null);
+          }}
+          loading={save.isPending}
+          danger={false}
+          title={
+            confirmStatus === "scheduled"
+              ? "确认定时发布这条动态？"
+              : "发布这条动态？"
+          }
+          description={
+            confirmStatus === "scheduled"
+              ? `动态将在 ${formatDate(form.published_at)} 按当前可见性设置发布。`
+              : "发布后将按当前可见性设置展示。"
+          }
+          confirmLabel={
+            confirmStatus === "scheduled" ? "确认定时发布" : "确认发布"
+          }
+        />
+      )}
     </form>
   );
 }

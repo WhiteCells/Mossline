@@ -1,22 +1,19 @@
 /* 按基础、组件和功能集中加载样式，响应式规则保留在所属文件 */
-@import 'highlight.js/styles/github-dark.css';
-@import 'theme.css';
-@import 'base.css';
-@import 'motion.css';
+@import 'katex/dist/katex.min.css';
+@import '../../../../frontend/base.css';
+@import '../../../../frontend/motion.css';
+@import '../../../../frontend/markdown.css';
+@import '../../../../frontend/homepage.css';
 @import 'layout.css';
 @import '../layout/Header.css';
 @import '../../shared/ui/brand.css';
 @import '../../features/home/Hero.css';
 @import '../../features/posts/PostsSection.css';
-@import '../../shared/ui/AsyncState.css';
 @import '../../shared/ui/PageHero.css';
-@import '../../features/categories/CategoriesPage.css';
 @import '../../shared/ui/collection.css';
-@import '../../features/tags/TagsPage.css';
 @import '../../features/moments/MomentsPage.css';
 @import '../../features/friends/FriendsPage.css';
 @import '../../features/about/AboutPage.css';
-@import '../../shared/ui/section-heading.css';
 @import '../../features/posts/PostCard.css';
 @import '../../features/posts/ArticleDetailPage.css';
 @import '../../shared/ui/MarkdownContent.css';

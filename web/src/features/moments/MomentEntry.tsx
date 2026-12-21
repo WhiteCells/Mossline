@@ -2,6 +2,7 @@ import type { Moment } from './types'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
+import { CollectionEntry } from '../../shared/ui/CollectionEntry'
 import { MarkdownContent } from '../../shared/ui/MarkdownContent'
 
 export function MomentEntry({ moment }: { moment: Moment }) {
@@ -11,11 +12,8 @@ export function MomentEntry({ moment }: { moment: Moment }) {
   )
 
   return (
-    <article className="timeline-entry">
-      <time dateTime={date} className="timeline-date">
-        {date.slice(0, 10).replaceAll('-', '.')}
-      </time>
-      <VStack gap={3} className="timeline-copy">
+    <CollectionEntry date={date}>
+      <VStack gap={3}>
         {moment.visibility !== 'public' && (
           <Text type="supporting" color="secondary">
             {moment.visibility === 'private' ? '仅自己可见' : '不公开列出'}
@@ -39,6 +37,6 @@ export function MomentEntry({ moment }: { moment: Moment }) {
           </Grid>
         )}
       </VStack>
-    </article>
+    </CollectionEntry>
   )
 }

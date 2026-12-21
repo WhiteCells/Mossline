@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom'
 import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Hero } from './Hero'
-import type { SiteAppearance } from './appearance'
+import type { SiteAppearance } from '../../../../frontend/appearance'
 import type { Post } from '../posts/types'
 import type { ResourceState } from '../../shared/hooks/resource'
 import { PostCollection } from '../posts/PostCollection'
+import { RECENT_POST_COUNT } from '../posts/posts'
 import { AsyncState } from '../../shared/ui/AsyncState'
 import { Icon } from '../../shared/ui/Icon'
 
@@ -15,7 +16,6 @@ interface HomePageProps {
 }
 
 export function HomePage({ resource, appearance }: HomePageProps) {
-  const { status, error, retry } = resource
   const posts = resource.data ?? []
   return (
     <>
@@ -37,8 +37,11 @@ export function HomePage({ resource, appearance }: HomePageProps) {
             全部文章 <Icon name="arrow" size={16} aria-hidden="true" />
           </Link>
         </HStack>
-        <AsyncState status={status} error={error} onRetry={retry}>
-          <PostCollection posts={posts.slice(0, 6)} />
+        <AsyncState resource={resource}>
+          <PostCollection
+            posts={posts.slice(0, RECENT_POST_COUNT)}
+            headingLevel={3}
+          />
         </AsyncState>
       </section>
     </>

@@ -1,48 +1,63 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, useCallback, useState } from 'react'
 import { Route, useLocation, useNavigate } from 'react-router-dom'
+import { VStack } from '@astryxdesign/core/VStack'
 import { Theme } from '@astryxdesign/core/theme'
-import { mosslineTheme } from '../theme/mossline'
+import { mosslineTheme } from '../theme/mossline.js'
 import { PageTransition } from './PageTransition'
 import { Header } from './layout/Header'
 import { SearchDialog } from '../features/posts/SearchDialog'
 import { usePosts } from '../features/posts/usePosts'
 import { useTheme } from '../shared/hooks/useTheme'
-import { AboutPage } from '../features/about/AboutPage'
-import { ArticleDetailPage } from '../features/posts/ArticleDetailPage'
+import { LoadingState } from '../shared/ui/AsyncState'
 import { ArticlesPage } from '../features/posts/ArticlesPage'
-import { CategoriesPage } from '../features/categories/CategoriesPage'
+import { GroupedPostsPage } from '../features/posts/GroupedPostsPage'
 import { FriendsPage } from '../features/friends/FriendsPage'
 import { HomePage } from '../features/home/HomePage'
 import { useAppearance } from '../features/home/useAppearance'
-import { MomentsPage } from '../features/moments/MomentsPage'
 import { NotFoundPage } from '../features/not-found/NotFoundPage'
-import { TagsPage } from '../features/tags/TagsPage'
+
+// 仅在需要正文渲染的页面加载 Markdown、公式和语法高亮。
+const AboutPage = lazy(() =>
+  import('../features/about/AboutPage').then(({ AboutPage }) => ({
+    default: AboutPage,
+  })),
+)
+const ArticleDetailPage = lazy(() =>
+  import('../features/posts/ArticleDetailPage').then(
+    ({ ArticleDetailPage }) => ({ default: ArticleDetailPage }),
+  ),
+)
+const MomentsPage = lazy(() =>
+  import('../features/moments/MomentsPage').then(({ MomentsPage }) => ({
+    default: MomentsPage,
+  })),
+)
 
 function App() {
   const { theme, toggleTheme } = useTheme()
-  const resource = usePosts()
   const appearance = useAppearance()
-  const siteTitle = appearance.homepage_title
   const location = useLocation()
   const navigate = useNavigate()
   const [searchOpen, setSearchOpen] = useState(false)
+  const { archive, home } = usePosts(searchOpen)
   const searchQuery = new URLSearchParams(location.search).get('q') || ''
-
-  useEffect(() => {
-    document.title = siteTitle
-  }, [siteTitle])
 
   const closeSearch = useCallback(() => setSearchOpen(false), [])
 
   const openSearch = useCallback(() => setSearchOpen(true), [])
 
+  const siteTitle = appearance?.homepage_title
   const search = (query: string) => {
     navigate(query ? `/articles?q=${encodeURIComponent(query)}` : '/articles')
   }
 
   return (
     <Theme theme={mosslineTheme} mode={theme}>
-      <div className="app-shell">
+      {siteTitle && <title>{siteTitle}</title>}
+      {appearance?.homepage_subtitle && (
+        <meta name="description" content={appearance.homepage_subtitle} />
+      )}
+      <VStack gap={0} className="app-shell">
         <a href="#main-content" className="skip-link">
           跳到主要内容
         </a>
@@ -56,13 +71,19 @@ function App() {
         <PageTransition>
           <Route
             path="/"
-            element={<HomePage resource={resource} appearance={appearance} />}
+            element={
+              appearance ? (
+                <HomePage resource={home} appearance={appearance} />
+              ) : (
+                <LoadingState />
+              )
+            }
           />
           <Route
             path="/articles"
             element={
               <ArticlesPage
-                resource={resource}
+                resource={archive}
                 searchQuery={searchQuery}
                 onClearSearch={() => navigate('/articles')}
               />
@@ -71,22 +92,30 @@ function App() {
           <Route path="/articles/:slug" element={<ArticleDetailPage />} />
           <Route
             path="/categories"
-            element={<CategoriesPage resource={resource} />}
+            element={<GroupedPostsPage resource={archive} groupBy="category" />}
           />
-          <Route path="/tags" element={<TagsPage resource={resource} />} />
+          <Route
+            path="/tags"
+            element={<GroupedPostsPage resource={archive} groupBy="tag" />}
+          />
           <Route path="/moments" element={<MomentsPage />} />
           <Route path="/friends" element={<FriendsPage />} />
-          <Route path="/about" element={<AboutPage />} />
+          <Route
+            path="/about"
+            element={
+              siteTitle ? <AboutPage siteTitle={siteTitle} /> : <LoadingState />
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </PageTransition>
         <SearchDialog
           open={searchOpen}
-          resource={resource}
+          resource={archive}
           initialQuery={searchQuery}
           onClose={closeSearch}
           onSearch={search}
         />
-      </div>
+      </VStack>
     </Theme>
   )
 }

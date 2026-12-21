@@ -74,7 +74,7 @@ export interface LinkButtonProps {
   target?: string;
   rel?: string;
   variant?: ButtonVariant;
-  size?: Exclude<ButtonSize, "icon">;
+  size?: ButtonSize;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
   children: ReactNode;
@@ -99,6 +99,7 @@ export function LinkButton({
   const destination = href === "/" ? publicHomeUrl() : (href ?? to ?? "");
   const isInternal = Boolean(to && !href && !target);
   const label = typeof children === "string" ? children : "";
+  const iconOnly = size === "icon";
   return (
     <AstryxButton
       label={label}
@@ -107,7 +108,9 @@ export function LinkButton({
       target={target}
       rel={target === "_blank" ? (rel ?? "noreferrer") : rel}
       variant={variantMap[variant]}
-      size={size}
+      size={iconOnly ? "md" : size}
+      isIconOnly={iconOnly}
+      tooltip={iconOnly ? label : undefined}
       icon={leftIcon}
       endContent={rightIcon}
       className={className}

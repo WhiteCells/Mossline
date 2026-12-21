@@ -1,8 +1,0 @@
-.category-overview {
-  padding-block: var(--spacing-2);
-  border-block: 1px solid var(--color-border);
-}
-
-.category-page .posts-list {
-  border-top: 0;
-}

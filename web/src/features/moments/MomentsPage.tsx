@@ -1,5 +1,4 @@
-import { AsyncState } from '../../shared/ui/AsyncState'
-import { PageHero } from '../../shared/ui/PageHero'
+import { ContentPage } from '../../shared/ui/ContentPage'
 import { useApiResource } from '../../shared/hooks/useApiResource'
 import { parseMoments } from './parseMoments'
 import { VStack } from '@astryxdesign/core/VStack'
@@ -12,22 +11,12 @@ export function MomentsPage() {
   const moments = resource.data ?? []
 
   return (
-    <>
-      <PageHero title="动态" />
-      <section className="inner-page section-shell moments-timeline">
-        <AsyncState
-          status={resource.status}
-          error={resource.error}
-          empty={!moments.length}
-          onRetry={resource.retry}
-        >
-          <VStack gap={0}>
-            {moments.map((moment) => (
-              <MomentEntry key={moment.id} moment={moment} />
-            ))}
-          </VStack>
-        </AsyncState>
-      </section>
-    </>
+    <ContentPage title="动态" resource={resource} empty={!moments.length}>
+      <VStack gap={0} className="collection-list">
+        {moments.map((moment) => (
+          <MomentEntry key={moment.id} moment={moment} />
+        ))}
+      </VStack>
+    </ContentPage>
   )
 }

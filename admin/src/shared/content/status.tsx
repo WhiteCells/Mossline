@@ -3,6 +3,11 @@ import { StatusDot, type StatusDotVariant } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 
 const labels: Record<string, string> = {
+  healthy: "正常",
+  degraded: "部分异常",
+  down: "不可用",
+  checking: "正在探测…",
+  available: "可用",
   active: "启用",
   disabled: "禁用",
   draft: "草稿",
@@ -15,6 +20,10 @@ const labels: Record<string, string> = {
 };
 
 const tones: Record<string, StatusDotVariant> = {
+  healthy: "success",
+  degraded: "warning",
+  down: "error",
+  available: "success",
   active: "success",
   published: "success",
   disabled: "neutral",

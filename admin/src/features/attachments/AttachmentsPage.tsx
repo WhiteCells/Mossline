@@ -1,48 +1,44 @@
-import { useEffect, useRef, useState, type Key } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Copy,
-  Eye,
-  File,
-  Link2,
-  Pencil,
-  Trash2,
-  UploadCloud,
-} from "lucide-react";
+import { AttachmentImage } from "../../shared/editor/AttachmentImage";
+import { FileInput } from "@astryxdesign/core/FileInput";
+import { DeleteSelection } from "../../shared/resources/DeleteSelection";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Copy, Eye, File, Link2, Pencil } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../../shared/ui/DataTable";
-import { FilterSelect } from "../../shared/ui/FilterBar";
+import { TableFilter } from "../../shared/ui/TableFilter";
 import { Modal } from "../../shared/ui/Modal";
-import { Pagination } from "../../shared/ui/Pagination";
 import { useToast } from "../../shared/ui/Toast";
-import { Avatar } from "@astryxdesign/core/Avatar";
 import { Card } from "@astryxdesign/core/Card";
 import { HStack } from "@astryxdesign/core/HStack";
-import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
 import { List, ListItem } from "@astryxdesign/core/List";
-import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
-import { Popover } from "@astryxdesign/core/Popover";
+import {
+  MetadataList,
+  MetadataListItem,
+} from "@astryxdesign/core/MetadataList";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useListParams } from "../../shared/hooks/useListParams";
+import { useResourceList } from "../../shared/resources/useResourceList";
+import { PrimaryCell, TableActions } from "../../shared/ui/TableCells";
 import { apiClient } from "../../shared/api/api";
 import { formatBytes, formatDate } from "../../shared/utils/format";
-import { messageFromError, normalizePage } from "../../shared/utils/normalize";
+import { messageFromError } from "../../shared/utils/normalize";
 import type { Attachment, EntityId } from "../../shared/types/content";
 import { apiPaths } from "../../shared/api/paths";
 
 export function AttachmentsPage() {
-  const { query, update } = useListParams({
-    sort: "created_at",
-    order: "desc",
-    size: 20,
-  });
-  const [search, setSearch] = useState(query.search ?? "");
-  const [selected, setSelected] = useState<Set<Key>>(new Set());
+  const { query, update, tableProps, selected, setSelected, refresh } =
+    useResourceList<Attachment>({
+      queryKey: "attachments",
+      endpoint: apiPaths.attachments,
+      listKeys: ["items", "attachments", "files"],
+      searchPlaceholder: "搜索附件名称…",
+      defaults: { sort: "created_at", order: "desc", size: 20 },
+    });
   const [preview, setPreview] = useState<Attachment | null>(null);
   const [renaming, setRenaming] = useState<Attachment | null>(null);
   const [name, setName] = useState("");
@@ -50,22 +46,7 @@ export function AttachmentsPage() {
   const [uploads, setUploads] = useState<
     Array<{ name: string; progress: number; error?: string }>
   >([]);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const queryClient = useQueryClient();
   const { toast } = useToast();
-  useEffect(() => setSearch(query.search ?? ""), [query.search]);
-  const list = useQuery({
-    queryKey: ["attachments", query],
-    queryFn: async ({ signal }) =>
-      normalizePage<Attachment>(
-        await apiClient.get<unknown>(apiPaths.attachments, { query, signal }),
-        ["items", "attachments", "files"],
-        { page: query.page, size: query.size },
-      ),
-    placeholderData: (value) => value,
-  });
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["attachments"] });
   const remove = useMutation({
     mutationFn: () =>
       deleting === "batch"
@@ -106,9 +87,9 @@ export function AttachmentsPage() {
         description: messageFromError(error),
       }),
   });
-  async function uploadFiles(files: FileList | null) {
+  async function uploadFiles(files: File | File[] | null) {
     if (!files) return;
-    for (const file of Array.from(files)) {
+    for (const file of Array.isArray(files) ? files : [files]) {
       setUploads((items) => [...items, { name: file.name, progress: 0 }]);
       try {
         await apiClient.upload<Attachment>(apiPaths.attachments, file, {
@@ -139,7 +120,6 @@ export function AttachmentsPage() {
       }
     }
     await refresh();
-    if (inputRef.current) inputRef.current.value = "";
   }
   async function copy(url: string) {
     try {
@@ -158,29 +138,23 @@ export function AttachmentsPage() {
       key: "name",
       header: "附件",
       cell: (item) => (
-        <HStack gap={3} align="center" className="attachment-cell">
-          {item.mime_type.startsWith("image/") ? (
-            <Avatar
-              name={item.name}
-              src={item.url}
-              shape="rounded"
-              size="md"
-              tooltip={false}
-            />
-          ) : (
-            <Card variant="muted" padding={2}>
-              <Icon icon={File} size="sm" color="secondary" />
-            </Card>
-          )}
-          <VStack gap={0} className="attachment-cell__copy">
-            <Text weight="medium" maxLines={1}>
-              {item.name}
-            </Text>
-            <Text type="supporting" maxLines={1}>
-              {item.mime_type} · {formatBytes(item.size)}
-            </Text>
-          </VStack>
-        </HStack>
+        <PrimaryCell
+          title={item.name}
+          detail={`${item.mime_type} · ${formatBytes(item.size)}`}
+          leading={
+            <HStack
+              align="center"
+              justify="center"
+              className="attachment-thumbnail"
+            >
+              {item.mime_type.startsWith("image/") ? (
+                <AttachmentImage src={item.url} alt="" />
+              ) : (
+                <Icon icon={File} size="sm" color="secondary" />
+              )}
+            </HStack>
+          }
+        />
       ),
     },
     {
@@ -203,7 +177,6 @@ export function AttachmentsPage() {
     {
       key: "uploader",
       header: "上传者",
-      hideBelow: "desktop",
       cell: (item) =>
         typeof item.uploader === "string"
           ? item.uploader
@@ -213,7 +186,6 @@ export function AttachmentsPage() {
       key: "created_at",
       header: "上传时间",
       sortable: true,
-      hideBelow: "tablet",
       cell: (item) => formatDate(item.created_at),
     },
     {
@@ -222,7 +194,7 @@ export function AttachmentsPage() {
       align: "right",
       width: 180,
       cell: (item) => (
-        <HStack gap={0.5} justify="end" className="table-actions">
+        <TableActions>
           <Button
             size="icon"
             variant="ghost"
@@ -250,7 +222,7 @@ export function AttachmentsPage() {
           >
             <Pencil />
           </Button>
-        </HStack>
+        </TableActions>
       ),
     },
   ];
@@ -259,13 +231,6 @@ export function AttachmentsPage() {
   const deleteName = deleting && deleting !== "batch" ? deleting.name : "";
   return (
     <>
-      <input
-        ref={inputRef}
-        className="sr-only"
-        type="file"
-        multiple
-        onChange={(event) => void uploadFiles(event.target.files)}
-      />
       {uploads.length > 0 && (
         <Card padding={4} className="upload-queue">
           <VStack gap={3}>
@@ -292,112 +257,57 @@ export function AttachmentsPage() {
         </Card>
       )}
       <DataTable
+        {...tableProps}
         toolbarStart={
-          <Button
-            leftIcon={<UploadCloud />}
-            onClick={() => inputRef.current?.click()}
-          >
-            上传附件
-          </Button>
+          <FileInput
+            label="上传附件"
+            placeholder="上传附件"
+            isLabelHidden
+            isMultiple
+            value={null}
+            onChange={(files) => void uploadFiles(files)}
+          />
         }
         toolbarEnd={
-          selected.size ? (
-            <Button
-              variant="danger"
-              size="sm"
-              leftIcon={<Trash2 />}
-              onClick={() => {
-                const item = list.data?.items.find((entry) =>
-                  selected.has(entry.id),
-                );
-                setDeleting(selected.size === 1 && item ? item : "batch");
-              }}
-            >
-              删除所选 ({selected.size})
-            </Button>
-          ) : undefined
+          <DeleteSelection
+            rows={tableProps.data}
+            selected={selected}
+            onDelete={setDeleting}
+          />
         }
         columns={columns}
-        search={{
-          value: search,
-          onChange: setSearch,
-          onSubmit: () => update({ search: search.trim() }, true),
-          placeholder: "搜索附件名称…",
-        }}
         headerActions={{
           name: (
-            <Popover
+            <TableFilter
               label="类型筛选"
-              padding={3}
-              content={
-                <FilterSelect
-                  label="类型筛选"
-                  value={String(query.type ?? "")}
-                  onChange={(value) => update({ type: value } as never, true)}
-                  width={200}
-                  options={[
-                    { value: "", label: "全部类型" },
-                    { value: "image", label: "图片" },
-                    { value: "document", label: "文档" },
-                    { value: "other", label: "其他" },
-                  ]}
-                />
-              }
-            >
-              <IconButton
-                label="类型筛选"
-                variant="ghost"
-                size="sm"
-                icon={<File aria-hidden="true" size={16} />}
-              />
-            </Popover>
+              icon={File}
+              value={String(query.type ?? "")}
+              onChange={(value) => update({ type: value }, true)}
+              options={[
+                { value: "", label: "全部类型" },
+                { value: "image", label: "图片" },
+                { value: "document", label: "文档" },
+                { value: "other", label: "其他" },
+              ]}
+            />
           ),
           references: (
-            <Popover
+            <TableFilter
               label="关联筛选"
-              padding={3}
-              content={
-                <FilterSelect
-                  label="关联筛选"
-                  value={String(query.referenced ?? "")}
-                  onChange={(value) => update({ referenced: value } as never, true)}
-                  width={200}
-                  options={[
-                    { value: "", label: "全部关联" },
-                    { value: "true", label: "已关联" },
-                    { value: "false", label: "未关联" },
-                  ]}
-                />
-              }
-            >
-              <IconButton
-                label="关联筛选"
-                variant="ghost"
-                size="sm"
-                icon={<Link2 aria-hidden="true" size={16} />}
-              />
-            </Popover>
+              icon={Link2}
+              value={String(query.referenced ?? "")}
+              onChange={(value) => update({ referenced: value }, true)}
+              options={[
+                { value: "", label: "全部关联" },
+                { value: "true", label: "已关联" },
+                { value: "false", label: "未关联" },
+              ]}
+            />
           ),
         }}
-        data={list.data?.items ?? []}
-        rowKey={(item) => item.id}
-        loading={list.isLoading}
-        error={list.isError ? messageFromError(list.error) : null}
-        onRetry={() => void list.refetch()}
-        selectedKeys={selected}
-        onSelectionChange={setSelected}
         emptyTitle="附件库为空"
         emptyDescription="使用上方按钮上传图片或文件。"
       />
-      {list.data && (
-        <Pagination
-          page={list.data.pagination.page}
-          pageSize={list.data.pagination.size}
-          total={list.data.pagination.total}
-          onPageChange={(page) => update({ page })}
-          onPageSizeChange={(size) => update({ page: 1, size })}
-        />
-      )}
       <Modal
         open={preview !== null}
         onClose={() => setPreview(null)}
@@ -406,7 +316,11 @@ export function AttachmentsPage() {
       >
         <VStack gap={4} className="attachment-preview">
           {preview?.mime_type.startsWith("image/") ? (
-            <img className="attachment-preview__image" src={preview.url} alt={preview.name} />
+            <AttachmentImage
+              className="attachment-preview__image"
+              src={preview.url}
+              alt={preview.name}
+            />
           ) : (
             <Card variant="muted" padding={5}>
               <VStack gap={3} hAlign="center">
@@ -419,7 +333,9 @@ export function AttachmentsPage() {
           )}
           <MetadataList>
             <MetadataListItem label="地址">{preview?.url}</MetadataListItem>
-            <MetadataListItem label="类型">{preview?.mime_type}</MetadataListItem>
+            <MetadataListItem label="类型">
+              {preview?.mime_type}
+            </MetadataListItem>
             <MetadataListItem label="大小">
               {formatBytes(preview?.size)}
             </MetadataListItem>
@@ -484,7 +400,7 @@ export function AttachmentsPage() {
         }
         description={
           deleteRefs.length
-            ? `该附件正在被 ${deleteRefs.length} 个对象使用，删除将产生失效链接。`
+            ? `该附件正在被 ${deleteRefs.length} 个对象使用，请先解除关联。`
             : "删除后文件地址将永久失效。"
         }
         impact={

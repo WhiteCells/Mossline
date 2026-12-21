@@ -23,6 +23,7 @@ Mossline/
 ├── migrations/             # 按版本排列的 SQL 和内嵌入口
 ├── web/                    # 公开站点的独立前端项目
 ├── admin/                  # 管理端的独立前端项目
+├── frontend/               # 两端共享的主题、样式和外观逻辑
 ├── docs/                   # 维护说明、接口说明和 OpenAPI 导出
 │   └── reference/          # 历史需求和状态记录
 └── scripts/                # 开发与验证脚本
@@ -43,7 +44,7 @@ src/
     ├── hooks/              # 通用请求、分页和防抖 Hook
     ├── ui/                 # 基础展示、表格、弹窗和状态组件
     ├── editor/             # Markdown 编辑器（管理端）
-    ├── resources/          # 分类、标签、友链的通用表单流程（管理端）
+    ├── resources/          # 列表查询、分页、选择和通用表单流程（管理端）
     ├── content/            # 文章和动态的通用列表流程（管理端）
     ├── types/              # 跨功能共享类型（管理端）
     └── utils/              # 日期和数据转换（管理端）
@@ -93,7 +94,13 @@ Huma 使用官方 Gin 适配器注册接口，并提供默认 Stoplight Elements
 
 两个前端均开启 TypeScript 严格模式、索引访问检查和未使用代码检查，`build` 会先执行类型检查。公开站点的文章、友链和动态类型放在各自功能目录；HTTP 请求、分页和加载状态类型放在 `shared/api`。请求生命周期由 `useAsyncResource` 统一处理，切换资源、重试和卸载时取消旧请求。查询参数对象需保持稳定引用，避免无意义地重复请求。
 
-样式入口为 `app/styles/index.css`，只负责固定加载顺序。主题、重置和全局布局放在 `app/styles`；布局样式跟随布局组件；通用组件样式放在 `shared/ui`；业务样式放在对应 `features`。响应式和深色主题规则跟随所属组件，同一尺寸的媒体查询合并维护。编辑器内部样式保留在 `shared/editor`，不要重新集中到全局文件。
+两端分别安装依赖和构建，构建时都需要仓库根目录的 `frontend/`。各自的 `src/main.tsx` 依次引入 Astryx 重置和组件样式、Matcha 字体、生成的 `src/theme/mossline.css` 和 `src/app/styles/index.css`。修改共享的 `frontend/brand.ts` 后，按 [主题构建说明](../README.md#前端设计系统) 重新生成两端的主题文件。
+
+两端的 `app/styles/index.css` 从 `frontend/` 引入基础样式、动效、Markdown 排版和首页样式，供公开页面和管理端预览共用。各端的布局、通用组件和业务样式跟随所属组件，编辑器内部样式保留在 `shared/editor`。
+
+`frontend/MarkdownPre.tsx` 识别 Mermaid 围栏代码块，`frontend/mermaid.ts` 按需加载本地绘图模块并生成独立的 SVG 图片。两端的 Vite `resolve.dedupe` 和 `frontend/tsconfig.shared.json` 让共享组件使用各自应用安装的依赖。更新 Mermaid 时应同步两端的依赖及锁文件。
+
+Vite 通过 `frontend/themeHead.ts` 注入脚本，在应用启动前读取各端保存的配色偏好，未设置时跟随系统。`frontend/themeMode.ts` 沿用首屏配色并保存用户切换的模式。`frontend/appearance.ts` 统一处理站名、简介和背景图选择。公开站点首次读取外观失败时使用默认配置，页面重新获得焦点时再次读取，刷新失败时保留上次成功的配置。
 
 请求状态在 `shared/hooks/resource.ts` 中使用联合类型，成功时有数据、失败时有错误。页面属性定义在组件附近，业务模型留在功能目录。HTTP 客户端返回 `unknown`，通过功能目录的解析函数校验后使用，避免用泛型断言替代校验。解析函数和查询对象需保持稳定引用。
 

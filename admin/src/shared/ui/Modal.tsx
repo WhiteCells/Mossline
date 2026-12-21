@@ -34,9 +34,10 @@ export function Modal({
   size = "md",
   closeOnBackdrop = true,
 }: ModalProps) {
+  if (!open) return null;
   return (
     <Dialog
-      isOpen={open}
+      isOpen
       onOpenChange={(isOpen) => {
         if (!isOpen) onClose();
       }}

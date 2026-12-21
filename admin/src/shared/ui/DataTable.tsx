@@ -1,26 +1,40 @@
-import type { Key, ReactNode, SetStateAction } from "react";
-import { Search } from "lucide-react";
-import { Button } from "@astryxdesign/core/Button";
+import {
+  Fragment,
+  useState,
+  type Key,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
+import { ArrowUpDown } from "lucide-react";
+import { Button } from "./Button";
 import { Card } from "@astryxdesign/core/Card";
-import { EmptyState as AstryxEmptyState } from "@astryxdesign/core/EmptyState";
 import { HStack } from "@astryxdesign/core/HStack";
-import { IconButton } from "@astryxdesign/core/IconButton";
-import { Popover } from "@astryxdesign/core/Popover";
+import { useMediaQuery } from "@astryxdesign/core/hooks";
+import {
+  MetadataList,
+  MetadataListItem,
+} from "@astryxdesign/core/MetadataList";
 import { usePowerSearchConfig } from "@astryxdesign/core/PowerSearch";
 import {
   Table,
   pixel,
   proportional,
   useTableFiltering,
+  useTableRowExpansion,
   useTableSelection,
   useTableSelectionState,
   useTableSortable,
 } from "@astryxdesign/core/Table";
 import type { TableColumn, TablePlugin } from "@astryxdesign/core/Table";
-import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import type { FilterOption } from "./FilterBar";
-import { ErrorState, LoadingState } from "./States";
+import {
+  TableFilter,
+  TableSearch,
+  type FilterOption,
+  type TableSearchProps,
+} from "./TableFilter";
+import { Pagination, type PaginationProps } from "./Pagination";
+import { EmptyState, ErrorState, LoadingState } from "./States";
 
 export type SortDirection = "asc" | "desc";
 
@@ -31,13 +45,11 @@ export interface TableSort {
 
 export interface DataTableColumn<T> {
   key: string;
-  header: ReactNode;
-  cell: (row: T, index: number) => ReactNode;
+  header: string;
+  cell: (row: T) => ReactNode;
   sortable?: boolean;
-  width?: number | string;
+  width?: number;
   align?: "left" | "center" | "right";
-  hideBelow?: "tablet" | "desktop";
-  headerLabel?: string;
 }
 
 export interface DataTableProps<T> {
@@ -49,13 +61,9 @@ export interface DataTableProps<T> {
   onRetry?: () => void;
   toolbarStart?: ReactNode;
   toolbarEnd?: ReactNode;
-  search?: {
-    value: string;
-    onChange: (value: string) => void;
-    onSubmit: () => void;
-    placeholder: string;
-    columnKey?: string;
-  };
+  search?: TableSearchProps;
+  pagination?: PaginationProps;
+  onClearFilters?: () => void;
   headerActions?: Record<string, ReactNode>;
   sort?: TableSort;
   onSortChange?: (sort: TableSort | undefined) => void;
@@ -66,11 +74,8 @@ export interface DataTableProps<T> {
   };
   selectedKeys?: Set<Key>;
   onSelectionChange?: (keys: Set<Key>) => void;
-  onRowClick?: (row: T) => void;
   emptyTitle?: string;
   emptyDescription?: string;
-  emptyAction?: ReactNode;
-  caption?: string;
 }
 
 type Row<T> = T & Record<string, unknown>;
@@ -86,6 +91,8 @@ export function DataTable<T extends object>({
   toolbarStart,
   toolbarEnd,
   search,
+  pagination,
+  onClearFilters,
   headerActions,
   sort,
   onSortChange,
@@ -94,10 +101,32 @@ export function DataTable<T extends object>({
   onSelectionChange,
   emptyTitle,
   emptyDescription,
-  emptyAction,
 }: DataTableProps<T>) {
   const rows = data as Row<T>[];
   const getStringKey = (row: Row<T>) => String(rowKey(row as T));
+  const compact = useMediaQuery("(max-width: 47.5rem)");
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  // 小屏将其余列收进可展开的同一行，复用桌面表格的字段与操作。
+  const visibleColumns = compact
+    ? columns.filter((column, index) => index === 0 || column.key === "status")
+    : columns;
+  const details = columns.filter((column) => !visibleColumns.includes(column));
+  const expansionPlugin = useTableRowExpansion<Row<T>>({
+    expandedKeys: expanded,
+    onToggle: (key) =>
+      setExpanded((current) => (current.has(key) ? new Set() : new Set([key]))),
+    getRowKey: getStringKey,
+    hasRowClickExpansion: true,
+    renderExpanded: (row) => (
+      <MetadataList>
+        {details.map((column) => (
+          <MetadataListItem key={column.key} label={column.header}>
+            {column.cell(row)}
+          </MetadataListItem>
+        ))}
+      </MetadataList>
+    ),
+  });
   const selectedStrings = new Set(
     Array.from(selectedKeys ?? [], (key) => String(key)),
   );
@@ -167,7 +196,7 @@ export function DataTable<T extends object>({
     },
     searchConfig,
   });
-  const hasStatusFilter = Boolean(statusFilter?.value);
+  const sortable = columns.filter((column) => column.sortable);
   const toolbar =
     toolbarStart || toolbarEnd ? (
       <HStack
@@ -177,59 +206,47 @@ export function DataTable<T extends object>({
         wrap="wrap"
         className="ui-table-toolbar"
       >
-        <HStack gap={2} align="center" wrap="wrap">
-          {toolbarStart}
-        </HStack>
-        <HStack gap={2} align="center" wrap="wrap">
-          {toolbarEnd}
-        </HStack>
+        {toolbarStart}
+        {compact && (
+          <HStack gap={0.5} align="center" wrap="wrap">
+            {search && <TableSearch {...search} />}
+            {Object.entries(headerActions ?? {}).map(([key, action]) => (
+              <Fragment key={key}>{action}</Fragment>
+            ))}
+            {onSortChange && sortable.length > 0 && (
+              <TableFilter
+                label="排序方式"
+                icon={ArrowUpDown}
+                value={sort ? `${sort.key}:${sort.direction}` : ""}
+                options={[
+                  { value: "", label: "默认排序" },
+                  ...sortable.flatMap(({ key, header }) => [
+                    { value: `${key}:desc`, label: `${header}降序` },
+                    { value: `${key}:asc`, label: `${header}升序` },
+                  ]),
+                ]}
+                onChange={(value) => {
+                  const [key, order] = value.split(":");
+                  onSortChange(
+                    key
+                      ? { key, direction: order === "asc" ? "asc" : "desc" }
+                      : undefined,
+                  );
+                }}
+              />
+            )}
+          </HStack>
+        )}
+        {toolbarEnd}
       </HStack>
     ) : null;
 
-  const searchColumnKey = search?.columnKey ?? columns[0]?.key;
+  const searchColumnKey = columns[0]?.key;
   const headerActionPlugin: TablePlugin<Row<T>> = {
     transformHeaderCell: (props, column) => {
-      const actions = [
-        search && column.key === searchColumnKey ? (
-          <Popover
-            key="search"
-            label={search.placeholder}
-            padding={3}
-            content={
-              <form
-                className="ui-table-search-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  search.onSubmit();
-                }}
-              >
-                <TextInput
-                  type="search"
-                  label={search.placeholder}
-                  size="sm"
-                  width={280}
-                  value={search.value}
-                  onChange={search.onChange}
-                  placeholder={search.placeholder}
-                  startIcon="search"
-                  hasClear
-                />
-                <Button label="确认搜索" size="sm" type="submit" />
-              </form>
-            }
-          >
-            <IconButton
-              label={search.placeholder}
-              variant="ghost"
-              size="sm"
-              icon={<Search aria-hidden="true" size={16} />}
-            />
-          </Popover>
-        ) : null,
-        headerActions?.[column.key],
-      ].filter((action) => action != null);
-
-      if (!actions.length) return props;
+      const hasSearch = search && column.key === searchColumnKey;
+      const action = headerActions?.[column.key];
+      if (!hasSearch && !action) return props;
       return {
         ...props,
         after: (
@@ -240,7 +257,8 @@ export function DataTable<T extends object>({
               align="center"
               className="ui-table-header-actions"
             >
-              {actions}
+              {hasSearch && <TableSearch {...search} />}
+              {action}
             </HStack>
           </>
         ),
@@ -248,92 +266,86 @@ export function DataTable<T extends object>({
     },
   };
 
-  const tableColumns: TableColumn<Row<T>>[] = columns.map((column, index) => ({
-    key: column.key,
-    header: column.header,
-    align:
-      column.align === "right"
-        ? "end"
-        : column.align === "center"
-          ? "center"
-          : "start",
-    width:
-      typeof column.width === "number"
-        ? pixel(column.width)
-        : proportional(index === 0 ? 2 : 1, {
-            minWidth: index === 0 ? 190 : 116,
-          }),
-    sortable: Boolean(column.sortable && onSortChange),
-    filter: column.key === "status" && statusFilter ? "status" : undefined,
-    renderCell: (row) => column.cell(row as T, 0),
-  }));
+  const tableColumns: TableColumn<Row<T>>[] = visibleColumns.map(
+    (column, index) => ({
+      key: column.key,
+      header: column.header,
+      align:
+        column.align === "right"
+          ? "end"
+          : column.align === "center"
+            ? "center"
+            : "start",
+      width: compact
+        ? index === 0
+          ? proportional(1)
+          : pixel(100)
+        : typeof column.width === "number"
+          ? pixel(column.width)
+          : proportional(index === 0 ? 2 : 1, {
+              minWidth: index === 0 ? 190 : 116,
+            }),
+      sortable: Boolean(column.sortable && onSortChange),
+      filter: column.key === "status" && statusFilter ? "status" : undefined,
+      renderCell: (row) => column.cell(row as T),
+    }),
+  );
 
   const plugins: Record<string, TablePlugin<Row<T>>> = {};
   if (selectedKeys && onSelectionChange) plugins.selection = selectionPlugin;
-  if (onSortChange) plugins.sort = sortPlugin;
+  if (compact && details.length) plugins.expansion = expansionPlugin;
+  if (!compact && onSortChange) plugins.sort = sortPlugin;
   if (statusFilter) plugins.filter = filterPlugin;
-  if (search || headerActions) plugins.headerActions = headerActionPlugin;
+  if (!compact && (search || headerActions))
+    plugins.headerActions = headerActionPlugin;
 
-  if (loading) {
-    return (
-      <VStack gap={2} className="ui-table-layout">
-        {toolbar}
-        <Card padding={4} className="ui-table-card">
-          <LoadingState label="正在加载列表…" />
-        </Card>
-      </VStack>
-    );
-  }
-  if (error && !hasStatusFilter) {
-    return (
-      <VStack gap={2} className="ui-table-layout">
-        {toolbar}
-        <Card padding={4} className="ui-table-card">
-          <ErrorState description={error} onRetry={onRetry} />
-        </Card>
-      </VStack>
-    );
-  }
-
+  // 保持列头及筛选入口挂载。状态区放在表格滚动区域外，窄屏也能看到重试按钮。
   return (
-    <VStack gap={2} className="ui-table-layout">
-      {toolbar}
-      <Card padding={0} className="ui-table-card">
-        <Table<Row<T>>
-          data={error ? [] : rows}
-          columns={tableColumns}
-          idKey={getStringKey}
-          density="compact"
-          dividers="rows"
-          hasHover
-          plugins={Object.keys(plugins).length ? plugins : undefined}
-          emptyState={
-            error ? (
-              <ErrorState description={error} onRetry={onRetry} />
-            ) : hasStatusFilter ? (
-              <AstryxEmptyState
+    <>
+      <VStack gap={2} className="ui-table-layout">
+        {toolbar}
+        <Card padding={0} className="ui-table-card">
+          <Table<Row<T>>
+            data={rows}
+            columns={tableColumns}
+            idKey={getStringKey}
+            density="compact"
+            dividers="rows"
+            hasHover
+            plugins={plugins}
+            emptyState={false}
+          />
+          {loading ? (
+            <LoadingState />
+          ) : error ? (
+            <ErrorState description={error} onRetry={onRetry} compact />
+          ) : !rows.length ? (
+            onClearFilters ? (
+              <EmptyState
                 title="没有符合筛选条件的结果"
-                actions={
+                description="请更换关键词或清除筛选条件。"
+                action={
                   <Button
-                    label="清除状态筛选"
                     size="sm"
                     variant="secondary"
-                    onClick={() => statusFilter?.onChange("")}
-                  />
+                    onClick={onClearFilters}
+                  >
+                    清除筛选
+                  </Button>
                 }
-                isCompact
+                compact
               />
             ) : (
-              <AstryxEmptyState
-                title={emptyTitle ?? "暂无数据"}
+              <EmptyState
+                title={emptyTitle}
                 description={emptyDescription}
-                actions={emptyAction}
-                isCompact
+                compact
               />
             )
-          }
-        />
-      </Card>
-    </VStack>
+          ) : null}
+        </Card>
+      </VStack>
+      {pagination && pagination.total > 0 && <Pagination {...pagination} />}
+    </>
   );
 }

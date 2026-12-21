@@ -1,17 +1,17 @@
+import { useAuth } from "../auth/AuthContext";
 import { useQueries } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { PageHeader } from "../../shared/ui/PageHeader";
 import { Code } from "@astryxdesign/core/Code";
-import { HStack } from "@astryxdesign/core/HStack";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { Text } from "@astryxdesign/core/Text";
-import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { StatusBadge } from "../../shared/content/status";
 import { apiClient } from "../../shared/api/api";
 import { apiPaths } from "../../shared/api/paths";
 import { messageFromError } from "../../shared/utils/normalize";
 
-const checks = [
+const endpoints = [
   ["当前用户", apiPaths.currentUser],
   ["控制台统计", apiPaths.dashboard],
   ["用户管理", apiPaths.users],
@@ -22,9 +22,14 @@ const checks = [
   ["友链管理", apiPaths.friends],
   ["附件管理", apiPaths.attachments],
   ["关于页面", apiPaths.about],
+  ["外观设置", apiPaths.appearance],
 ] as const;
 
 export function ApiStatusPage() {
+  const { isAdmin } = useAuth();
+  const checks = endpoints.filter(
+    ([, path]) => path !== apiPaths.users || isAdmin,
+  );
   const results = useQueries({
     queries: checks.map(([, path]) => ({
       queryKey: ["capability", path],
@@ -33,6 +38,7 @@ export function ApiStatusPage() {
           query:
             path === apiPaths.currentUser ||
             path === apiPaths.about ||
+            path === apiPaths.appearance ||
             path === apiPaths.dashboard
               ? undefined
               : { page: 1, size: 1 },
@@ -66,9 +72,9 @@ export function ApiStatusPage() {
         <List hasDividers density="balanced" edge="flush">
           {checks.map(([label, path], index) => {
             const result = results[index];
-            const loading = !result || result.isLoading || result.isFetching;
+            const loading = !result || result.isPending || result.isFetching;
             const ok = result?.isSuccess;
-            const state = loading ? "正在探测…" : ok ? "可用" : "不可用";
+            const state = loading ? "checking" : ok ? "available" : "down";
             return (
               <ListItem
                 key={path}
@@ -83,18 +89,7 @@ export function ApiStatusPage() {
                     )}
                   </>
                 }
-                endContent={
-                  <HStack gap={1.5} align="center">
-                    <StatusDot
-                      variant={loading ? "neutral" : ok ? "success" : "error"}
-                      label={state}
-                      aria-hidden="true"
-                    />
-                    <Text type="supporting" color="secondary">
-                      {state}
-                    </Text>
-                  </HStack>
-                }
+                endContent={<StatusBadge status={state} />}
               />
             );
           })}

@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react'
 import { apiGet } from '../../shared/api/api'
-import { defaultAppearance, parseAppearance } from './appearance'
+import {
+  defaultAppearance,
+  parseAppearance,
+  type SiteAppearance,
+} from '../../../../frontend/appearance'
 
 export function useAppearance() {
-  const [appearance, setAppearance] = useState(defaultAppearance)
+  const [appearance, setAppearance] = useState<SiteAppearance | null>(null)
   useEffect(() => {
     let controller: AbortController | undefined
     const load = () => {
       controller?.abort()
       controller = new AbortController()
       const { signal } = controller
-      void apiGet('/api/site/appearance', { signal })
+      const request = AbortSignal.any([signal, AbortSignal.timeout(8000)])
+      void apiGet('/api/site/appearance', { signal: request })
         .then((data) => {
           if (signal.aborted) return
           const next = parseAppearance(data)
-          if (next) setAppearance(next)
+          setAppearance((previous) => next ?? previous ?? defaultAppearance)
         })
         .catch(() => {
-          /* 外观加载失败时保留默认值或上次成功的配置。 */
+          if (!signal.aborted)
+            setAppearance((previous) => previous ?? defaultAppearance)
         })
     }
     load()

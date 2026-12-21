@@ -5,6 +5,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
 import { MobileNav } from '@astryxdesign/core/MobileNav'
+import { useMediaQuery } from '@astryxdesign/core/hooks'
 import type { Theme } from '../../shared/hooks/useTheme'
 import { Icon } from '../../shared/ui/Icon'
 
@@ -23,11 +24,94 @@ const navigation = [
 ] as const
 
 interface HeaderProps {
-  siteTitle: string
+  siteTitle?: string
   theme: Theme
   onThemeToggle: () => void
   searchOpen: boolean
   onSearch: () => void
+}
+
+function SiteBrand({
+  title,
+  onClick,
+}: {
+  title: string
+  onClick?: () => void
+}) {
+  return (
+    <Link
+      className="brand"
+      to="/"
+      aria-label={`${title}，返回首页`}
+      title={title}
+      onClick={onClick}
+    >
+      <Text
+        type="large"
+        className="wordmark"
+        maxLines={onClick ? 2 : 1}
+        hasTruncateTooltip={false}
+      >
+        {title}
+      </Text>
+    </Link>
+  )
+}
+
+function MobileMenu({ siteTitle }: { siteTitle?: string }) {
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  const close = () => setOpen(false)
+  return (
+    <>
+      <Button
+        label="打开导航菜单"
+        aria-expanded={open}
+        isIconOnly
+        variant="ghost"
+        icon={<Icon name="menu" size={22} />}
+        onClick={() => setOpen(true)}
+      />
+      {open && (
+        <MobileNav
+          isOpen
+          onOpenChange={setOpen}
+          label="移动端导航"
+          width={288}
+          header={siteTitle && <SiteBrand title={siteTitle} onClick={close} />}
+        >
+          <VStack gap={1} className="mobile-nav-content">
+            {navigation.map(([label, path]) => {
+              const active =
+                pathname === path || pathname.startsWith(`${path}/`)
+              return (
+                <Button
+                  key={path}
+                  label={label}
+                  href={path}
+                  as={Link}
+                  variant={active ? 'secondary' : 'ghost'}
+                  aria-current={active ? 'page' : undefined}
+                  size="lg"
+                  width="100%"
+                  onClick={close}
+                />
+              )
+            })}
+            <Button
+              label="登录管理端"
+              href={adminUrl}
+              as="a"
+              variant="secondary"
+              size="lg"
+              width="100%"
+              icon={<Icon name="user" size={17} />}
+            />
+          </VStack>
+        </MobileNav>
+      )}
+    </>
+  )
 }
 
 export function Header({
@@ -37,17 +121,16 @@ export function Header({
   onSearch,
   searchOpen,
 }: HeaderProps) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const location = useLocation()
-  const homeLinkLabel = `${siteTitle}，返回首页`
+  const mobile = useMediaQuery('(max-width: 50rem)')
 
   useEffect(() => {
-    if (menuOpen || searchOpen) return
+    if (searchOpen) return
     const shortcut = (event: KeyboardEvent) => {
       if (
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === 'k' &&
-        !event.isComposing
+        !event.isComposing &&
+        !(event.target instanceof Element && event.target.closest('dialog'))
       ) {
         event.preventDefault()
         onSearch()
@@ -55,41 +138,23 @@ export function Header({
     }
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
-  }, [menuOpen, onSearch, searchOpen])
-
-  const isActive = (path: string) =>
-    path === '/'
-      ? location.pathname === '/'
-      : location.pathname.startsWith(path)
+  }, [onSearch, searchOpen])
 
   return (
-    <>
-      <header className="site-header">
-        <HStack gap={3} align="center" className="header-inner section-shell">
-          <Link
-            className="brand"
-            to="/"
-            aria-label={homeLinkLabel}
-            title={siteTitle}
-          >
-            <Text
-              type="large"
-              weight="semibold"
-              className="wordmark"
-              maxLines={1}
-              hasTruncateTooltip={false}
-            >
-              {siteTitle}
-            </Text>
-          </Link>
-
+    <header className="site-header">
+      <HStack
+        gap={mobile ? 3 : 6}
+        align="center"
+        className="header-inner section-shell"
+      >
+        {/* 站名与桌面导航同时就位，避免配置返回时移动导航链接。 */}
+        {siteTitle && <SiteBrand title={siteTitle} />}
+        {siteTitle && !mobile && (
           <nav className="desktop-nav" aria-label="主导航">
             {navigation.map(([label, path]) => (
               <NavLink
                 key={path}
-                className={({ isActive: active }) =>
-                  `nav-link ${active ? 'is-active' : ''}`
-                }
+                className="nav-link"
                 to={path}
                 end={path === '/'}
               >
@@ -97,28 +162,27 @@ export function Header({
               </NavLink>
             ))}
           </nav>
-
-          <HStack gap={0.5} align="center" className="header-actions">
-            <Button
-              label="搜索文章"
-              isIconOnly
-              variant="ghost"
-              icon={<Icon name="search" size={21} />}
-              tooltip="搜索文章 (Ctrl / ⌘ K)"
-              className="site-icon-button"
-              onClick={onSearch}
-            />
-            <Button
-              label={theme === 'light' ? '切换到深色主题' : '切换到浅色主题'}
-              isIconOnly
-              variant="ghost"
-              icon={
-                <Icon name={theme === 'light' ? 'moon' : 'sun'} size={21} />
-              }
-              tooltip={theme === 'light' ? '深色主题' : '浅色主题'}
-              className="site-icon-button"
-              onClick={onThemeToggle}
-            />
+        )}
+        <HStack gap={0.5} align="center" className="header-actions">
+          <Button
+            label="搜索文章"
+            isIconOnly
+            variant="ghost"
+            icon={<Icon name="search" size={21} />}
+            tooltip="搜索文章 (Ctrl / ⌘ K)"
+            onClick={onSearch}
+          />
+          <Button
+            label={theme === 'light' ? '切换到深色主题' : '切换到浅色主题'}
+            isIconOnly
+            variant="ghost"
+            icon={<Icon name={theme === 'light' ? 'moon' : 'sun'} size={21} />}
+            tooltip={theme === 'light' ? '深色主题' : '浅色主题'}
+            onClick={onThemeToggle}
+          />
+          {mobile ? (
+            <MobileMenu siteTitle={siteTitle} />
+          ) : (
             <Button
               label="登录管理端"
               isIconOnly
@@ -127,70 +191,10 @@ export function Header({
               as="a"
               icon={<Icon name="user" size={21} />}
               tooltip="登录管理端"
-              className="site-icon-button login-button"
             />
-            <Button
-              label={menuOpen ? '关闭导航菜单' : '打开导航菜单'}
-              isIconOnly
-              variant="ghost"
-              icon={<Icon name="menu" size={22} />}
-              className="site-icon-button menu-button"
-              onClick={() => setMenuOpen(true)}
-            />
-          </HStack>
+          )}
         </HStack>
-      </header>
-
-      <MobileNav
-        isOpen={menuOpen}
-        onOpenChange={setMenuOpen}
-        label="移动端导航"
-        width={288}
-        header={
-          <Link
-            className="brand mobile-nav-brand"
-            to="/"
-            aria-label={homeLinkLabel}
-            title={siteTitle}
-            onClick={() => setMenuOpen(false)}
-          >
-            <Text
-              type="large"
-              weight="semibold"
-              className="wordmark"
-              maxLines={2}
-              hasTruncateTooltip={false}
-            >
-              {siteTitle}
-            </Text>
-          </Link>
-        }
-      >
-        <VStack gap={1} className="mobile-nav-content">
-          {navigation.map(([label, path]) => (
-            <Button
-              key={path}
-              label={label}
-              href={path}
-              as={Link}
-              variant={isActive(path) ? 'secondary' : 'ghost'}
-              aria-current={isActive(path) ? 'page' : undefined}
-              size="lg"
-              width="100%"
-              onClick={() => setMenuOpen(false)}
-            />
-          ))}
-          <Button
-            label="登录管理端"
-            href={adminUrl}
-            as="a"
-            variant="secondary"
-            size="lg"
-            width="100%"
-            icon={<Icon name="user" size={17} />}
-          />
-        </VStack>
-      </MobileNav>
-    </>
+      </HStack>
+    </header>
   )
 }

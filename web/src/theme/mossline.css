@@ -175,7 +175,7 @@
     --font-family-code: "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
     --color-syntax-keyword: light-dark(#5a6b2a, #a8bf6a);
     --color-syntax-string: light-dark(#2e6b5a, #6ccaaa);
-    --color-syntax-comment: light-dark(#5a6b2a, #7a894f);
+    --color-syntax-comment: light-dark(#5a6b2a, #9a9a9a);
     --color-syntax-number: light-dark(#836700, #e0b318);
     --color-syntax-function: light-dark(#3a5e8c, #7ba8d4);
     --color-syntax-type: light-dark(#6b4a8c, #b08ed4);
@@ -324,9 +324,12 @@
     --color-border-warning: var(--color-text-warning);
     --color-border-error: var(--color-text-error);
     --duration-exit: var(--duration-fast);
+    --font-family-journal: Georgia, "Noto Serif CJK SC", "Songti SC", "Times New Roman", serif;
     --color-text-hover: light-dark(#514941, #ededed);
     --color-primary-action: light-dark(#335744, #dedede);
     --color-field-focus: color-mix(in srgb, var(--color-border-control) 85%, var(--color-text-primary));
+    --shadow-field-focus: inset 0 0 0 var(--border-width) color-mix(in srgb, var(--color-field-focus) 24%, transparent);
+    --color-editor-focus: color-mix(in srgb, var(--color-field-focus) 80%, var(--color-background-surface));
   }
 
   :scope {
@@ -513,20 +516,17 @@
     --astryx-section-padding: var(--spacing-3);
   }
 
-  .astryx-text-input:focus-within {
-    box-shadow: inset 0 0 0 var(--border-width) color-mix(in srgb, var(--color-field-focus) 24%, transparent);
-  }
-
   .astryx-text-input:not([data-status]):focus-within {
     border-color: var(--color-field-focus);
+    box-shadow: var(--shadow-field-focus);
+  }
+
+  .astryx-text-input:is([data-status]):focus-within {
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-field-focus);
   }
 
   .astryx-app-shell[data-variant="section"] {
     background-color: var(--color-background-body);
-  }
-
-  .astryx-side-nav {
-    max-width: 14rem;
   }
 
   .astryx-icon[data-size="md"] {
@@ -597,10 +597,14 @@
 
 @layer astryx-theme {
 @scope ([data-astryx-theme="mossline"]) to ([data-astryx-theme]) {
+  :scope {
+    --_theme-root-border-width: var(--border-width);
+  }
+
   [data-astryx-media="dark"], [data-astryx-media="light"] {
     --color-syntax-keyword: light-dark(#5a6b2a, #a8bf6a);
     --color-syntax-string: light-dark(#2e6b5a, #6ccaaa);
-    --color-syntax-comment: light-dark(#5a6b2a, #7a894f);
+    --color-syntax-comment: light-dark(#5a6b2a, #9a9a9a);
     --color-syntax-number: light-dark(#836700, #e0b318);
     --color-syntax-function: light-dark(#3a5e8c, #7ba8d4);
     --color-syntax-type: light-dark(#6b4a8c, #b08ed4);
@@ -718,6 +722,8 @@
     --color-text-hover: light-dark(#514941, #ededed);
     --color-primary-action: light-dark(#335744, #dedede);
     --color-field-focus: color-mix(in srgb, var(--color-border-control) 85%, light-dark(#302d29, #e9e9e9));
+    --shadow-field-focus: inset 0 0 0 var(--_theme-root-border-width) color-mix(in srgb, var(--color-field-focus) 24%, transparent);
+    --color-editor-focus: color-mix(in srgb, var(--color-field-focus) 80%, var(--color-background-surface));
   }
 
   [data-astryx-media="dark"] {

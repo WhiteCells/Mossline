@@ -1,14 +1,3 @@
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
 @media (forced-colors: active) {
   :is(
     .astryx-text-input,
@@ -19,14 +8,5 @@
     .astryx-date-time-input-time-segment
   ):focus-within {
     border-color: Highlight;
-  }
-}
-
-/* 保持触屏输入时的字号，避免聚焦触发浏览器自动放大。 */
-@media (pointer: coarse) {
-  input:not([type="checkbox"], [type="radio"]),
-  textarea,
-  select {
-    font-size: max(1rem, var(--font-size-base));
   }
 }

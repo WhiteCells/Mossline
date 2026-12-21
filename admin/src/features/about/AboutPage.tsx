@@ -1,27 +1,17 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Save, Send } from "lucide-react";
-import { Button } from "../../shared/ui/Button";
-import { Card } from "@astryxdesign/core/Card";
-import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useAuth } from "../auth/AuthContext";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
-import {
-  MarkdownEditor,
-  type AttachmentLibraryItem,
-} from "../../shared/editor";
-import { EditorHeader } from "../../shared/content/EditorHeader";
+import { EditorSection, MarkdownEditor } from "../../shared/editor";
+import { ContentEditorHeader } from "../../shared/content/EditorHeader";
 import { ErrorState, LoadingState } from "../../shared/ui/States";
 import { useToast } from "../../shared/ui/Toast";
-import { apiClient } from "../../shared/api/api";
-import { apiPaths } from "../../shared/api/paths";
 import { queryKeys } from "../../shared/api/query";
 import { formatDate } from "../../shared/utils/format";
-import { messageFromError, normalizePage } from "../../shared/utils/normalize";
+import { messageFromError } from "../../shared/utils/normalize";
 import { createRandomId } from "../../shared/utils/randomId";
-import type { Attachment } from "../../shared/types/content";
 import { getAbout, saveAbout, type AboutInput } from "./aboutApi";
 
 export function AboutPage() {
@@ -38,19 +28,8 @@ export function AboutPage() {
     queryKey: queryKeys.about,
     queryFn: ({ signal }) => getAbout(signal),
     enabled: canEdit,
-  });
-  const attachments = useQuery({
-    queryKey: ["attachments", "editor"],
-    enabled: canEdit && page.data !== undefined,
-    queryFn: async ({ signal }) =>
-      normalizePage<Attachment>(
-        await apiClient.get<unknown>(apiPaths.attachments, {
-          query: { page: 1, size: 100 },
-          signal,
-        }),
-        ["items", "attachments", "files"],
-        { page: 1, size: 100 },
-      ).items,
+    gcTime: 0,
+    refetchOnReconnect: false,
   });
   const saved = page.data?.content ?? "";
   const content = editedContent ?? saved;
@@ -62,6 +41,9 @@ export function AboutPage() {
     },
     onSuccess: (data, input) => {
       queryClient.setQueryData(queryKeys.about, data);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.attachments.all,
+      });
       // 请求期间仍可编辑，保存成功只同步本次提交的正文。
       setEditedContent((current) =>
         current === input.content ? null : current,
@@ -84,15 +66,6 @@ export function AboutPage() {
     status,
     attachment_relation_key: relationKey,
   });
-  const library: AttachmentLibraryItem[] = (attachments.data ?? []).map(
-    (item) => ({
-      id: String(item.id),
-      name: item.name,
-      url: item.url,
-      mimeType: item.mime_type,
-      size: item.size,
-    }),
-  );
   if (!canEdit)
     return (
       <ErrorState
@@ -108,30 +81,19 @@ export function AboutPage() {
         onRetry={() => void page.refetch()}
       />
     ) : (
-      <LoadingState label="正在加载关于页面…" />
+      <LoadingState />
     );
   return (
-    <VStack className="editor-page about-editor-page">
-      <EditorHeader>
-        <Button
-          variant="outline"
-          loading={save.isPending}
-          leftIcon={<Save aria-hidden="true" />}
-          onClick={() => {
-            if (isPublished) setConfirmStatus("draft");
-            else save.mutate(saveInput("draft"));
-          }}
-        >
-          保存草稿
-        </Button>
-        <Button
-          loading={save.isPending}
-          leftIcon={<Send aria-hidden="true" />}
-          onClick={() => setConfirmStatus("published")}
-        >
-          发布
-        </Button>
-      </EditorHeader>
+    <VStack className="editor-page">
+      <ContentEditorHeader
+        saveLabel="保存草稿"
+        saving={save.isPending}
+        onSave={() => {
+          if (isPublished) setConfirmStatus("draft");
+          else save.mutate(saveInput("draft"));
+        }}
+        onPublish={() => setConfirmStatus("published")}
+      />
       <section className="editor-layout">
         <VStack gap={0} className="editor-main">
           <MarkdownEditor
@@ -144,33 +106,22 @@ export function AboutPage() {
               id: page.data?.id ? String(page.data.id) : undefined,
               relationKey,
             }}
-            attachmentLibrary={{
-              items: library,
-              loading: attachments.isLoading,
-              error: attachments.isError
-                ? messageFromError(attachments.error)
-                : null,
-              onRefresh: () => void attachments.refetch(),
-            }}
           />
         </VStack>
         <VStack as="aside" gap={0} className="editor-aside">
-          <Card padding={4}>
-            <VStack gap={2}>
-              <Heading level={2}>页面状态</Heading>
-              <Text weight="semibold">
-                {isPublished ? "已发布" : page.data ? "草稿" : "尚未保存"}
+          <EditorSection title="页面状态">
+            <Text weight="semibold">
+              {isPublished ? "已发布" : page.data ? "草稿" : "尚未保存"}
+            </Text>
+            <Text color="secondary">
+              {isPublished ? "前台可见" : "前台暂不可见"}
+            </Text>
+            {page.data?.updated_at && (
+              <Text type="supporting" color="secondary">
+                最后更新于 {formatDate(page.data.updated_at)}
               </Text>
-              <Text color="secondary">
-                {isPublished ? "前台可见" : "前台暂不可见"}
-              </Text>
-              {page.data?.updated_at && (
-                <Text type="supporting" color="secondary">
-                  最后更新于 {formatDate(page.data.updated_at)}
-                </Text>
-              )}
-            </VStack>
-          </Card>
+            )}
+          </EditorSection>
         </VStack>
       </section>
       <ConfirmDialog

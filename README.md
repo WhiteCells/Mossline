@@ -52,14 +52,16 @@ Compose 容器内固定通过 `mysql:3306` 连接数据库；本地运行 API �
 
 ## 前端设计系统
 
-`web/` 与 `admin/` 的界面基于 [Astryx](https://astryx.atmeta.com/docs/getting-started) 设计系统，统一使用 `src/theme/mossline.ts` 派生的品牌主题（浅色与深色两种配色，共用字号、间距和控件尺寸），并在入口包裹 `Theme`、`LinkProvider` 与 `InternationalizationProvider`（简体中文）。
+`web/` 与 `admin/` 的界面基于 [Astryx](https://astryx.atmeta.com/docs/getting-started) 设计系统，均使用 `Theme`、`LinkProvider` 与 `InternationalizationProvider`（简体中文）。两端的 `src/theme/mossline.ts` 都扩展 Matcha 主题，复用 `frontend/brand.ts` 中的浅色与深色配色、字号、间距和控件样式。公开站点单独设置标题字体，管理端单独设置表单和导航样式。
 
-主题改动后需重新生成已提交的构建产物：
+修改共享主题后，在仓库根目录依次执行以下命令，提交两端重新生成的主题文件。仅修改一端的主题定义时，在该端目录运行对应的构建命令即可。
 
 ```sh
 cd admin && npx astryx theme build src/theme/mossline.ts
 cd ../web && npx astryx theme build src/theme/mossline.ts
 ```
+
+管理员在「外观设置」中修改首页标题即可更改站名，无需重新构建。公开站点的页头和首页、管理端的登录页和导航，以及两端的浏览器标签页都会使用该站名。
 
 前端本地开发默认将 `/api`、`/uploads` 代理到 `http://localhost:8081`；如果 API 映射在其他端口，可设置 `ML_DEV_API_TARGET=http://127.0.0.1:8083` 后启动 `npm run dev`。提交前可运行 `npx astryx doctor --built dist` 检查设计系统接入情况。
 
@@ -77,6 +79,7 @@ cd ../web && npx astryx theme build src/theme/mossline.ts
 - `internal/`：应用生命周期、HTTP 基础设施及业务模块
 - `migrations/`：goose 数据库迁移 SQL
 - `web/`、`admin/`：公开站点与管理端前端
+- `frontend/` 存放两端共享的主题、样式和外观逻辑
 - `docs/`：部署、维护说明及生成的 OpenAPI 文档
 - `scripts/`：验证脚本
 

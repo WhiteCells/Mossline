@@ -1,5 +1,15 @@
-.attachment-cell__copy {
-  min-width: 0;
+.attachment-thumbnail {
+  flex: 0 0 var(--size-element-md);
+  height: var(--size-element-md);
+  background: var(--color-background-muted);
+  border-radius: var(--radius-element);
+}
+
+.attachment-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 
 .upload-queue {

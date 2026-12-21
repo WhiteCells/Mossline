@@ -1,24 +1,18 @@
-import { useEffect, useState, type Key, type ReactNode } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Edit3, Plus, Power, Trash2 } from "lucide-react";
+import { DeleteSelection } from "./DeleteSelection";
+import { useState, type ReactNode } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { Edit3, Plus, Power } from "lucide-react";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../ui/DataTable";
 import { Modal } from "../ui/Modal";
-import { Pagination } from "../ui/Pagination";
 import { useToast } from "../ui/Toast";
 import { Grid } from "@astryxdesign/core/Grid";
-import { HStack } from "@astryxdesign/core/HStack";
-import { Text } from "@astryxdesign/core/Text";
-import { VStack } from "@astryxdesign/core/VStack";
-import { useListParams } from "../hooks/useListParams";
+import { useResourceList, activationOptions } from "./useResourceList";
+import { PrimaryCell, TableActions } from "../ui/TableCells";
 import { apiClient } from "../api/api";
 import { formatDate } from "../utils/format";
-import {
-  getFieldErrors,
-  messageFromError,
-  normalizePage,
-} from "../utils/normalize";
+import { getFieldErrors, messageFromError } from "../utils/normalize";
 import type { EntityId } from "../types/content";
 import { StatusBadge } from "../content/status";
 
@@ -40,7 +34,6 @@ export interface ResourceManagerProps<T extends ManagedResource> {
   toForm: (item: T) => FormRecord;
   extraColumns?: DataTableColumn<T>[];
   impact?: (item: T) => ReactNode;
-  apiNote?: ReactNode;
 }
 
 /** 按字段配置组织通用资源的筛选、编辑、启停和删除流程，并统一刷新列表缓存 */
@@ -54,31 +47,21 @@ export function ResourceManager<T extends ManagedResource>({
   toForm,
   extraColumns = [],
   impact,
-  apiNote,
 }: ResourceManagerProps<T>) {
-  const { query, update } = useListParams();
-  const [search, setSearch] = useState(query.search ?? "");
-  const [selected, setSelected] = useState<Set<Key>>(new Set());
+  const { tableProps, selected, setSelected, refresh } = useResourceList<T>({
+    queryKey,
+    endpoint,
+    listKeys,
+    searchPlaceholder: `搜索${singular}…`,
+    statusOptions: activationOptions,
+    defaultOrder: "asc",
+  });
   const [editing, setEditing] = useState<T | null | "new">(null);
   const [deleting, setDeleting] = useState<T | "batch" | null>(null);
   const [statusItem, setStatusItem] = useState<T | null>(null);
   const [values, setValues] = useState<FormRecord>(createInitial);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const queryClient = useQueryClient();
   const { toast } = useToast();
-
-  useEffect(() => setSearch(query.search ?? ""), [query.search]);
-
-  const list = useQuery({
-    queryKey: [queryKey, query],
-    queryFn: async ({ signal }) =>
-      normalizePage<T>(
-        await apiClient.get<unknown>(endpoint, { query, signal }),
-        listKeys,
-        { page: query.page, size: query.size },
-      ),
-    placeholderData: (previous) => previous,
-  });
 
   const save = useMutation({
     mutationFn: () =>
@@ -86,7 +69,7 @@ export function ResourceManager<T extends ManagedResource>({
         ? apiClient.post<T, FormRecord>(endpoint, values)
         : apiClient.put<T, FormRecord>(`${endpoint}/${editing?.id}`, values),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [queryKey] });
+      await refresh();
       toast({
         tone: "success",
         title: `${singular}${editing === "new" ? "已创建" : "已更新"}`,
@@ -113,7 +96,7 @@ export function ResourceManager<T extends ManagedResource>({
         return apiClient.delete<unknown>(`${endpoint}/${deleting.id}`);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [queryKey] });
+      await refresh();
       toast({
         tone: "success",
         title: `${deleting === "batch" ? "批量删除" : "删除"}成功`,
@@ -136,7 +119,7 @@ export function ResourceManager<T extends ManagedResource>({
         { activate: !item.activate },
       ),
     onSuccess: async (_, item) => {
-      await queryClient.invalidateQueries({ queryKey: [queryKey] });
+      await refresh();
       toast({
         tone: "success",
         title: `${item.name}已${item.activate ? "禁用" : "启用"}`,
@@ -182,33 +165,34 @@ export function ResourceManager<T extends ManagedResource>({
       key: "name",
       header: "名称",
       cell: (item) => (
-        <VStack gap={0.5} className="table-primary">
-          <Text weight="medium">{item.name}</Text>
-          <Text type="supporting">ID: {item.id}</Text>
-        </VStack>
+        <PrimaryCell title={item.name} detail={`ID: ${item.id}`} />
       ),
     },
     ...extraColumns,
-    {
-      key: "sort",
-      header: "排序",
-      sortable: true,
-      width: 88,
-      cell: (item) => item.sort ?? "—",
-    },
+    ...(fields.some((field) => field.name === "sort")
+      ? [
+          {
+            key: "sort",
+            header: "排序",
+            sortable: true,
+            width: 88,
+            cell: (item: T) => item.sort,
+          },
+        ]
+      : []),
     {
       key: "status",
       header: "状态",
       width: 100,
-      cell: (item) => (
-        <StatusBadge status={item.activate === false ? "disabled" : "active"} />
-      ),
+      cell: (item) =>
+        item.activate === undefined ? null : (
+          <StatusBadge status={item.activate ? "active" : "disabled"} />
+        ),
     },
     {
       key: "updated_at",
       header: "更新时间",
       sortable: true,
-      hideBelow: "tablet",
       cell: (item) => formatDate(item.updated_at || item.created_at),
     },
     {
@@ -217,12 +201,7 @@ export function ResourceManager<T extends ManagedResource>({
       width: 106,
       align: "right",
       cell: (item) => (
-        <HStack
-          gap={0.5}
-          justify="end"
-          className="table-actions"
-          onClick={(event) => event.stopPropagation()}
-        >
+        <TableActions>
           {item.activate !== undefined && (
             <Button
               size="icon"
@@ -241,85 +220,31 @@ export function ResourceManager<T extends ManagedResource>({
           >
             <Edit3 />
           </Button>
-        </HStack>
+        </TableActions>
       ),
     },
   ];
 
   return (
     <>
-      {apiNote}
       <DataTable
+        {...tableProps}
         toolbarStart={
           <Button leftIcon={<Plus />} onClick={() => openEditor("new")}>
-            新建{singular}
+            {`新建${singular}`}
           </Button>
         }
         toolbarEnd={
-          selected.size ? (
-            <Button
-              variant="danger"
-              size="sm"
-              leftIcon={<Trash2 />}
-              onClick={() => {
-                const item = list.data?.items.find((entry) =>
-                  selected.has(entry.id),
-                );
-                setDeleting(selected.size === 1 && item ? item : "batch");
-              }}
-            >
-              删除所选 ({selected.size})
-            </Button>
-          ) : undefined
+          <DeleteSelection
+            rows={tableProps.data}
+            selected={selected}
+            onDelete={setDeleting}
+          />
         }
         columns={columns}
-        search={{
-          value: search,
-          onChange: setSearch,
-          onSubmit: () => update({ search: search.trim() }, true),
-          placeholder: `搜索${singular}…`,
-        }}
-        statusFilter={{
-          value: query.status ?? "",
-          onChange: (value) => update({ status: value }, true),
-          options: [
-            { value: "", label: "全部状态" },
-            { value: "active", label: "已启用" },
-            { value: "disabled", label: "已禁用" },
-          ],
-        }}
-        data={list.data?.items ?? []}
-        rowKey={(item) => item.id}
-        loading={list.isLoading}
-        error={list.isError ? messageFromError(list.error) : null}
-        onRetry={() => void list.refetch()}
-        selectedKeys={selected}
-        onSelectionChange={setSelected}
-        sort={
-          query.sort
-            ? { key: query.sort, direction: query.order ?? "asc" }
-            : undefined
-        }
-        onSortChange={(sort) =>
-          update(
-            sort
-              ? { sort: sort.key, order: sort.direction }
-              : { sort: undefined, order: undefined },
-            true,
-          )
-        }
         emptyTitle={`暂无${singular}`}
         emptyDescription="可通过上方按钮创建第一条数据。"
       />
-      {list.data && (
-        <Pagination
-          page={list.data.pagination.page}
-          pageSize={list.data.pagination.size}
-          total={list.data.pagination.total}
-          onPageChange={(page) => update({ page })}
-          onPageSizeChange={(size) => update({ page: 1, size })}
-        />
-      )}
       <Modal
         open={editing !== null}
         onClose={() => !save.isPending && setEditing(null)}

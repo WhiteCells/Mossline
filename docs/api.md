@@ -13,10 +13,10 @@
 - 动态：`/api/moment`，支持 CRUD、状态、可见性、发布时间和附件
 - 友链：`/api/friend`，支持 CRUD、排序和启用状态
 - 关于：`GET/PUT /api/about`，固定单例 `id=1`
-- 外观：`GET/PUT /api/site/appearance`，公开读取首页标题、简介、桌面 / 手机背景和蒙版开关，仅管理员可修改。更新时省略 `homepage_title` 或 `homepage_subtitle` 会保留原值。标题留空时恢复「Mossline」，简介留空时隐藏。标题和简介分别最多 80 和 160 个字符，均为单行文本。
+- 外观配置可通过 `GET /api/site/appearance` 公开读取，包含首页标题、简介、桌面 / 手机背景和蒙版开关。仅管理员可通过 `PUT /api/site/appearance` 修改。省略 `homepage_title` 或 `homepage_subtitle` 会保留原值。标题用作两端的站名，留空时恢复「Mossline」。简介留空时，公开站点不生成首页简介和页面描述。标题和简介分别最多 80 和 160 个字符，均为单行文本。
 - 附件：`/api/attachment`，支持校验上传、列表、详情、重命名和安全删除
 - 用户：`/api/admin/users`，管理员专属 CRUD 和状态管理
-- 控制台：`/api/admin/dashboard`
+- 管理员和编辑者可通过 `GET /api/dashboard` 或 `GET /api/admin/dashboard` 读取控制台数据。`data.storage.used` 为所有未删除附件的大小之和，单位为字节。当前未设置存储配额，响应不含 `storage.total`。读取统计、近期文章或操作记录失败时，接口返回 HTTP 500 和 `error_code: INTERNAL_ERROR`。
 - 健康检查：`/healthz`
 
 匿名读取仅返回已发布或启用的内容。写操作要求 `admin` 或 `editor`，用户管理和外观配置修改仅允许 `admin`。

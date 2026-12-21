@@ -1,32 +1,26 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { createRandomId } from "../../shared/utils/randomId";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  Check,
-  Eye,
-  Image as ImageIcon,
-  Save,
-  Send,
-} from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Check, Eye, Image as ImageIcon } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button, LinkButton } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import {
+  AttachmentImage,
   AttachmentPicker,
+  EditorData,
+  syncSavedDocument,
+  EditorSection,
+  PublicationFields,
   MarkdownEditor,
-  type AttachmentLibraryItem,
   type UploadedAttachment,
 } from "../../shared/editor";
-import { EditorHeader } from "../../shared/content/EditorHeader";
+import { ContentEditorHeader } from "../../shared/content/EditorHeader";
 import { ErrorState, LoadingState } from "../../shared/ui/States";
 import { useToast } from "../../shared/ui/Toast";
 import { Card } from "@astryxdesign/core/Card";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
-import { DateTimeInput } from "@astryxdesign/core/DateTimeInput";
-import type { ISODateTimeString } from "@astryxdesign/core/DateTimeInput";
 import { Grid } from "@astryxdesign/core/Grid";
-import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Text } from "@astryxdesign/core/Text";
@@ -34,24 +28,15 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { apiClient } from "../../shared/api/api";
+import { usePostOptions } from "../../shared/resources/usePostOptions";
 import {
   apiDateTimeToLocalInput,
   localInputToApiDateTime,
 } from "../../shared/utils/dateTime";
-import {
-  getFieldErrors,
-  messageFromError,
-  normalizePage,
-} from "../../shared/utils/normalize";
+import { getFieldErrors, messageFromError } from "../../shared/utils/normalize";
 import { slugify } from "../../shared/utils/format";
 import { publicArticleUrl } from "../../shared/utils/publicSite";
-import type {
-  Attachment,
-  Category,
-  Post,
-  PublishStatus,
-  Tag,
-} from "../../shared/types/content";
+import type { EntityId, Post, PublishStatus } from "../../shared/types/content";
 import { apiPaths } from "../../shared/api/paths";
 
 interface PostForm {
@@ -106,72 +91,57 @@ function postToForm(post: Post): PostForm {
   };
 }
 
+type Topic = { id: EntityId; name: string };
+
+/** 已停用的分类和标签仍需显示在原文章中，解除关联后不能重新选中。 */
+function topicOptions(
+  active: Topic[] = [],
+  assigned: (Topic | string | null | undefined)[],
+  selected: string[],
+) {
+  const ids = new Set(active.map((item) => String(item.id)));
+  return active.concat(
+    assigned.filter((item): item is Topic =>
+      Boolean(
+        item &&
+          typeof item === "object" &&
+          selected.includes(String(item.id)) &&
+          !ids.has(String(item.id)),
+      ),
+    ),
+  );
+}
+
 export function PostEditorPage() {
   const { id } = useParams();
+  const options = usePostOptions("active");
+  return (
+    <EditorData id={id} resource="posts">
+      {(post) => <PostEditorForm key={id} id={id} post={post} {...options} />}
+    </EditorData>
+  );
+}
+
+function PostEditorForm({
+  id,
+  post,
+  categories,
+  tags,
+}: { id?: string; post?: Post } & ReturnType<typeof usePostOptions>) {
   const editing = Boolean(id);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [form, setForm] = useState<PostForm>(initial);
-  const [savedContent, setSavedContent] = useState("");
+  const [form, setForm] = useState<PostForm>(() =>
+    post ? postToForm(post) : initial,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [publishConfirm, setPublishConfirm] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
-  const [coverPreviewFailed, setCoverPreviewFailed] = useState(false);
   const [relationKey] = useState(createRandomId);
 
-  const post = useQuery({
-    queryKey: ["post", id],
-    enabled: editing,
-    queryFn: ({ signal }) =>
-      apiClient.get<Post>(`${apiPaths.posts}/${id}`, { signal }),
-  });
-  const categories = useQuery({
-    queryKey: ["categories", "options"],
-    queryFn: async ({ signal }) =>
-      normalizePage<Category>(
-        await apiClient.get<unknown>(apiPaths.categories, {
-          query: { page: 1, size: 200, status: "active" },
-          signal,
-        }),
-        ["items", "categories", "category"],
-        { page: 1, size: 200 },
-      ).items,
-  });
-  const tags = useQuery({
-    queryKey: ["tags", "options"],
-    queryFn: async ({ signal }) =>
-      normalizePage<Tag>(
-        await apiClient.get<unknown>(apiPaths.tags, {
-          query: { page: 1, size: 500, status: "active" },
-          signal,
-        }),
-        ["items", "tags", "tag"],
-        { page: 1, size: 500 },
-      ).items,
-  });
-  const attachments = useQuery({
-    queryKey: ["attachments", "editor"],
-    queryFn: async ({ signal }) =>
-      normalizePage<Attachment>(
-        await apiClient.get<unknown>(apiPaths.attachments, {
-          query: { page: 1, size: 100, type: "image" },
-          signal,
-        }),
-        ["items", "attachments", "files"],
-        { page: 1, size: 100 },
-      ).items,
-  });
-
-  useEffect(() => {
-    if (!post.data) return;
-    const next = postToForm(post.data);
-    setForm(next);
-    setSavedContent(next.content);
-    setCoverPreviewFailed(false);
-  }, [post.data]);
-
   const save = useMutation({
+    onMutate: () => form,
     mutationFn: (status?: PublishStatus) => {
       const payload = {
         ...form,
@@ -187,13 +157,12 @@ export function PostEditorPage() {
           )
         : apiClient.post<Post, typeof payload>(apiPaths.posts, payload);
     },
-    onSuccess: async (data) => {
-      const next = postToForm(data);
-      setForm(next);
-      setSavedContent(next.content);
+    onSuccess: async (data, _status, submitted) => {
+      setForm((current) =>
+        current === submitted ? postToForm(data) : current,
+      );
       setErrors({});
-      queryClient.setQueryData<Post>(["post", String(data.id)], data);
-      await queryClient.invalidateQueries({ queryKey: ["posts"] });
+      await syncSavedDocument(queryClient, "posts", data);
       toast({
         tone: "success",
         title: data.status === "published" ? "文章已发布" : "文章已保存",
@@ -237,19 +206,14 @@ export function PostEditorPage() {
   function publish() {
     if (validate("published")) setPublishConfirm(true);
   }
-  const library: AttachmentLibraryItem[] = (attachments.data ?? []).map(
-    (item) => ({
-      id: String(item.id),
-      name: item.name,
-      url: item.url,
-      mimeType: item.mime_type,
-      size: item.size,
-      relationCount: item.references?.length,
-    }),
+  const categoryOptions = topicOptions(
+    categories.data,
+    [post?.category],
+    [form.category_id],
   );
+  const tagOptions = topicOptions(tags.data, post?.tags ?? [], form.tag_ids);
 
   const updateCover = (cover: string) => {
-    setCoverPreviewFailed(false);
     setForm((current) => ({ ...current, cover }));
   };
 
@@ -262,82 +226,37 @@ export function PostEditorPage() {
     }));
   };
 
-  if (post.isLoading) return <LoadingState label="正在加载文章…" />;
-  if (post.isError)
-    return (
-      <ErrorState
-        title="无法打开文章"
-        description={messageFromError(post.error)}
-        onRetry={() => void post.refetch()}
-      />
-    );
   return (
-    <form onSubmit={submit} className="editor-page post-editor-page">
-      <EditorHeader>
-        <LinkButton
-          to="/posts"
-          variant="ghost"
-          leftIcon={<ArrowLeft aria-hidden="true" />}
-        >
-          返回列表
-        </LinkButton>
-        {editing && form.status === "published" ? (
+    <form onSubmit={submit} className="editor-page">
+      <ContentEditorHeader
+        backTo="/posts"
+        saving={save.isPending}
+        onPublish={publish}
+      >
+        {post?.status === "published" && (
           <LinkButton
-            href={publicArticleUrl(form.slug)}
+            href={publicArticleUrl(post.slug)}
             target="_blank"
             variant="outline"
             leftIcon={<Eye aria-hidden="true" />}
           >
             前台查看
           </LinkButton>
-        ) : editing ? (
-          <Button
-            variant="outline"
-            disabled
-            leftIcon={<Eye aria-hidden="true" />}
-            title="仅已发布文章可在前台查看"
-          >
-            前台不可见
-          </Button>
-        ) : null}
-        <Button
-          variant="outline"
-          type="submit"
-          loading={save.isPending}
-          leftIcon={<Save aria-hidden="true" />}
-        >
-          保存
-        </Button>
-        <Button
-          loading={save.isPending}
-          leftIcon={<Send aria-hidden="true" />}
-          onClick={publish}
-        >
-          发布
-        </Button>
-      </EditorHeader>
+        )}
+      </ContentEditorHeader>
 
-      <section className="editor-layout post-editor-layout">
+      <section className="editor-layout">
         <VStack gap={4} className="editor-main">
           <MarkdownEditor
             value={form.content}
-            savedValue={savedContent}
+            savedValue={post?.content ?? ""}
             onChange={(content) => setForm((value) => ({ ...value, content }))}
             ariaLabel="文章内容"
             required
             error={errors.content}
             minHeight={480}
             owner={{ type: "article", id, relationKey }}
-            attachmentLibrary={{
-              items: library,
-              loading: attachments.isLoading,
-              error: attachments.isError
-                ? messageFromError(attachments.error)
-                : null,
-              onRefresh: () => void attachments.refetch(),
-            }}
             onAttachmentUploaded={(item: UploadedAttachment) => {
-              void queryClient.invalidateQueries({ queryKey: ["attachments"] });
               toast({
                 tone: "success",
                 title: "图片已上传",
@@ -354,44 +273,40 @@ export function PostEditorPage() {
           />
         </VStack>
         <VStack gap={4} className="post-editor-sidebar">
-          <VStack as="section" className="editor-section">
-            <VStack gap={3}>
-              <Heading level={2}>文章信息</Heading>
-              <TextInput
-                label="标题"
-                placeholder="输入文章标题"
-                value={form.title}
-                onChange={(value) =>
-                  setForm((current) => ({
-                    ...current,
-                    title: value,
-                    slug: current.slug || slugify(value),
-                  }))
-                }
-                isRequired
-                description={`${form.title.length}/120`}
-                status={
-                  errors.title
-                    ? { type: "error", message: errors.title }
-                    : undefined
-                }
-                width="100%"
-              />
-              <TextArea
-                label="摘要"
-                placeholder="概括文章内容，用于列表与搜索结果。"
-                value={form.desc}
-                onChange={(value) =>
-                  setForm((current) => ({ ...current, desc: value }))
-                }
-                rows={4}
-                maxLength={300}
-                width="100%"
-              />
-            </VStack>
-          </VStack>
-          <VStack as="section" gap={3} className="editor-section">
-            <Heading level={2}>封面与 SEO</Heading>
+          <EditorSection title="文章信息">
+            <TextInput
+              label="标题"
+              placeholder="输入文章标题"
+              value={form.title}
+              onChange={(value) =>
+                setForm((current) => ({
+                  ...current,
+                  title: value,
+                  slug: current.slug || slugify(value),
+                }))
+              }
+              isRequired
+              description={`${form.title.length}/120`}
+              status={
+                errors.title
+                  ? { type: "error", message: errors.title }
+                  : undefined
+              }
+              width="100%"
+            />
+            <TextArea
+              label="摘要"
+              placeholder="概括文章内容，用于列表与搜索结果。"
+              value={form.desc}
+              onChange={(value) =>
+                setForm((current) => ({ ...current, desc: value }))
+              }
+              rows={4}
+              maxLength={300}
+              width="100%"
+            />
+          </EditorSection>
+          <EditorSection title="封面与 SEO">
             <Grid columns={{ minWidth: 240 }} gap={4}>
               <TextInput
                 label="SEO 标题"
@@ -404,7 +319,6 @@ export function PostEditorPage() {
               />
               <TextInput
                 label="封面地址"
-                type="url"
                 placeholder="https://… 或 /uploads/…"
                 value={form.cover}
                 onChange={updateCover}
@@ -431,19 +345,18 @@ export function PostEditorPage() {
                 </Button>
               )}
             </HStack>
-            {form.cover && !coverPreviewFailed && (
+            {form.cover.trim() && (
               <Card padding={0} className="editor-cover-preview">
-                <img
-                  src={form.cover}
+                <AttachmentImage
+                  src={form.cover.trim()}
                   alt="文章封面预览"
-                  onError={() => setCoverPreviewFailed(true)}
+                  fallback={
+                    <Text type="supporting" color="secondary">
+                      封面图片暂时无法加载，请检查地址。
+                    </Text>
+                  }
                 />
               </Card>
-            )}
-            {form.cover && coverPreviewFailed && (
-              <Text type="supporting" color="secondary">
-                封面图片暂时无法加载，请检查地址。
-              </Text>
             )}
             <TextArea
               label="SEO 描述"
@@ -458,47 +371,18 @@ export function PostEditorPage() {
               rows={3}
               width="100%"
             />
-          </VStack>
-          <VStack as="section" gap={3} className="editor-section">
-            <Heading level={2}>发布设置</Heading>
-            <Selector
-              label="状态"
-              value={form.status}
-              options={[
-                { value: "draft", label: "草稿" },
-                { value: "published", label: "已发布" },
-                { value: "scheduled", label: "定时发布" },
-                { value: "offline", label: "已下架" },
-              ]}
-              onChange={(value) =>
-                setForm((current) => ({
-                  ...current,
-                  status: (value ?? "draft") as PublishStatus,
-                }))
-              }
-              width="100%"
-            />
-            <DateTimeInput
-              label="发布时间"
-              value={
-                (form.published_at || undefined) as
-                  | ISODateTimeString
-                  | undefined
-              }
-              onChange={(value) =>
-                setForm((current) => ({
-                  ...current,
-                  published_at: value ?? "",
-                }))
-              }
-              hasClear
-              status={
-                errors.published_at
-                  ? { type: "error", message: errors.published_at }
-                  : undefined
-              }
-              width="100%"
-            />
+          </EditorSection>
+          <PublicationFields
+            status={form.status}
+            onStatusChange={(status) =>
+              setForm((current) => ({ ...current, status }))
+            }
+            publishedAt={form.published_at}
+            onTimeChange={(published_at) =>
+              setForm((current) => ({ ...current, published_at }))
+            }
+            timeError={errors.published_at}
+          >
             <CheckboxInput
               label="在文章列表置顶"
               description="置顶后优先展示在文章列表前方。"
@@ -507,28 +391,38 @@ export function PostEditorPage() {
                 setForm((current) => ({ ...current, is_top: checked }))
               }
             />
-          </VStack>
+          </PublicationFields>
 
-          <VStack as="section" gap={3} className="editor-section">
-            <Heading level={2}>分类与标签</Heading>
-            <Selector
-              label="分类"
-              value={form.category_id || "__none__"}
-              options={[
-                { value: "__none__", label: "未分类" },
-                ...(categories.data ?? []).map((item) => ({
-                  value: String(item.id),
-                  label: item.name,
-                })),
-              ]}
-              onChange={(value) =>
-                setForm((current) => ({
-                  ...current,
-                  category_id: !value || value === "__none__" ? "" : value,
-                }))
-              }
-              width="100%"
-            />
+          <EditorSection title="分类与标签">
+            {categories.isError ? (
+              <ErrorState
+                title="无法加载分类"
+                description={messageFromError(categories.error)}
+                onRetry={() => void categories.refetch()}
+                compact
+              />
+            ) : categories.isPending ? (
+              <LoadingState compact />
+            ) : (
+              <Selector
+                label="分类"
+                value={form.category_id || "__none__"}
+                options={[
+                  { value: "__none__", label: "未分类" },
+                  ...categoryOptions.map((item) => ({
+                    value: String(item.id),
+                    label: item.name,
+                  })),
+                ]}
+                onChange={(value) =>
+                  setForm((current) => ({
+                    ...current,
+                    category_id: !value || value === "__none__" ? "" : value,
+                  }))
+                }
+                width="100%"
+              />
+            )}
             <VStack gap={2}>
               <HStack gap={2} justify="between" align="center">
                 <Text type="label">标签</Text>
@@ -538,13 +432,18 @@ export function PostEditorPage() {
                     : "可多选"}
                 </Text>
               </HStack>
-              {tags.isPending ? (
-                <Text type="supporting" color="secondary">
-                  正在加载标签…
-                </Text>
-              ) : tags.data?.length ? (
+              {tags.isError ? (
+                <ErrorState
+                  title="无法加载标签"
+                  description={messageFromError(tags.error)}
+                  onRetry={() => void tags.refetch()}
+                  compact
+                />
+              ) : tags.isPending ? (
+                <LoadingState compact />
+              ) : tagOptions.length ? (
                 <HStack gap={1.5} wrap="wrap" className="tag-options">
-                  {tags.data.map((tag) => {
+                  {tagOptions.map((tag) => {
                     const selected = form.tag_ids.includes(String(tag.id));
                     return (
                       <Button
@@ -570,13 +469,10 @@ export function PostEditorPage() {
                 </Text>
               )}
             </VStack>
-          </VStack>
-
-          <VStack as="section" gap={3} className="editor-section">
-            <Heading level={2}>固定链接</Heading>
+          </EditorSection>
+          <EditorSection title="固定链接">
             <TextInput
               label="Slug"
-              placeholder="your-slug"
               value={form.slug}
               onChange={(value) =>
                 setForm((current) => ({
@@ -590,27 +486,27 @@ export function PostEditorPage() {
                   ? { type: "error", message: errors.slug }
                   : undefined
               }
-              description={`/articles/${form.slug || "your-slug"}`}
+              description={
+                form.slug ? `/articles/${form.slug}` : "用于生成文章地址。"
+              }
               width="100%"
             />
-          </VStack>
+          </EditorSection>
         </VStack>
       </section>
 
-      <AttachmentPicker
-        open={coverPickerOpen}
-        title="选择文章封面"
-        description="从附件库选择一张图片作为文章封面。"
-        items={library.filter((item) => item.mimeType?.startsWith("image/"))}
-        loading={attachments.isLoading}
-        error={attachments.isError ? messageFromError(attachments.error) : null}
-        onClose={() => setCoverPickerOpen(false)}
-        onSelect={(item) => {
-          updateCover(item.url);
-          setCoverPickerOpen(false);
-        }}
-        onRefresh={() => void attachments.refetch()}
-      />
+      {coverPickerOpen && (
+        <AttachmentPicker
+          imagesOnly
+          title="选择文章封面"
+          description="从附件库选择一张图片作为文章封面。"
+          onClose={() => setCoverPickerOpen(false)}
+          onSelect={(item) => {
+            updateCover(item.url);
+            setCoverPickerOpen(false);
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={publishConfirm}

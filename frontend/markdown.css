@@ -1,0 +1,256 @@
+.markdown-content {
+  color: var(--color-text-primary);
+  font-size: max(1rem, var(--font-size-base));
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.markdown-content p {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.markdown-content > :first-child {
+  margin-top: 0;
+}
+
+.markdown-content > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4 {
+  margin: 1.5em 0 0.65em;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-heading);
+}
+
+.markdown-content h1 {
+  font-size: var(--font-size-2xl);
+}
+
+.markdown-content h2 {
+  font-size: var(--font-size-xl);
+  padding-bottom: 0.3em;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.markdown-content h3 {
+  font-size: var(--font-size-lg);
+}
+
+.markdown-content p,
+.markdown-content ul,
+.markdown-content ol,
+.markdown-content :where(.markdown-mermaid),
+.markdown-content blockquote,
+.markdown-content pre,
+.markdown-content table {
+  margin: 1em 0;
+}
+
+/* 同级列表的正文起点一致，每嵌套一层再增加一次缩进。 */
+.markdown-content :is(ul, ol) {
+  padding-inline-start: 2em;
+}
+
+.markdown-content ul {
+  list-style-type: disc;
+}
+
+.markdown-content ol {
+  list-style-type: decimal;
+}
+
+.markdown-content li > :is(ul, ol) {
+  margin-block: 0;
+}
+
+.markdown-content li > ul {
+  list-style-type: circle;
+}
+
+.markdown-content li li > ul {
+  list-style-type: square;
+}
+
+.markdown-content li > p {
+  margin-block: 0.5em;
+}
+
+.markdown-content ul > .task-list-item {
+  list-style-type: none;
+}
+
+.markdown-content .task-list-item input[type='checkbox'] {
+  inline-size: 1em;
+  block-size: 1em;
+  vertical-align: -0.12em;
+  margin-inline-end: 0.25em;
+}
+
+/* 任务复选框占用圆点的位置，换行后文字仍与同级条目对齐。 */
+.markdown-content ul > .task-list-item > input[type='checkbox'],
+.markdown-content
+  ul
+  > .task-list-item
+  > p:first-child
+  > input[type='checkbox'] {
+  margin-inline-start: -1.5em;
+}
+
+.markdown-content a {
+  color: var(--color-text-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.markdown-content a:hover {
+  color: var(--color-text-hover);
+}
+
+.markdown-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-element);
+}
+
+.markdown-mermaid[aria-busy='true'] {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--spacing-10);
+}
+
+.markdown-mermaid__open {
+  display: block;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+/* 放大视图的媒体层固定为深色，透明图表的底色由当前页面提供。 */
+.markdown-mermaid__viewer {
+  background: var(--color-background-surface);
+}
+
+.markdown-mermaid > figcaption {
+  color: var(--color-text-warning);
+  font-size: var(--font-size-sm);
+}
+
+.markdown-content blockquote {
+  margin-inline: 0;
+  padding: 0.2em 1em;
+  border-inline-start: 0.25rem solid var(--color-accent);
+  color: var(--color-text-secondary);
+  background: var(--color-background-muted);
+}
+
+.markdown-content code:not(pre code) {
+  padding: 0.15em 0.35em;
+  border-radius: var(--radius-inner);
+  background: var(--color-background-muted);
+  font-family: var(--font-family-code);
+  font-size: 0.9em;
+}
+
+.markdown-content pre {
+  overflow: auto;
+  border-radius: var(--radius-element);
+  background: var(--color-syntax-background);
+  color: var(--color-text-primary);
+}
+
+.markdown-content pre code {
+  display: block;
+  min-width: max-content;
+  padding: var(--spacing-4);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-sm);
+  line-height: 1.65;
+}
+
+.markdown-content table {
+  max-width: 100%;
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.markdown-content th,
+.markdown-content td {
+  padding: var(--spacing-2) var(--spacing-3);
+  border: var(--border-width) solid var(--color-border);
+  text-align: start;
+}
+
+.markdown-content th {
+  background: var(--color-background-muted);
+}
+
+.markdown-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--spacing-2) 0;
+}
+
+.markdown-content :is(.hljs-keyword, .hljs-doctag, .hljs-template-tag) {
+  color: var(--color-syntax-keyword);
+}
+
+.markdown-content :is(.hljs-string, .hljs-regexp, .hljs-section) {
+  color: var(--color-syntax-string);
+}
+
+.markdown-content :is(.hljs-number, .hljs-symbol, .hljs-literal) {
+  color: var(--color-syntax-number);
+}
+
+.markdown-content :is(.hljs-comment, .hljs-quote, .hljs-code) {
+  color: var(--color-syntax-comment);
+  font-style: italic;
+}
+
+.markdown-content :is(.hljs-title, .hljs-function, .hljs-built_in) {
+  color: var(--color-syntax-function);
+}
+
+.markdown-content :is(.hljs-type, .hljs-title.class_) {
+  color: var(--color-syntax-type);
+}
+
+.markdown-content :is(.hljs-variable, .hljs-template-variable) {
+  color: var(--color-syntax-variable);
+}
+
+.markdown-content :is(.hljs-tag, .hljs-selector-tag, .hljs-name) {
+  color: var(--color-syntax-tag);
+}
+
+.markdown-content :is(.hljs-attr, .hljs-attribute, .hljs-selector-attr) {
+  color: var(--color-syntax-attribute);
+}
+
+.markdown-content
+  :is(.hljs-property, .hljs-meta, .hljs-selector-class, .hljs-selector-id) {
+  color: var(--color-syntax-property);
+}
+
+.markdown-content .hljs-operator {
+  color: var(--color-syntax-operator);
+}
+
+.markdown-content .hljs-addition {
+  color: var(--color-text-success);
+  background: var(--color-syntax-added);
+}
+
+.markdown-content .hljs-deletion {
+  color: var(--color-text-error);
+  background: var(--color-syntax-removed);
+}

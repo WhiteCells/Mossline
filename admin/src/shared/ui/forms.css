@@ -1,9 +1,3 @@
 .field--full {
   grid-column: 1 / -1;
 }
-
-/* 说明文字和标签同属字段说明，光标不显示为按钮。 */
-:is(.astryx-field, .astryx-checkbox-input, .astryx-switch-field)
-  span[id][data-pressable-container] {
-  cursor: default;
-}

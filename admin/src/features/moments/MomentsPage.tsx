@@ -1,6 +1,5 @@
+import { PrimaryCell } from "../../shared/ui/TableCells";
 import type { DataTableColumn } from "../../shared/ui/DataTable";
-import { Text } from "@astryxdesign/core/Text";
-import { VStack } from "@astryxdesign/core/VStack";
 import type { Moment } from "../../shared/types/content";
 import { apiPaths } from "../../shared/api/paths";
 import { formatDate } from "../../shared/utils/format";
@@ -12,14 +11,10 @@ const columns: DataTableColumn<Moment>[] = [
     key: "content",
     header: "内容",
     cell: (item) => (
-      <VStack gap={0} className="table-primary">
-        <Text weight="medium" maxLines={1}>
-          {item.content.replace(/[#>*_`[\]]/g, "").slice(0, 70) || "无正文"}
-        </Text>
-        <Text type="supporting">
-          {formatDate(item.published_at || item.created_at)}
-        </Text>
-      </VStack>
+      <PrimaryCell
+        title={item.content.replace(/[#>*_`[\]]/g, "").slice(0, 70) || "无正文"}
+        detail={formatDate(item.published_at || item.created_at)}
+      />
     ),
   },
   {
@@ -36,7 +31,6 @@ const columns: DataTableColumn<Moment>[] = [
     key: "updated_at",
     header: "更新时间",
     sortable: true,
-    hideBelow: "tablet",
     cell: (item) => formatDate(item.updated_at),
   },
 ];

@@ -20,14 +20,16 @@ import {
   Table2,
   Undo2,
   UploadCloud,
+  Workflow,
   X,
 } from "lucide-react";
 import {
-  type ChangeEvent,
   type ClipboardEvent,
   type CSSProperties,
   type DragEvent,
   type KeyboardEvent,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -35,6 +37,9 @@ import {
   useState,
 } from "react";
 import { Button } from "../ui/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../api/query";
 import { Divider } from "@astryxdesign/core/Divider";
 import { HStack } from "@astryxdesign/core/HStack";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
@@ -47,7 +52,8 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { createRandomId } from "../utils/randomId";
 import { AttachmentPicker } from "./AttachmentPicker";
-import { MarkdownPreview } from "./MarkdownPreview";
+import { formatList, type ListKind } from "./formatList";
+import { LoadingState } from "../ui/States";
 import {
   createContentHistory,
   currentContent,
@@ -61,7 +67,6 @@ import {
   type ContentSnapshot,
 } from "./contentHistory";
 import type {
-  AttachmentLibraryConfig,
   AttachmentLibraryItem,
   AttachmentOwner,
   EditorMode,
@@ -73,7 +78,6 @@ import {
   createUniqueUploadFile,
   renameFile,
 } from "./upload";
-import "./markdown-editor.css";
 
 type UploadStatus = "preparing" | "uploading" | "failed";
 
@@ -86,12 +90,14 @@ interface UploadTask {
   error?: string;
 }
 
-interface InsertTemplate {
-  before: string;
-  after?: string;
-  placeholder?: string;
-  lineStart?: boolean;
-}
+type InsertTemplate =
+  | { list: ListKind }
+  | {
+      before: string;
+      after?: string;
+      placeholder?: string;
+      lineStart?: boolean;
+    };
 
 export interface MarkdownEditorProps {
   value: string;
@@ -111,7 +117,6 @@ export interface MarkdownEditorProps {
   id?: string;
   owner?: AttachmentOwner;
   uploadAttachment?: UploadAttachment;
-  attachmentLibrary?: AttachmentLibraryConfig;
   onAttachmentUploaded?: (attachment: UploadedAttachment) => void;
   onUploadError?: (error: Error, file: File) => void;
   confirmLeaveMessage?: string;
@@ -136,6 +141,12 @@ const attachmentMarkdown = (
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "附件上传失败，请稍后重试";
 
+const MarkdownPreview = lazy(() =>
+  import("./MarkdownPreview").then(({ MarkdownPreview }) => ({
+    default: MarkdownPreview,
+  })),
+);
+
 /** 受控 Markdown 编辑器，集中处理格式插入、图片上传和未保存提醒 */
 export function MarkdownEditor({
   value,
@@ -154,7 +165,6 @@ export function MarkdownEditor({
   id = "markdown-editor-input",
   owner,
   uploadAttachment,
-  attachmentLibrary,
   onAttachmentUploaded,
   onUploadError,
   confirmLeaveMessage = "当前内容尚未保存，确定要离开吗？",
@@ -178,7 +188,7 @@ export function MarkdownEditor({
   const [historyAvailability, setHistoryAvailability] = useState(() =>
     getContentHistoryAvailability(historyRef.current),
   );
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
   const abortControllers = useRef(new Map<string, AbortController>());
   const [mode, setMode] = useState<EditorMode>(defaultMode);
   const [dragging, setDragging] = useState(false);
@@ -376,18 +386,31 @@ export function MarkdownEditor({
 
   // 为选中文本套用 Markdown 模板，无选区时使用占位文本并选中它
   const applyTemplate = useCallback(
-    ({
-      before,
-      after = "",
-      placeholder: fallback = "文本",
-      lineStart,
-    }: InsertTemplate) => {
+    (template: InsertTemplate) => {
       if (disabled) return;
       const textarea = textareaRef.current;
       if (!textarea) return;
       const start = textarea.selectionStart;
       const end = textarea.selectionEnd;
       const currentValue = valueRef.current;
+      const replace = (next: string, from: number, to: number) => {
+        commitContent(next, "discrete", from, to);
+        window.requestAnimationFrame(() => {
+          textarea.focus();
+          textarea.setSelectionRange(from, to);
+        });
+      };
+      if ("list" in template) {
+        const result = formatList(currentValue, start, end, template.list);
+        replace(result.value, result.selectionStart, result.selectionEnd);
+        return;
+      }
+      const {
+        before,
+        after = "",
+        placeholder: fallback = "文本",
+        lineStart,
+      } = template;
       const selected = currentValue.slice(start, end) || fallback;
       const needsLineBreak =
         lineStart && start > 0 && currentValue[start - 1] !== "\n";
@@ -395,20 +418,7 @@ export function MarkdownEditor({
       const replacement = `${prefix}${selected}${after}`;
       const nextValue = `${currentValue.slice(0, start)}${replacement}${currentValue.slice(end)}`;
       const selectionStart = start + prefix.length;
-      commitContent(
-        nextValue,
-        "discrete",
-        selectionStart,
-        selectionStart + selected.length,
-      );
-      window.requestAnimationFrame(() => {
-        textarea.focus();
-        const selectionStart = start + prefix.length;
-        textarea.setSelectionRange(
-          selectionStart,
-          selectionStart + selected.length,
-        );
-      });
+      replace(nextValue, selectionStart, selectionStart + selected.length);
     },
     [commitContent, disabled],
   );
@@ -451,6 +461,10 @@ export function MarkdownEditor({
         insertText(attachmentMarkdown(attachment));
         setUploadTasks((tasks) => tasks.filter((item) => item.id !== task.id));
         setAnnouncement(`${attachment.name} 上传成功并已插入正文`);
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.attachments.all,
+        });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
         onAttachmentUploaded?.(attachment);
       } catch (caught) {
         abortControllers.current.delete(task.id);
@@ -476,6 +490,7 @@ export function MarkdownEditor({
     [
       disabled,
       insertText,
+      queryClient,
       onAttachmentUploaded,
       onUploadError,
       owner,
@@ -513,14 +528,18 @@ export function MarkdownEditor({
     [startUpload],
   );
 
-  const handleFileSelection = (event: ChangeEvent<HTMLInputElement>) => {
-    enqueueFiles(Array.from(event.target.files ?? []), false);
-    event.target.value = "";
-  };
+  function chooseImages() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.multiple = true;
+    input.onchange = () => enqueueFiles(Array.from(input.files ?? []), false);
+    input.click();
+  }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
-    if (disabled) return;
+    if (disabled || mode === "preview") return;
     setDragging(false);
     enqueueFiles(Array.from(event.dataTransfer.files), true);
   };
@@ -598,17 +617,17 @@ export function MarkdownEditor({
     {
       label: "无序列表",
       icon: List,
-      template: { before: "- ", placeholder: "列表项", lineStart: true },
+      template: { list: "unordered" },
     },
     {
       label: "有序列表",
       icon: ListOrdered,
-      template: { before: "1. ", placeholder: "列表项", lineStart: true },
+      template: { list: "ordered" },
     },
     {
       label: "任务列表",
       icon: CheckSquare,
-      template: { before: "- [ ] ", placeholder: "待办事项", lineStart: true },
+      template: { list: "task" },
     },
     {
       label: "链接",
@@ -627,6 +646,16 @@ export function MarkdownEditor({
         before: "```\n",
         after: "\n```",
         placeholder: "code",
+        lineStart: true,
+      },
+    },
+    {
+      label: "Mermaid 图表",
+      icon: Workflow,
+      template: {
+        before: "```mermaid\n",
+        after: "\n```\n",
+        placeholder: "flowchart LR\n  A[起点] --> B[终点]",
         lineStart: true,
       },
     },
@@ -658,7 +687,11 @@ export function MarkdownEditor({
       style={{ "--md-editor-min-height": `${minHeight}px` } as CSSProperties}
       onDragEnter={(event) => {
         event.preventDefault();
-        if (!disabled && event.dataTransfer.types.includes("Files"))
+        if (
+          !disabled &&
+          mode !== "preview" &&
+          event.dataTransfer.types.includes("Files")
+        )
           setDragging(true);
       }}
       onDragOver={(event) => event.preventDefault()}
@@ -673,95 +706,81 @@ export function MarkdownEditor({
         <HStack
           gap={2}
           align="start"
-          justify="between"
+          justify={mode === "preview" ? "end" : "between"}
           className="markdown-editor__topbar"
         >
-          <HStack
-            gap={0.5}
-            align="center"
-            wrap="wrap"
-            className="markdown-editor__toolbar"
-            role="toolbar"
-            aria-label="Markdown 格式工具"
-          >
-            <Button
-              variant="ghost"
-              size="sm"
-              title="撤销"
-              aria-label="撤销"
-              disabled={disabled || !historyAvailability.canUndo}
+          {mode !== "preview" && (
+            <HStack
+              gap={0.5}
+              align="center"
+              wrap="wrap"
+              className="markdown-editor__toolbar"
+              role="toolbar"
+              aria-label="Markdown 格式工具"
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                rememberPositionBeforeToolbarAction();
-                restoreHistory("undo");
-              }}
             >
-              <Undo2 size={16} aria-hidden="true" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              title="重做"
-              aria-label="重做"
-              disabled={disabled || !historyAvailability.canRedo}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                rememberPositionBeforeToolbarAction();
-                restoreHistory("redo");
-              }}
-            >
-              <Redo2 size={16} aria-hidden="true" />
-            </Button>
-            <Divider
-              orientation="vertical"
-              className="markdown-editor__separator"
-            />
-            {toolbar.map(
-              ({ label: itemLabel, icon: ToolbarIcon, template }) => (
-                <Button
-                  key={itemLabel}
+              <IconButton
+                variant="ghost"
+                size="sm"
+                label="撤销"
+                icon={<Undo2 size={16} aria-hidden="true" />}
+                isDisabled={disabled || !historyAvailability.canUndo}
+                onClick={() => {
+                  rememberPositionBeforeToolbarAction();
+                  restoreHistory("undo");
+                }}
+              />
+              <IconButton
+                variant="ghost"
+                size="sm"
+                label="重做"
+                icon={<Redo2 size={16} aria-hidden="true" />}
+                isDisabled={disabled || !historyAvailability.canRedo}
+                onClick={() => {
+                  rememberPositionBeforeToolbarAction();
+                  restoreHistory("redo");
+                }}
+              />
+              <Divider
+                orientation="vertical"
+                className="markdown-editor__separator"
+              />
+              {toolbar.map(({ label, icon: ToolbarIcon, template }) => (
+                <IconButton
+                  key={label}
                   variant="ghost"
                   size="sm"
-                  title={itemLabel}
-                  aria-label={itemLabel}
-                  disabled={disabled}
-                  onMouseDown={(event) => event.preventDefault()}
+                  label={label}
+                  icon={<ToolbarIcon size={16} aria-hidden="true" />}
+                  isDisabled={disabled}
                   onClick={() => {
                     rememberPositionBeforeToolbarAction();
                     applyTemplate(template);
                   }}
-                >
-                  <ToolbarIcon size={16} aria-hidden="true" />
-                </Button>
-              ),
-            )}
-            <Divider
-              orientation="vertical"
-              className="markdown-editor__separator"
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              title="上传图片"
-              aria-label="上传图片"
-              disabled={disabled}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <ImagePlus size={16} aria-hidden="true" />
-            </Button>
-            {attachmentLibrary ? (
-              <Button
+                />
+              ))}
+              <Divider
+                orientation="vertical"
+                className="markdown-editor__separator"
+              />
+              <IconButton
                 variant="ghost"
                 size="sm"
-                title="从附件库选择"
-                aria-label="从附件库选择"
-                disabled={disabled}
+                label="上传图片"
+                icon={<ImagePlus size={16} aria-hidden="true" />}
+                isDisabled={disabled}
+                onClick={chooseImages}
+              />
+              <IconButton
+                variant="ghost"
+                size="sm"
+                label="从附件库选择"
+                icon={<Library size={16} aria-hidden="true" />}
+                isDisabled={disabled}
                 onClick={() => setPickerOpen(true)}
-              >
-                <Library size={16} aria-hidden="true" />
-              </Button>
-            ) : null}
-          </HStack>
+              />
+            </HStack>
+          )}
 
           <SegmentedControl
             value={mode}
@@ -836,7 +855,13 @@ export function MarkdownEditor({
               className="markdown-editor__pane markdown-editor__preview-pane"
               aria-label="Markdown 预览"
             >
-              <MarkdownPreview value={value} />
+              {value.trim() ? (
+                <Suspense fallback={<LoadingState compact />}>
+                  <MarkdownPreview value={value} />
+                </Suspense>
+              ) : (
+                <Text color="secondary">暂无可预览内容</Text>
+              )}
             </VStack>
           ) : null}
         </VStack>
@@ -853,7 +878,7 @@ export function MarkdownEditor({
               type="supporting"
               className={dirty ? "markdown-editor__dirty" : undefined}
             >
-              {dirty ? "有未保存更改" : "已保存"}
+              {dirty ? "正文有未保存更改" : "正文已保存"}
             </Text>
           ) : null}
           <Text type="supporting">{value.length.toLocaleString()} 字符</Text>
@@ -863,7 +888,6 @@ export function MarkdownEditor({
               : 0}{" "}
             词
           </Text>
-          <Text type="supporting">支持 GFM · KaTeX · 代码高亮</Text>
         </HStack>
       </VStack>
 
@@ -974,35 +998,16 @@ export function MarkdownEditor({
         </VStack>
       ) : null}
 
-      <input
-        ref={fileInputRef}
-        className="markdown-editor__file-input"
-        type="file"
-        accept="image/*"
-        multiple
-        onChange={handleFileSelection}
-      />
-      <VStack
-        gap={0}
-        className="markdown-editor__sr-only"
-        role="status"
-        aria-live="polite"
-      >
+      <VStack gap={0} className="sr-only" role="status" aria-live="polite">
         {announcement}
       </VStack>
 
-      {attachmentLibrary ? (
+      {pickerOpen && (
         <AttachmentPicker
-          open={pickerOpen}
-          items={attachmentLibrary.items}
-          loading={attachmentLibrary.loading}
-          error={attachmentLibrary.error}
           onClose={() => setPickerOpen(false)}
           onSelect={selectAttachment}
-          onSearch={attachmentLibrary.onSearch}
-          onRefresh={attachmentLibrary.onRefresh}
         />
-      ) : null}
+      )}
     </VStack>
   );
 }

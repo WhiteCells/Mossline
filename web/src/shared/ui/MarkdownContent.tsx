@@ -1,11 +1,13 @@
 import {
-  Children,
   isValidElement,
   useState,
-  type HTMLAttributes,
-  type ReactElement,
+  type ComponentProps,
   type ReactNode,
 } from 'react'
+import {
+  MarkdownPre,
+  type CodeBlockProps,
+} from '../../../../frontend/MarkdownPre'
 import ReactMarkdown from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeKatex from 'rehype-katex'
@@ -13,7 +15,8 @@ import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { Icon } from './Icon'
-import 'katex/dist/katex.min.css'
+import { Button } from '@astryxdesign/core/Button'
+import { Text } from '@astryxdesign/core/Text'
 
 const markdownSchema = {
   ...defaultSchema,
@@ -105,21 +108,15 @@ async function copyTextToClipboard(text: string) {
   textarea.style.opacity = '0'
   document.body.append(textarea)
   textarea.select()
-  const copied = document.execCommand('copy')
-  textarea.remove()
-
-  if (!copied) throw new Error('Clipboard copy failed')
+  try {
+    if (!document.execCommand('copy')) throw new Error('Clipboard copy failed')
+  } finally {
+    textarea.remove()
+  }
 }
 
-function MarkdownCodeBlock({
-  code,
-  language,
-  preProps,
-}: {
-  code: ReactNode
-  language?: string
-  preProps: HTMLAttributes<HTMLPreElement>
-}) {
+function MarkdownCodeBlock({ code, language, preProps }: CodeBlockProps) {
+  const label = displayCodeLanguage(language)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>(
     'idle',
   )
@@ -142,27 +139,33 @@ function MarkdownCodeBlock({
         : '复制'
 
   return (
-    <figure className="markdown-code-block hljs">
+    <figure className="markdown-code-block">
       <figcaption className="markdown-code-block__header">
-        {language ? (
-          <span className="markdown-code-block__language">{language}</span>
-        ) : (
-          <span />
+        {label && (
+          <Text type="code" className="markdown-code-block__language">
+            {label}
+          </Text>
         )}
-        <button
-          className="markdown-code-block__copy"
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          label={copyLabel}
           onClick={handleCopy}
-          aria-label={copyLabel}
-          title={copyLabel}
-        >
-          <Icon name={copyState === 'copied' ? 'check' : 'copy'} size="1rem" />
-          <span>{copyLabel}</span>
-        </button>
+          icon={
+            <Icon
+              name={copyState === 'copied' ? 'check' : 'copy'}
+              size="1rem"
+            />
+          }
+        />
       </figcaption>
       <pre {...preProps}>{code}</pre>
     </figure>
   )
+}
+
+function ArticlePre(props: ComponentProps<typeof MarkdownPre>) {
+  return <MarkdownPre {...props} CodeBlock={MarkdownCodeBlock} />
 }
 
 /** 清理用户内容后渲染 KaTeX 和高亮语法标记，保留安全的语言与 token 类名 */
@@ -174,29 +177,10 @@ export function MarkdownContent({ children }: MarkdownContentProps) {
         rehypePlugins={[
           [rehypeSanitize, markdownSchema],
           rehypeKatex,
-          rehypeHighlight,
+          [rehypeHighlight, { plainText: ['mermaid'] }],
         ]}
         components={{
-          pre: ({ children: code, node: _node, ...props }) => {
-            void _node
-            const codeElement = Children.toArray(code).find(isValidElement) as
-              | ReactElement<{ className?: string }>
-              | undefined
-            const languageClass = codeElement?.props.className
-              ?.split(/\s+/)
-              .find((className) => className.startsWith('language-'))
-            const language = displayCodeLanguage(
-              languageClass?.slice('language-'.length),
-            )
-
-            return (
-              <MarkdownCodeBlock
-                code={code}
-                language={language}
-                preProps={props}
-              />
-            )
-          },
+          pre: ArticlePre,
           a: ({ href, children: label }) => (
             <a
               href={href}
@@ -206,9 +190,10 @@ export function MarkdownContent({ children }: MarkdownContentProps) {
               {label}
             </a>
           ),
-          img: ({ alt, ...props }) => (
-            <img {...props} alt={alt || ''} loading="lazy" />
-          ),
+          img: ({ alt, node: _node, ...props }) => {
+            void _node
+            return <img {...props} alt={alt ?? ''} loading="lazy" />
+          },
         }}
       >
         {children || ''}

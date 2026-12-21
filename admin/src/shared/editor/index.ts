@@ -1,9 +1,11 @@
+export { AttachmentImage } from "./AttachmentImage";
+export { EditorData } from "./EditorData";
+export { syncSavedDocument } from "./saveDocument";
+export { EditorSection, PublicationFields } from "./EditorFields";
 export { AttachmentPicker } from "./AttachmentPicker";
 export type { AttachmentPickerProps } from "./AttachmentPicker";
 export { MarkdownEditor } from "./MarkdownEditor";
 export type { MarkdownEditorProps } from "./MarkdownEditor";
-export { MarkdownPreview } from "./MarkdownPreview";
-export type { MarkdownPreviewProps } from "./MarkdownPreview";
 export {
   createAttachmentUploader,
   createUniqueUploadFile,
@@ -11,7 +13,6 @@ export {
 } from "./upload";
 export type { AttachmentUploaderOptions } from "./upload";
 export type {
-  AttachmentLibraryConfig,
   AttachmentLibraryItem,
   AttachmentOwner,
   AttachmentOwnerType,

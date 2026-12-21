@@ -1,32 +1,6 @@
-.timeline-entry {
-  display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr);
-  gap: var(--spacing-4);
-  align-items: start;
-  padding-block: var(--spacing-5);
-  border-top: 1px solid var(--color-border);
-}
-
-.timeline-date {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.timeline-copy .markdown-content > :first-child {
-  margin-top: 0;
-}
-
 .moment-images img {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-}
-
-@media (max-width: 40rem) {
-  .timeline-entry {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing-2);
-  }
 }

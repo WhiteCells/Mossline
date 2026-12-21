@@ -7,20 +7,11 @@
   top: calc(var(--spacing-10) + var(--spacing-6));
 }
 
-.appearance-upload {
-  display: inline-flex;
-}
-
-.appearance-upload.is-disabled {
-  opacity: 0.55;
-  pointer-events: none;
-}
-
 .appearance-preview {
   width: 100%;
   margin-inline: auto;
   padding: var(--spacing-4);
-  border: 1px solid var(--color-border);
+  border: var(--border-width) solid var(--color-border);
   background: var(--color-background-body);
 }
 
@@ -28,50 +19,21 @@
   max-width: 15rem;
 }
 
-.appearance-preview .appearance-preview-brand {
-  font-family: Georgia, "Noto Serif SC", "Songti SC", serif;
+.appearance-preview .journal-title {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
-  line-height: 1.1;
-  letter-spacing: -0.04em;
 }
 
-.appearance-preview.is-mobile .appearance-preview-brand {
+.appearance-preview.is-mobile .journal-title {
   font-size: 1.75rem;
 }
 
-.appearance-preview-brand,
-.appearance-preview-subtitle {
-  overflow-wrap: anywhere;
-}
-
-.appearance-preview-media {
-  position: relative;
-  overflow: hidden;
-}
-
-.appearance-preview-media img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 5 / 1;
-  object-fit: cover;
-  object-position: center 60%;
-}
-
-.is-mobile .appearance-preview-media img {
-  aspect-ratio: 3 / 1;
-}
-
-.appearance-preview-media.has-overlay::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--color-background-body) 22%, transparent);
-  pointer-events: none;
+.appearance-preview .journal-image {
+  margin-top: var(--spacing-1);
 }
 
 .appearance-preview-list {
   padding-block: var(--spacing-2);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-width) solid var(--color-border);
 }
 
 @media (max-width: 64rem) {

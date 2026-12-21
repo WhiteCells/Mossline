@@ -24,11 +24,17 @@
 }
 
 .ui-table-search-form {
-  display: flex;
-  align-items: end;
-  gap: var(--space-2, 0.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: min(22rem, calc(100vw - var(--spacing-10)));
+  align-items: center;
+  gap: var(--spacing-2);
 }
 
-.ui-table-card .danger-action {
-  color: var(--color-text-error);
+.ui-table-primary {
+  min-width: 0;
+}
+
+.ui-table-actions {
+  min-width: max-content;
 }

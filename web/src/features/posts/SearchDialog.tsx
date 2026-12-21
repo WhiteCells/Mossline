@@ -1,8 +1,7 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { ResourceState } from '../../shared/hooks/resource'
 import { AsyncState } from '../../shared/ui/AsyncState'
-import { useEffect, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Dialog } from '@astryxdesign/core/Dialog'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -12,6 +11,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { VStack } from '@astryxdesign/core/VStack'
 import type { Post } from './types'
+import { filterPosts } from './postFilters'
 import { Icon } from '../../shared/ui/Icon'
 
 interface SearchDialogProps {
@@ -22,41 +22,33 @@ interface SearchDialogProps {
   onSearch: (query: string) => void
 }
 
-export function SearchDialog({
-  open,
+export function SearchDialog({ open, ...props }: SearchDialogProps) {
+  return open ? <SearchPanel key={props.initialQuery} {...props} /> : null
+}
+
+function SearchPanel({
   resource,
   initialQuery,
   onClose,
   onSearch,
-}: SearchDialogProps) {
+}: Omit<SearchDialogProps, 'open'>) {
   const navigate = useNavigate()
   const posts = resource.data ?? []
   const [value, setValue] = useState(initialQuery)
 
-  useEffect(() => {
-    if (open) setValue(initialQuery)
-  }, [initialQuery, open])
-
-  const suggestions = value.trim()
-    ? posts
-        .filter((post) =>
-          [post.title, post.desc, post.category, ...post.tags]
-            .join(' ')
-            .toLowerCase()
-            .includes(value.trim().toLowerCase()),
-        )
-        .slice(0, 4)
-    : []
+  const query = value.trim()
+  const matches = query ? filterPosts(posts, query) : []
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSearch(value.trim())
+    onSearch(query)
     onClose()
   }
 
   return (
     <Dialog
-      isOpen={open}
+      isOpen
+      aria-label="搜索文章"
       onOpenChange={(isOpen) => {
         if (!isOpen) onClose()
       }}
@@ -84,24 +76,20 @@ export function SearchDialog({
             <Button type="submit" label="搜索" variant="primary" size="lg" />
           </HStack>
         </form>
-        {value.trim() && (
-          <AsyncState
-            status={resource.status}
-            error={resource.error}
-            onRetry={resource.retry}
-          >
+        {query && (
+          <AsyncState resource={resource}>
             <VStack gap={2} aria-live="polite">
               <HStack justify="between" align="center">
                 <Text type="label" weight="semibold">
                   匹配的文章
                 </Text>
                 <Text type="supporting" color="secondary">
-                  {suggestions.length} 篇
+                  {matches.length} 篇
                 </Text>
               </HStack>
-              {suggestions.length ? (
+              {matches.length ? (
                 <List hasDividers density="compact" edge="flush">
-                  {suggestions.map((post) => (
+                  {matches.slice(0, 4).map((post) => (
                     <ListItem
                       key={post.id}
                       label={post.title}
