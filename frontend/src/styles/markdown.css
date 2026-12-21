@@ -177,7 +177,7 @@
   min-width: max-content;
   padding: var(--spacing-4);
   font-family: var(--font-family-code);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   line-height: 1.65;
 }
 
