@@ -10,6 +10,12 @@
   line-height: inherit;
 }
 
+/* 正文字体缺少斜体字形时，允许浏览器合成斜体 */
+.markdown-content em {
+  font-style: italic;
+  font-synthesis: style;
+}
+
 .markdown-content > :first-child {
   margin-top: 0;
 }
