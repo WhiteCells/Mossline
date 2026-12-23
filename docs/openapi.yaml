@@ -62,7 +62,18 @@ components:
       required:
         - file
       type: object
-    mossline_internal_attachment_Attachment:
+    mossline_internal_app_HealthResponse:
+      additionalProperties: false
+      properties:
+        database:
+          type: string
+        status:
+          type: string
+      required:
+        - status
+        - database
+      type: object
+    mossline_internal_modules_attachment_Attachment:
       additionalProperties: false
       properties:
         created_at:
@@ -78,7 +89,7 @@ components:
           type: string
         references:
           items:
-            $ref: "#/components/schemas/mossline_internal_attachment_Reference"
+            $ref: "#/components/schemas/mossline_internal_modules_attachment_Reference"
           type:
             - array
             - "null"
@@ -103,22 +114,46 @@ components:
         - created_at
         - updated_at
       type: object
-    mossline_internal_attachment_AttachmentPage:
+    mossline_internal_modules_attachment_AttachmentPage:
       additionalProperties: false
       properties:
         items:
           items:
-            $ref: "#/components/schemas/mossline_internal_attachment_Attachment"
+            $ref: "#/components/schemas/mossline_internal_modules_attachment_Attachment"
           type:
             - array
             - "null"
         pagination:
-          $ref: "#/components/schemas/mossline_internal_httpx_Pagination"
+          $ref: "#/components/schemas/mossline_internal_platform_httpx_Pagination"
       required:
         - items
         - pagination
       type: object
-    mossline_internal_attachment_Reference:
+    mossline_internal_modules_attachment_AttachmentView:
+      additionalProperties: false
+      properties:
+        id:
+          format: int64
+          minimum: 0
+          type: integer
+        mime_type:
+          type: string
+        name:
+          type: string
+        size:
+          format: int64
+          minimum: 0
+          type: integer
+        url:
+          type: string
+      required:
+        - id
+        - name
+        - url
+        - mime_type
+        - size
+      type: object
+    mossline_internal_modules_attachment_Reference:
       additionalProperties: false
       properties:
         id:
@@ -136,7 +171,7 @@ components:
         - type
         - title
       type: object
-    mossline_internal_attachment_RenameRequest:
+    mossline_internal_modules_attachment_RenameRequest:
       additionalProperties: false
       properties:
         name:
@@ -144,7 +179,27 @@ components:
       required:
         - name
       type: object
-    mossline_internal_auth_LoginRequest:
+    mossline_internal_modules_audit_Operation:
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        id:
+          format: int64
+          minimum: 0
+          type: integer
+        operator:
+          type: string
+      required:
+        - id
+        - action
+        - operator
+        - created_at
+      type: object
+    mossline_internal_modules_auth_LoginRequest:
       additionalProperties: false
       properties:
         password:
@@ -156,18 +211,18 @@ components:
         - username
         - password
       type: object
-    mossline_internal_auth_LoginResponse:
+    mossline_internal_modules_auth_LoginResponse:
       additionalProperties: false
       properties:
         token:
           type: string
         user:
-          $ref: "#/components/schemas/mossline_internal_auth_User"
+          $ref: "#/components/schemas/mossline_internal_modules_auth_User"
       required:
         - token
         - user
       type: object
-    mossline_internal_auth_LogoutRequest:
+    mossline_internal_modules_auth_LogoutRequest:
       additionalProperties: false
       properties:
         token:
@@ -175,7 +230,7 @@ components:
       required:
         - token
       type: object
-    mossline_internal_auth_User:
+    mossline_internal_modules_auth_User:
       additionalProperties: false
       properties:
         avatar:
@@ -223,52 +278,7 @@ components:
         - created_at
         - updated_at
       type: object
-    mossline_internal_content_About:
-      additionalProperties: false
-      properties:
-        content:
-          type: string
-        content_type:
-          type: string
-        created_at:
-          format: date-time
-          type: string
-        id:
-          format: int32
-          minimum: 0
-          type: integer
-        published_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        status:
-          type: string
-        updated_at:
-          format: date-time
-          type: string
-      required:
-        - id
-        - content
-        - content_type
-        - status
-        - published_at
-        - created_at
-        - updated_at
-      type: object
-    mossline_internal_content_AboutInput:
-      additionalProperties: false
-      properties:
-        attachment_relation_key:
-          type: string
-        content:
-          type: string
-        status:
-          type: string
-      required:
-        - content
-      type: object
-    mossline_internal_content_ActivateRequest:
+    mossline_internal_modules_blog_category_ActivateRequest:
       additionalProperties: false
       properties:
         activate:
@@ -276,42 +286,7 @@ components:
       required:
         - activate
       type: object
-    mossline_internal_content_AttachmentView:
-      additionalProperties: false
-      properties:
-        id:
-          format: int64
-          minimum: 0
-          type: integer
-        mime_type:
-          type: string
-        name:
-          type: string
-        size:
-          format: int64
-          minimum: 0
-          type: integer
-        url:
-          type: string
-      required:
-        - id
-        - name
-        - url
-        - mime_type
-        - size
-      type: object
-    mossline_internal_content_BatchIDsRequest:
-      additionalProperties: false
-      properties:
-        ids:
-          items: {}
-          type:
-            - array
-            - "null"
-      required:
-        - ids
-      type: object
-    mossline_internal_content_Category:
+    mossline_internal_modules_blog_category_Category:
       additionalProperties: false
       properties:
         activate:
@@ -355,155 +330,52 @@ components:
         - created_at
         - updated_at
       type: object
-    mossline_internal_content_CategoryPage:
-      additionalProperties: false
-      properties:
-        items:
-          items:
-            $ref: "#/components/schemas/mossline_internal_content_Category"
-          type:
-            - array
-            - "null"
-        pagination:
-          $ref: "#/components/schemas/mossline_internal_httpx_Pagination"
-      required:
-        - items
-        - pagination
-      type: object
-    mossline_internal_content_Friend:
+    mossline_internal_modules_blog_category_CategoryInput:
       additionalProperties: false
       properties:
         activate:
-          type: boolean
-        created_at:
-          format: date-time
-          type: string
-        desc:
-          type: string
-        group:
-          type: string
-        id:
-          format: int64
-          minimum: 0
-          type: integer
-        logo:
-          type: string
+          type:
+            - boolean
+            - "null"
+        description:
+          type:
+            - string
+            - "null"
         name:
-          type: string
+          type:
+            - string
+            - "null"
+        parent_id: {}
+        slug:
+          type:
+            - string
+            - "null"
         sort:
           format: int64
-          type: integer
-        updated_at:
-          format: date-time
-          type: string
-        uri:
-          type: string
-      required:
-        - id
-        - name
-        - uri
-        - sort
-        - activate
-        - created_at
-        - updated_at
+          type:
+            - integer
+            - "null"
       type: object
-    mossline_internal_content_FriendPage:
+    mossline_internal_modules_blog_category_CategoryPage:
       additionalProperties: false
       properties:
         items:
           items:
-            $ref: "#/components/schemas/mossline_internal_content_Friend"
+            $ref: "#/components/schemas/mossline_internal_modules_blog_category_Category"
           type:
             - array
             - "null"
         pagination:
-          $ref: "#/components/schemas/mossline_internal_httpx_Pagination"
+          $ref: "#/components/schemas/mossline_internal_platform_httpx_Pagination"
       required:
         - items
         - pagination
       type: object
-    mossline_internal_content_Moment:
-      additionalProperties: false
-      properties:
-        attachments:
-          items:
-            $ref: "#/components/schemas/mossline_internal_content_AttachmentView"
-          type:
-            - array
-            - "null"
-        content:
-          type: string
-        created_at:
-          format: date-time
-          type: string
-        id:
-          format: int64
-          minimum: 0
-          type: integer
-        published_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        status:
-          type: string
-        updated_at:
-          format: date-time
-          type: string
-        visibility:
-          type: string
-      required:
-        - id
-        - content
-        - status
-        - visibility
-        - attachments
-        - published_at
-        - created_at
-        - updated_at
-      type: object
-    mossline_internal_content_MomentInput:
-      additionalProperties: false
-      properties:
-        attachment_relation_key:
-          type: string
-        content:
-          type:
-            - string
-            - "null"
-        published_at:
-          type:
-            - string
-            - "null"
-        status:
-          type:
-            - string
-            - "null"
-        visibility:
-          type:
-            - string
-            - "null"
-      type: object
-    mossline_internal_content_MomentPage:
-      additionalProperties: false
-      properties:
-        items:
-          items:
-            $ref: "#/components/schemas/mossline_internal_content_Moment"
-          type:
-            - array
-            - "null"
-        pagination:
-          $ref: "#/components/schemas/mossline_internal_httpx_Pagination"
-      required:
-        - items
-        - pagination
-      type: object
-    mossline_internal_content_Post:
+    mossline_internal_modules_blog_post_Post:
       additionalProperties: false
       properties:
         author:
-          $ref: "#/components/schemas/mossline_internal_content_UserSummary"
+          $ref: "#/components/schemas/mossline_internal_modules_blog_post_UserSummary"
         category:
           $ref: "#/components/schemas/_PostCategoryStruct"
         comments_count:
@@ -542,7 +414,7 @@ components:
           type: string
         tags:
           items:
-            $ref: "#/components/schemas/mossline_internal_content_Tag"
+            $ref: "#/components/schemas/mossline_internal_modules_blog_tag_Tag"
           type:
             - array
             - "null"
@@ -571,7 +443,7 @@ components:
         - created_at
         - updated_at
       type: object
-    mossline_internal_content_PostInput:
+    mossline_internal_modules_blog_post_PostInput:
       additionalProperties: false
       properties:
         attachment_relation_key:
@@ -627,22 +499,22 @@ components:
             - string
             - "null"
       type: object
-    mossline_internal_content_PostPage:
+    mossline_internal_modules_blog_post_PostPage:
       additionalProperties: false
       properties:
         items:
           items:
-            $ref: "#/components/schemas/mossline_internal_content_Post"
+            $ref: "#/components/schemas/mossline_internal_modules_blog_post_Post"
           type:
             - array
             - "null"
         pagination:
-          $ref: "#/components/schemas/mossline_internal_httpx_Pagination"
+          $ref: "#/components/schemas/mossline_internal_platform_httpx_Pagination"
       required:
         - items
         - pagination
       type: object
-    mossline_internal_content_PostStatusRequest:
+    mossline_internal_modules_blog_post_PostStatusRequest:
       additionalProperties: false
       properties:
         ids:
@@ -656,110 +528,31 @@ components:
         - ids
         - status
       type: object
-    mossline_internal_content_ResourceInput:
+    mossline_internal_modules_blog_post_UserSummary:
+      additionalProperties: false
+      properties:
+        id:
+          format: int64
+          minimum: 0
+          type: integer
+        nickname:
+          type: string
+        username:
+          type: string
+      required:
+        - id
+        - username
+        - nickname
+      type: object
+    mossline_internal_modules_blog_tag_ActivateRequest:
       additionalProperties: false
       properties:
         activate:
-          type:
-            - boolean
-            - "null"
-        desc:
-          type:
-            - string
-            - "null"
-        description:
-          type:
-            - string
-            - "null"
-        group:
-          type:
-            - string
-            - "null"
-        logo:
-          type:
-            - string
-            - "null"
-        name:
-          type:
-            - string
-            - "null"
-        parent_id: {}
-        slug:
-          type:
-            - string
-            - "null"
-        sort:
-          format: int64
-          type:
-            - integer
-            - "null"
-        uri:
-          type:
-            - string
-            - "null"
-      type: object
-    mossline_internal_content_SiteAppearance:
-      additionalProperties: false
-      properties:
-        desktop_background_url:
-          type: string
-        homepage_subtitle:
-          type: string
-        homepage_title:
-          type: string
-        mobile_background_url:
-          type: string
-        overlay_enabled:
           type: boolean
       required:
-        - homepage_title
-        - homepage_subtitle
-        - desktop_background_url
-        - mobile_background_url
-        - overlay_enabled
+        - activate
       type: object
-    mossline_internal_content_SiteAppearanceInput:
-      additionalProperties: false
-      properties:
-        attachment_relation_key:
-          maxLength: 64
-          type: string
-        desktop_background_url:
-          maxLength: 1000
-          type: string
-        homepage_subtitle:
-          description: 首页简介。省略时保持原值，留空时隐藏简介。
-          maxLength: 160
-          type:
-            - string
-            - "null"
-        homepage_title:
-          description: 首页标题。省略时保持原值，留空恢复 Mossline。
-          maxLength: 80
-          type:
-            - string
-            - "null"
-        mobile_background_url:
-          maxLength: 1000
-          type: string
-        overlay_enabled:
-          type:
-            - boolean
-            - "null"
-      required:
-        - desktop_background_url
-        - mobile_background_url
-        - overlay_enabled
-      type: object
-    mossline_internal_content_StatusRequest:
-      additionalProperties: false
-      properties:
-        status:
-          type: string
-      required:
-        - status
-      type: object
-    mossline_internal_content_Tag:
+    mossline_internal_modules_blog_tag_Tag:
       additionalProperties: false
       properties:
         activate:
@@ -792,587 +585,407 @@ components:
         - created_at
         - updated_at
       type: object
-    mossline_internal_content_TagPage:
+    mossline_internal_modules_blog_tag_TagInput:
+      additionalProperties: false
+      properties:
+        activate:
+          type:
+            - boolean
+            - "null"
+        description:
+          type:
+            - string
+            - "null"
+        name:
+          type:
+            - string
+            - "null"
+        slug:
+          type:
+            - string
+            - "null"
+      type: object
+    mossline_internal_modules_blog_tag_TagPage:
       additionalProperties: false
       properties:
         items:
           items:
-            $ref: "#/components/schemas/mossline_internal_content_Tag"
+            $ref: "#/components/schemas/mossline_internal_modules_blog_tag_Tag"
           type:
             - array
             - "null"
         pagination:
-          $ref: "#/components/schemas/mossline_internal_httpx_Pagination"
+          $ref: "#/components/schemas/mossline_internal_platform_httpx_Pagination"
       required:
         - items
         - pagination
       type: object
-    mossline_internal_content_UserSummary:
+    mossline_internal_modules_dashboard_Overview:
       additionalProperties: false
       properties:
+        recent_operations:
+          items:
+            $ref: "#/components/schemas/mossline_internal_modules_audit_Operation"
+          type:
+            - array
+            - "null"
+        recent_posts:
+          items:
+            $ref: "#/components/schemas/mossline_internal_modules_blog_post_Post"
+          type:
+            - array
+            - "null"
+        stats:
+          $ref: "#/components/schemas/mossline_internal_modules_dashboard_Stats"
+        storage:
+          $ref: "#/components/schemas/mossline_internal_modules_dashboard_Storage"
+        system:
+          $ref: "#/components/schemas/mossline_internal_modules_dashboard_System"
+      required:
+        - stats
+        - recent_posts
+        - recent_operations
+        - storage
+        - system
+      type: object
+    mossline_internal_modules_dashboard_Stats:
+      additionalProperties: false
+      properties:
+        attachments:
+          format: int64
+          type: integer
+        categories:
+          format: int64
+          type: integer
+        moments:
+          format: int64
+          type: integer
+        posts:
+          format: int64
+          type: integer
+        tags:
+          format: int64
+          type: integer
+        users:
+          format: int64
+          type: integer
+      required:
+        - users
+        - posts
+        - categories
+        - tags
+        - moments
+        - attachments
+      type: object
+    mossline_internal_modules_dashboard_Storage:
+      additionalProperties: false
+      properties:
+        used:
+          description: 未删除附件的总大小，单位为字节
+          format: int64
+          type: integer
+      required:
+        - used
+      type: object
+    mossline_internal_modules_dashboard_System:
+      additionalProperties: false
+      properties:
+        api:
+          type: string
+        cache:
+          type: string
+        database:
+          type: string
+        go:
+          type: string
+        uptime:
+          description: 服务运行秒数
+          format: int64
+          type: integer
+      required:
+        - api
+        - database
+        - cache
+        - uptime
+        - go
+      type: object
+    mossline_internal_modules_friend_ActivateRequest:
+      additionalProperties: false
+      properties:
+        activate:
+          type: boolean
+      required:
+        - activate
+      type: object
+    mossline_internal_modules_friend_Friend:
+      additionalProperties: false
+      properties:
+        activate:
+          type: boolean
+        created_at:
+          format: date-time
+          type: string
+        desc:
+          type: string
+        group:
+          type: string
         id:
           format: int64
           minimum: 0
           type: integer
-        nickname:
+        logo:
           type: string
-        username:
+        name:
+          type: string
+        sort:
+          format: int64
+          type: integer
+        updated_at:
+          format: date-time
+          type: string
+        uri:
           type: string
       required:
         - id
-        - username
-        - nickname
+        - name
+        - uri
+        - sort
+        - activate
+        - created_at
+        - updated_at
       type: object
-    mossline_internal_httpserver_HealthResponse:
+    mossline_internal_modules_friend_FriendInput:
       additionalProperties: false
       properties:
-        database:
+        activate:
+          type:
+            - boolean
+            - "null"
+        desc:
+          type:
+            - string
+            - "null"
+        group:
+          type:
+            - string
+            - "null"
+        logo:
+          type:
+            - string
+            - "null"
+        name:
+          type:
+            - string
+            - "null"
+        sort:
+          format: int64
+          type:
+            - integer
+            - "null"
+        uri:
+          type:
+            - string
+            - "null"
+      type: object
+    mossline_internal_modules_friend_FriendPage:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/mossline_internal_modules_friend_Friend"
+          type:
+            - array
+            - "null"
+        pagination:
+          $ref: "#/components/schemas/mossline_internal_platform_httpx_Pagination"
+      required:
+        - items
+        - pagination
+      type: object
+    mossline_internal_modules_moment_Moment:
+      additionalProperties: false
+      properties:
+        attachments:
+          items:
+            $ref: "#/components/schemas/mossline_internal_modules_attachment_AttachmentView"
+          type:
+            - array
+            - "null"
+        content:
           type: string
+        created_at:
+          format: date-time
+          type: string
+        id:
+          format: int64
+          minimum: 0
+          type: integer
+        published_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        status:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+        visibility:
+          type: string
+      required:
+        - id
+        - content
+        - status
+        - visibility
+        - attachments
+        - published_at
+        - created_at
+        - updated_at
+      type: object
+    mossline_internal_modules_moment_MomentInput:
+      additionalProperties: false
+      properties:
+        attachment_relation_key:
+          type: string
+        content:
+          type:
+            - string
+            - "null"
+        published_at:
+          type:
+            - string
+            - "null"
+        status:
+          type:
+            - string
+            - "null"
+        visibility:
+          type:
+            - string
+            - "null"
+      type: object
+    mossline_internal_modules_moment_MomentPage:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/mossline_internal_modules_moment_Moment"
+          type:
+            - array
+            - "null"
+        pagination:
+          $ref: "#/components/schemas/mossline_internal_platform_httpx_Pagination"
+      required:
+        - items
+        - pagination
+      type: object
+    mossline_internal_modules_moment_StatusRequest:
+      additionalProperties: false
+      properties:
         status:
           type: string
       required:
         - status
-        - database
       type: object
-    mossline_internal_httpx_BatchIDsRequest:
+    mossline_internal_modules_site_About:
       additionalProperties: false
       properties:
-        ids:
-          items:
-            format: int64
-            minimum: 0
-            type: integer
+        content:
+          type: string
+        content_type:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        id:
+          format: int32
+          minimum: 0
+          type: integer
+        published_at:
+          format: date-time
           type:
-            - array
+            - string
+            - "null"
+        status:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - content
+        - content_type
+        - status
+        - published_at
+        - created_at
+        - updated_at
+      type: object
+    mossline_internal_modules_site_AboutInput:
+      additionalProperties: false
+      properties:
+        attachment_relation_key:
+          type: string
+        content:
+          type: string
+        status:
+          type: string
+      required:
+        - content
+      type: object
+    mossline_internal_modules_site_SiteAppearance:
+      additionalProperties: false
+      properties:
+        desktop_background_url:
+          type: string
+        homepage_subtitle:
+          type: string
+        homepage_title:
+          type: string
+        mobile_background_url:
+          type: string
+        overlay_enabled:
+          type: boolean
+      required:
+        - homepage_title
+        - homepage_subtitle
+        - desktop_background_url
+        - mobile_background_url
+        - overlay_enabled
+      type: object
+    mossline_internal_modules_site_SiteAppearanceInput:
+      additionalProperties: false
+      properties:
+        attachment_relation_key:
+          maxLength: 64
+          type: string
+        desktop_background_url:
+          maxLength: 1000
+          type: string
+        homepage_subtitle:
+          description: 首页简介。省略时保持原值，留空时隐藏简介。
+          maxLength: 160
+          type:
+            - string
+            - "null"
+        homepage_title:
+          description: 首页标题。省略时保持原值，留空恢复 Mossline。
+          maxLength: 80
+          type:
+            - string
+            - "null"
+        mobile_background_url:
+          maxLength: 1000
+          type: string
+        overlay_enabled:
+          type:
+            - boolean
             - "null"
       required:
-        - ids
+        - desktop_background_url
+        - mobile_background_url
+        - overlay_enabled
       type: object
-    mossline_internal_httpx_Pagination:
-      additionalProperties: false
-      properties:
-        has_more:
-          type: boolean
-        page:
-          format: int64
-          type: integer
-        size:
-          format: int64
-          type: integer
-        total:
-          format: int64
-          type: integer
-        total_pages:
-          format: int64
-          type: integer
-      required:
-        - page
-        - size
-        - total
-        - total_pages
-        - has_more
-      type: object
-    mossline_internal_httpx_Response_interface_{}:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data: {}
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_map_stringinterface_{}:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          additionalProperties: {}
-          type: object
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_attachment_Attachment:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_attachment_Attachment"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_attachment_AttachmentPage:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_attachment_AttachmentPage"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_auth_LoginResponse:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_auth_LoginResponse"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_auth_User:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_auth_User"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_About:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_About"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_Category:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_Category"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_CategoryPage:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_CategoryPage"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_Friend:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_Friend"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_FriendPage:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_FriendPage"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_Moment:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_Moment"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_MomentPage:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_MomentPage"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_Post:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_Post"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_PostPage:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_PostPage"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_SiteAppearance:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_SiteAppearance"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_Tag:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_Tag"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_content_TagPage:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_content_TagPage"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_user_User:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_user_User"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_httpx_Response_mossline_internal_user_UserPage:
-      additionalProperties: false
-      properties:
-        code:
-          format: int64
-          type: integer
-        data:
-          $ref: "#/components/schemas/mossline_internal_user_UserPage"
-        error_code:
-          type: string
-        errors:
-          additionalProperties:
-            items:
-              type: string
-            type:
-              - array
-              - "null"
-          type: object
-        msg:
-          type: string
-      required:
-        - code
-        - data
-        - msg
-      type: object
-    mossline_internal_user_CreateRequest:
+    mossline_internal_modules_user_CreateRequest:
       additionalProperties: false
       properties:
         avatar:
@@ -1397,7 +1010,7 @@ components:
         - email
         - password
       type: object
-    mossline_internal_user_StatusRequest:
+    mossline_internal_modules_user_StatusRequest:
       additionalProperties: false
       properties:
         status:
@@ -1405,7 +1018,7 @@ components:
       required:
         - status
       type: object
-    mossline_internal_user_UpdateRequest:
+    mossline_internal_modules_user_UpdateRequest:
       additionalProperties: false
       properties:
         avatar:
@@ -1441,7 +1054,7 @@ components:
             - string
             - "null"
       type: object
-    mossline_internal_user_User:
+    mossline_internal_modules_user_User:
       additionalProperties: false
       properties:
         avatar:
@@ -1477,20 +1090,594 @@ components:
         - created_at
         - updated_at
       type: object
-    mossline_internal_user_UserPage:
+    mossline_internal_modules_user_UserPage:
       additionalProperties: false
       properties:
         items:
           items:
-            $ref: "#/components/schemas/mossline_internal_user_User"
+            $ref: "#/components/schemas/mossline_internal_modules_user_User"
           type:
             - array
             - "null"
         pagination:
-          $ref: "#/components/schemas/mossline_internal_httpx_Pagination"
+          $ref: "#/components/schemas/mossline_internal_platform_httpx_Pagination"
       required:
         - items
         - pagination
+      type: object
+    mossline_internal_platform_httpx_BatchIDsRequest:
+      additionalProperties: false
+      properties:
+        ids:
+          items:
+            format: int64
+            minimum: 0
+            type: integer
+          type:
+            - array
+            - "null"
+      required:
+        - ids
+      type: object
+    mossline_internal_platform_httpx_Pagination:
+      additionalProperties: false
+      properties:
+        has_more:
+          type: boolean
+        page:
+          format: int64
+          type: integer
+        size:
+          format: int64
+          type: integer
+        total:
+          format: int64
+          type: integer
+        total_pages:
+          format: int64
+          type: integer
+      required:
+        - page
+        - size
+        - total
+        - total_pages
+        - has_more
+      type: object
+    mossline_internal_platform_httpx_ResourceIDsRequest:
+      additionalProperties: false
+      properties:
+        ids:
+          items: {}
+          type:
+            - array
+            - "null"
+      required:
+        - ids
+      type: object
+    mossline_internal_platform_httpx_Response_interface_{}:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data: {}
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_map_stringinterface_{}:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          additionalProperties: {}
+          type: object
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_Attachment:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_attachment_Attachment"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_AttachmentPage:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_attachment_AttachmentPage"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_auth_LoginResponse:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_auth_LoginResponse"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_auth_User:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_auth_User"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_blog_category_Category"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_CategoryPage:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_blog_category_CategoryPage"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_blog_post_Post"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_PostPage:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_blog_post_PostPage"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_blog_tag_Tag"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_TagPage:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_blog_tag_TagPage"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_dashboard_Overview:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_dashboard_Overview"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_friend_Friend"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_FriendPage:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_friend_FriendPage"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_moment_Moment"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_MomentPage:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_moment_MomentPage"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_site_About:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_site_About"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_site_SiteAppearance:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_site_SiteAppearance"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_user_User"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
+      type: object
+    mossline_internal_platform_httpx_Response_mossline_internal_modules_user_UserPage:
+      additionalProperties: false
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/mossline_internal_modules_user_UserPage"
+        error_code:
+          type: string
+        errors:
+          additionalProperties:
+            items:
+              type: string
+            type:
+              - array
+              - "null"
+          type: object
+        msg:
+          type: string
+      required:
+        - code
+        - data
+        - msg
       type: object
   securitySchemes:
     bearerAuth:
@@ -1511,13 +1698,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_About"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_site_About"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1531,20 +1718,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_AboutInput"
+              $ref: "#/components/schemas/mossline_internal_modules_site_AboutInput"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_About"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_site_About"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1559,13 +1746,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_dashboard_Overview"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1580,20 +1767,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_httpx_BatchIDsRequest"
+              $ref: "#/components/schemas/mossline_internal_platform_httpx_BatchIDsRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1653,13 +1840,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_UserPage"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_UserPage"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1672,20 +1859,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_user_CreateRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_user_CreateRequest"
         required: true
       responses:
         "201":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_User"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User"
           description: Created
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1708,13 +1895,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1735,13 +1922,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_User"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1761,20 +1948,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_user_UpdateRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_user_UpdateRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_User"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1795,20 +1982,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_user_StatusRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_user_StatusRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_User"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1822,20 +2009,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_httpx_BatchIDsRequest"
+              $ref: "#/components/schemas/mossline_internal_platform_httpx_BatchIDsRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1898,13 +2085,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_attachment_AttachmentPage"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_AttachmentPage"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1924,13 +2111,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_attachment_Attachment"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_Attachment"
           description: Created
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1952,13 +2139,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -1979,13 +2166,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_attachment_Attachment"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_Attachment"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2005,20 +2192,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_attachment_RenameRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_attachment_RenameRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_attachment_Attachment"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_Attachment"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2033,20 +2220,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+              $ref: "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2091,36 +2278,18 @@ paths:
           name: status
           schema:
             type: string
-        - in: query
-          name: category
-          schema:
-            type: string
-        - in: query
-          name: tag
-          schema:
-            type: string
-        - in: query
-          name: date_from
-          schema:
-            format: date
-            type: string
-        - in: query
-          name: date_to
-          schema:
-            format: date
-            type: string
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_CategoryPage"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_CategoryPage"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2134,20 +2303,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_ResourceInput"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_category_CategoryInput"
         required: true
       responses:
         "201":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Category"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category"
           description: Created
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2170,13 +2339,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2197,13 +2366,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Category"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2224,20 +2393,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_ResourceInput"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_category_CategoryInput"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Category"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2258,20 +2427,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_ActivateRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_category_ActivateRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Category"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2286,13 +2455,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_dashboard_Overview"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2307,20 +2476,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+              $ref: "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2365,36 +2534,18 @@ paths:
           name: status
           schema:
             type: string
-        - in: query
-          name: category
-          schema:
-            type: string
-        - in: query
-          name: tag
-          schema:
-            type: string
-        - in: query
-          name: date_from
-          schema:
-            format: date
-            type: string
-        - in: query
-          name: date_to
-          schema:
-            format: date
-            type: string
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_FriendPage"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_FriendPage"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2408,20 +2559,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_ResourceInput"
+              $ref: "#/components/schemas/mossline_internal_modules_friend_FriendInput"
         required: true
       responses:
         "201":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Friend"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend"
           description: Created
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2444,13 +2595,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2471,13 +2622,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Friend"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2498,20 +2649,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_ResourceInput"
+              $ref: "#/components/schemas/mossline_internal_modules_friend_FriendInput"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Friend"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2532,20 +2683,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_ActivateRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_friend_ActivateRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Friend"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2559,20 +2710,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_auth_LoginRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_auth_LoginRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_auth_LoginResponse"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_auth_LoginResponse"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       summary: 登录并获取令牌
       tags:
@@ -2584,19 +2735,19 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_auth_LogoutRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_auth_LogoutRequest"
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2612,13 +2763,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_auth_User"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_auth_User"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2633,20 +2784,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+              $ref: "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2691,36 +2842,18 @@ paths:
           name: status
           schema:
             type: string
-        - in: query
-          name: category
-          schema:
-            type: string
-        - in: query
-          name: tag
-          schema:
-            type: string
-        - in: query
-          name: date_from
-          schema:
-            format: date
-            type: string
-        - in: query
-          name: date_to
-          schema:
-            format: date
-            type: string
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_MomentPage"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_MomentPage"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2734,20 +2867,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_MomentInput"
+              $ref: "#/components/schemas/mossline_internal_modules_moment_MomentInput"
         required: true
       responses:
         "201":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Moment"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment"
           description: Created
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2770,13 +2903,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2797,13 +2930,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Moment"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2824,20 +2957,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_MomentInput"
+              $ref: "#/components/schemas/mossline_internal_modules_moment_MomentInput"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Moment"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2858,20 +2991,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_StatusRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_moment_StatusRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Moment"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2886,20 +3019,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+              $ref: "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2967,13 +3100,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_PostPage"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_PostPage"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -2987,20 +3120,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_PostInput"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_post_PostInput"
         required: true
       responses:
         "201":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Post"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post"
           description: Created
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3014,20 +3147,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_PostStatusRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_post_PostStatusRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3048,13 +3181,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Post"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3078,13 +3211,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3104,20 +3237,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_PostInput"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_post_PostInput"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Post"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3137,20 +3270,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_PostInput"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_post_PostInput"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Post"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3165,13 +3298,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_SiteAppearance"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_site_SiteAppearance"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       summary: 获取站点外观
       tags:
@@ -3182,20 +3315,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_SiteAppearanceInput"
+              $ref: "#/components/schemas/mossline_internal_modules_site_SiteAppearanceInput"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_SiteAppearance"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_site_SiteAppearance"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3210,20 +3343,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+              $ref: "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3268,36 +3401,18 @@ paths:
           name: status
           schema:
             type: string
-        - in: query
-          name: category
-          schema:
-            type: string
-        - in: query
-          name: tag
-          schema:
-            type: string
-        - in: query
-          name: date_from
-          schema:
-            format: date
-            type: string
-        - in: query
-          name: date_to
-          schema:
-            format: date
-            type: string
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_TagPage"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_TagPage"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3311,20 +3426,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_ResourceInput"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_tag_TagInput"
         required: true
       responses:
         "201":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Tag"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag"
           description: Created
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3347,13 +3462,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3374,13 +3489,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Tag"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3401,20 +3516,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_ResourceInput"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_tag_TagInput"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Tag"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3435,20 +3550,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/mossline_internal_content_ActivateRequest"
+              $ref: "#/components/schemas/mossline_internal_modules_blog_tag_ActivateRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Tag"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag"
           description: OK
         default:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                $ref: "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
           description: 请求失败；code 为 HTTP 状态码，error_code 为业务错误码
       security:
         - bearerAuth: []
@@ -3463,13 +3578,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpserver_HealthResponse"
+                $ref: "#/components/schemas/mossline_internal_app_HealthResponse"
           description: OK
         "503":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/mossline_internal_httpserver_HealthResponse"
+                $ref: "#/components/schemas/mossline_internal_app_HealthResponse"
           description: Service Unavailable
       summary: 服务及数据库健康检查
       tags:

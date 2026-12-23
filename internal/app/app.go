@@ -9,9 +9,12 @@ import (
 	"net/http"
 	"time"
 
-	"mossline/internal/config"
-	"mossline/internal/database"
-	"mossline/internal/httpserver"
+	"gorm.io/gorm"
+
+	"mossline/internal/modules/site"
+	"mossline/internal/modules/user"
+	"mossline/internal/platform/config"
+	"mossline/internal/platform/database"
 )
 
 // Run 初始化数据库并运行应用，迁移模式在完成初始化后直接返回
@@ -21,24 +24,40 @@ func Run(ctx context.Context, cfg config.Config, migrateOnly bool) error {
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
-	defer db.Close()
-	initCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	if err := database.Migrate(initCtx, db); err != nil {
-		return fmt.Errorf("migrations: %w", err)
+	pool, err := db.DB()
+	if err != nil {
+		return fmt.Errorf("connection pool: %w", err)
 	}
-	if err := database.BootstrapAdmin(initCtx, db, cfg.Auth); err != nil {
-		return fmt.Errorf("bootstrap administrator: %w", err)
+	defer pool.Close()
+	if err := initializeDatabase(ctx, db, cfg.Auth); err != nil {
+		return fmt.Errorf("initialize database: %w", err)
 	}
 	if migrateOnly {
 		log.Print("database migrations completed")
 		return nil
 	}
-	server, err := httpserver.New(cfg, db, time.Now())
+	server, err := NewServer(cfg, db, time.Now())
 	if err != nil {
 		return err
 	}
 	return serve(ctx, server, cfg.Server.ShutdownTimeout)
+}
+
+func initializeDatabase(ctx context.Context, db *gorm.DB, auth config.Auth) error {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	return database.WithMigrationLock(ctx, db, func(conn *gorm.DB) error {
+		if err := database.Migrate(ctx, conn, models()); err != nil {
+			return fmt.Errorf("migrate schema: %w", err)
+		}
+		if err := site.BootstrapDefaults(ctx, conn); err != nil {
+			return fmt.Errorf("bootstrap site defaults: %w", err)
+		}
+		if err := user.BootstrapAdmin(ctx, conn, auth); err != nil {
+			return fmt.Errorf("bootstrap administrator: %w", err)
+		}
+		return nil
+	})
 }
 
 // serve 等待退出信号或监听错误，正常退出时在独立超时上下文中完成关闭

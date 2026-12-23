@@ -7,20 +7,30 @@ Mossline/
 ├── cmd/                    # 可执行程序入口
 │   ├── server/main.go
 │   └── docs/main.go
-├── internal/               # Go 应用内部代码
-│   ├── app/                # 初始化、迁移模式、服务生命周期
-│   ├── httpserver/         # 路由汇总、HTTP 配置、中间件、健康探针和审计
-│   ├── httpx/              # 通用响应、分页和 JSON 绑定
-│   ├── apidoc/             # Huma 适配、模型生成和文档导出
-│   ├── config/             # 环境变量配置
-│   ├── database/           # MySQL 连接、迁移和首次管理员初始化
-│   ├── security/           # 密码安全规则
-│   ├── auth/               # 登录、会话、角色权限和认证中间件
-│   ├── user/               # 用户管理
-│   ├── content/            # 文章、分类、标签、动态、友链和关于页
-│   ├── attachment/         # 附件存储和内容引用
-│   └── admin/              # 控制台统计
-├── migrations/             # 按版本排列的 SQL 和内嵌入口
+├── internal/
+│   ├── app/                # 应用生命周期、依赖装配、HTTP 服务和路由
+│   ├── platform/           # 通用技术能力
+│   │   ├── apidoc/         # Huma 适配、模型生成和文档导出
+│   │   ├── apperr/         # 跨模块错误类别
+│   │   ├── config/         # 环境变量配置
+│   │   ├── database/       # GORM 连接、迁移、注释同步和分页查询
+│   │   ├── httpx/          # 响应、分页和请求绑定
+│   │   ├── input/          # ID 与日期解析
+│   │   ├── middleware/     # CORS、安全响应头和异常恢复
+│   │   └── security/       # 密码规则
+│   └── modules/            # 业务模块
+│       ├── attachment/     # 附件存储、访问与引用
+│       ├── audit/          # 操作记录写入和查询
+│       ├── auth/           # 登录、会话和角色权限
+│       ├── blog/           # 固定链接、查询规则和文章标签关联
+│       │   ├── category/   # 分类与层级
+│       │   ├── post/       # 文章、发布与关联
+│       │   └── tag/        # 标签
+│       ├── dashboard/      # 控制台统计
+│       ├── friend/         # 友链
+│       ├── moment/         # 动态
+│       ├── site/           # 关于页和站点外观
+│       └── user/           # 用户管理与首个管理员初始化
 ├── frontend/               # 公开站点与管理端的 React 前端
 ├── docs/                   # 维护说明、接口说明和 OpenAPI 导出
 │   └── reference/          # 历史需求和状态记录
@@ -60,11 +70,13 @@ frontend/src/
 
 ## 文件职责与依赖
 
-Go 按业务模块组织包，在模块内使用 `routes.go`、`handler.go`、`service.go`、`model.go` 和 `dto.go`。`model.go` 存放业务数据结构，`dto.go` 存放接口请求、查询和分页响应。内容模块包含多种资源，因此使用 `<资源>_routes.go`、`<资源>_handler.go` 和 `<资源>_service.go`，文件名即可显示资源和职责。
+Go 后端以一个服务运行。`cmd/server/main.go` 加载配置和接收进程信号，调用 `app.Run` 完成数据库迁移、站点默认数据和首个管理员初始化，以及服务启停。`app.RegisterRoutes` 为模块创建服务、注入依赖并注册路由，`cmd/docs` 复用同一入口离线导出 OpenAPI。构造服务和注册路由时不执行数据库查询。
 
-HTTP 处理函数负责绑定、身份读取、参数校验和响应；服务负责业务与数据库操作。现有服务直接使用 `database/sql`，数据库查询跟随对应业务服务维护。只有确实出现独立存储实现或复用需求时再引入仓储接口，避免为每个文件增加无实际作用的转发层。
-
-`cmd/server/main.go` 仅加载配置和接收进程信号，调用 `app.Run`。`app` 初始化数据库并管理服务启停，`httpserver` 装配 HTTP 服务并汇总各模块路由。通用协议能力放在 `httpx`，业务模块不再为了分页和响应依赖认证包。`database` 分别用 `mysql.go`、`migrate.go` 和 `bootstrap.go` 表达连接、迁移和初始化职责。
+- `platform` 提供与业务无关的技术能力，不导入 `app` 或 `modules`。模块间可以单向调用，跨模块的流程由 `app` 组装。
+- 业务模块的 `routes.go` 声明路径、鉴权和文档。`handler.go` 负责绑定请求、读取身份和返回响应。`service.go` 负责业务规则和事务，复杂查询和持久化操作放在同包的 `repository.go`。通过 `db.WithContext(ctx)` 执行 GORM 查询，在 `Transaction` 回调中传递同一个 `*gorm.DB`。
+- 模块在 `model.go` 定义对应数据库表的 GORM 模型，在 `view.go` 定义返回给客户端的结构，在 `dto.go` 声明输入和筛选项。`httpx.ListParams` 只提供分页、搜索和排序。`Admin` 等内部字段由服务端根据身份决定。
+- `blog/post` 和 `moment` 各自实现 `PublishDue`。`app` 注入同一个回调，读取文章或动态时按同一截止时间依次发布到期文章和动态。控制台的近期文章也走这条路径。
+- 文章、动态、关于页和外观保存时将当前事务传给 `attachment.SyncReferences`。删除文章或动态时由 `attachment.ClearReferences` 清除引用，提交和回滚都由发起写入的业务模块负责。
 
 前端由 `app` 组合功能。文章、动态、友链和关于页在各自的 `features/<功能>/` 下用 `site/` 与 `admin/` 区分公开展示和后台管理。仅用于一端的功能直接放在功能目录。首页可以复用文章卡片，文章列表转换和请求仍留在 `features/posts/site/`。跨功能组件放入 `shared/`，其中的代码不导入业务页面或应用入口。
 
@@ -75,12 +87,13 @@ HTTP 处理函数负责绑定、身份读取、参数校验和响应；服务负
 | 任务 | 入口 |
 | --- | --- |
 | 启动与关闭服务 | `cmd/server/main.go` → `internal/app/app.go` |
-| 全局中间件、静态文件、文档页面 | `internal/httpserver/server.go` |
-| 路由汇总 | `internal/httpserver/routes.go` |
-| 响应与分页协议 | `internal/httpx/` |
-| 文章接口 | `internal/content/posts_routes.go` → `posts_handler.go` → `posts_service.go` |
-| 上传与引用 | `internal/attachment/upload.go`、`references.go` |
-| Huma 与 Gin 的调用边界 | `internal/apidoc/router.go` 及其测试 |
+| 持久化模型注册与迁移 | `internal/app/models.go` → `internal/platform/database/migrate.go`、`comments.go` |
+| 全局中间件、文档页面 | `internal/app/server.go` |
+| 依赖、路由和静态附件装配 | `internal/app/routes.go` |
+| 响应与分页协议 | `internal/platform/httpx/` |
+| 文章接口 | `internal/modules/blog/post/routes.go` → `handler.go` → `service.go` → `repository.go` |
+| 上传与引用 | `internal/modules/attachment/upload.go`、`references.go` |
+| Huma 与 Gin 的调用边界 | `internal/platform/apidoc/router.go` 及其测试 |
 | 前端入口 | `frontend/src/main.tsx` |
 | 公开站点路由和布局 | `frontend/src/app/site/` |
 | 管理端路由和布局 | `frontend/src/app/admin/` |
@@ -88,15 +101,26 @@ HTTP 处理函数负责绑定、身份读取、参数校验和响应；服务负
 | 管理端共享表单 | `frontend/src/shared/resources/` |
 | 公开站点文章功能 | `frontend/src/features/posts/site/` |
 
+## 修改数据库
+
+各模块的 `model.go` 定义 MySQL 表结构。API 启动和 `make migrate` 走相同的初始化流程。多个实例同时启动时，MySQL 命名锁让它们依次迁移和初始化默认数据。使用 Docker 时，先运行 `make docker-build SERVICE=api`，再运行 `make docker-migrate`。升级前请[备份数据库](docker.md#备份与恢复)，已有数据库可直接升级，旧版迁移记录保留在原库中。
+
+- 新建表时，在所属模块定义模型，实现 `TableName()` 和 `TableComment()`，并在 `internal/app/models.go` 注册。按需更新 `internal/app` 下的模型测试。
+- 在字段的 GORM 标签中定义类型、默认值、索引和检查约束，通过关联字段的 `foreignKey` 和 `constraint` 定义外键及删除规则。GORM 的 `AutoMigrate` 按依赖顺序创建缺失的表，补齐缺失的列、索引和约束。
+- 迁移会保留已有列的定义及同名索引和约束。修改这些定义、重命名、删除或转换历史数据时，需为已有库单独设计并验证变更步骤。仅修改模型中的列名会新增一列，旧数据仍在原列。
+- 编辑 `TableComment()` 或字段的 `gorm:"...;comment:中文说明"` 即可更新注释。应用只同步存在差异的注释。MySQL 修改字段注释时必须重述列定义，应用会先核对类型、可空性、默认值和时间更新规则，若不一致则停止并报告对应表和字段。
+- `site.BootstrapDefaults` 补齐缺失的关于页和站点外观记录，保留已有内容。`user.BootstrapAdmin` 在配置齐全且没有未删除用户时创建首个管理员。
+- 使用 `gorm.DeletedAt` 的模型默认排除软删除记录。手写联表查询时需要根据业务范围显式处理关联表的删除状态。更新时通过 `Select` 或 `map[string]any` 指定字段，确保 `false`、零值、空字符串和 `NULL` 能按请求写入。
+
 ## 修改接口
 
-1. 在所属模块的 `dto.go` 中修改请求和查询字段，在 `model.go` 中修改业务数据结构。部分更新字段标记 `required:"false"`；查询参数使用 `query` 标签。
+1. 在所属模块的 `dto.go` 中修改请求和查询字段，在 `view.go` 中修改返回结构。部分更新字段标记 `required:"false"`，查询参数使用 `query` 标签。
 2. 在所属资源的路由文件中修改路径、类型和文档描述。将每个配置字段放在独立一行，避免把处理函数、鉴权和类型声明挤在一起。
 3. 在处理函数中绑定请求和返回统一响应，在服务中处理业务和数据库操作。
-4. 注册需要鉴权的接口时，同时配置鉴权中间件与 `Protected`。`Protected` 只描述文档，实际权限由中间件执行。
-5. 运行 `make docs` 更新 `docs/openapi.json` 和 `docs/openapi.yaml`，随后执行 Go 测试。路由覆盖测试会检查接口与文档是否一致。
+4. 选择 `auth.Guards` 中的鉴权中间件，并用 `Protected` 或 `OptionalAuth` 声明文档权限。可选登录接口允许匿名访问，携带令牌时仍要校验会话。
+5. 运行 `make docs` 更新 `docs/openapi.json` 和 `docs/openapi.yaml`，随后执行 Go 测试。模型名含 Go 包路径，移动包后也需重新生成。路由测试会检查接口、查询参数、请求体和文档是否一致。
 
-Huma 使用官方 Gin 适配器注册接口，并提供默认 Stoplight Elements 文档页面。请求绑定、业务校验与响应仍由现有 Gin 处理函数完成；审计、鉴权的 `Next` 和 `Abort` 在 Gin 中间件链中执行。需要理解这个边界时，先阅读 `internal/apidoc/router.go` 及其测试。
+Huma 使用官方 Gin 适配器注册接口，并提供默认 Stoplight Elements 文档页面。请求绑定与 HTTP 响应由各业务模块的 Gin 处理函数完成，业务规则由服务层维护。审计和鉴权在 Gin 中间件链中执行。需要理解 Huma 与 Gin 的调用边界时，先阅读 `internal/platform/apidoc/router.go` 及其测试。
 
 ## 修改前端
 

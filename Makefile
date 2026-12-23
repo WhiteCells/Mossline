@@ -48,7 +48,7 @@ server:
 	go run ./cmd/server
 
 test:
-	go test ./cmd/... ./internal/... ./migrations/...
+	go test ./cmd/... ./internal/...
 	npm --prefix frontend test
 
 build: docs
@@ -60,11 +60,11 @@ lint:
 	npm --prefix frontend run lint
 
 format:
-	gofmt -w cmd internal migrations
+	gofmt -w cmd internal
 	npm --prefix frontend run format
 
 format-check:
-	@test -z "$$(gofmt -l cmd internal migrations)" || { gofmt -l cmd internal migrations; exit 1; }
+	@test -z "$$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
 	npm --prefix frontend run format:check
 
 smoke:

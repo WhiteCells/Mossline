@@ -8,7 +8,7 @@ import (
 	"syscall"
 
 	"mossline/internal/app"
-	"mossline/internal/config"
+	"mossline/internal/platform/config"
 )
 
 // main 加载配置并将进程退出信号交给应用生命周期管理

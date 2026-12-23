@@ -26,3 +26,6 @@
 发生了什么（对接外部RSS）
 
 wiki
+
+github 第三方登陆
+google 第三方登陆

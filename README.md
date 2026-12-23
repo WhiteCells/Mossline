@@ -2,7 +2,7 @@
 
 > Mossline 寓意“时间留下的痕迹，让时间冲淡往事”
 
-基于 Go/Gin、MySQL 与 React / TypeScript 的内容管理系统，包含公开 Web 站点、Admin 管理端、本地附件存储、Bearer 会话认证和 OpenAPI 文档。
+基于 Go/Gin、GORM、MySQL 与 React / TypeScript 的内容管理系统，包含公开 Web 站点、Admin 管理端、本地附件存储、Bearer 会话认证和 OpenAPI 文档。
 
 ## 快速开始
 
@@ -15,7 +15,7 @@ sudo chown -R 10001:10001 data/uploads
 make docker-up
 ```
 
-Compose 启动 `mysql`、`api` 和 `web` 三个服务，等待健康检查通过后返回。`web` 在同一端口提供公开站点和管理端，可通过 `ML_WEB_HOST_PORT` 调整宿主机端口。API 启动时由 goose 自动执行数据库迁移。配置见 `.env.example`，数据目录（`./data/mysql`、`./data/uploads`）、备份和旧变量迁移见 [Docker 说明](docs/docker.md)。
+Compose 启动 `mysql`、`api` 和 `web` 三个服务，等待健康检查通过后返回。`web` 在同一端口提供公开站点和管理端，可通过 `ML_WEB_HOST_PORT` 调整宿主机端口。API 启动时按 GORM 模型建表、补齐缺失的结构、同步中文注释并初始化默认数据。配置见 `.env.example`，数据目录（`./data/mysql`、`./data/uploads`）、备份和旧变量迁移见 [Docker 说明](docs/docker.md)。
 
 API 容器以 UID/GID `10001:10001` 运行，需要附件目录 `data/uploads` 对该用户可写；首次启动前未设置所有权导致上传返回 `500 附件操作失败` 时，重新执行 `sudo chown -R 10001:10001 data/uploads` 即可。
 
@@ -42,7 +42,7 @@ make docker-up SERVICE=mysql
 npm --prefix frontend ci
 export ML_DATABASE_HOST=127.0.0.1
 export ML_DATABASE_PORT=3307
-make migrate && make server
+make server
 # 另开终端，在仓库根目录运行
 make dev
 ```
@@ -68,7 +68,8 @@ npm --prefix frontend run theme:build
 ## 文档、迁移与测试
 
 - 接口使用 Huma v2 注册并生成 OpenAPI 3.1；`make docs` 更新 `docs/openapi.json` 和 `docs/openapi.yaml`。
-- 迁移 SQL 位于 `migrations/`，新增文件按 `00002_xxx.sql` 递增命名并包含 `-- +goose Up`；`make migrate` 可单独执行。
+- 各模块在 `model.go` 定义 GORM 模型和注释。启动 API 会自动迁移，也可用 `make migrate` 独立执行，Docker 环境使用 `make docker-migrate`。
+- `AutoMigrate` 自动补齐表、列、索引和约束。修改已有列定义、重命名、删除或转换数据需要单独处理，详见[数据库维护说明](docs/maintenance.md#修改数据库)。
 - 运行 `make test` 执行 Go 和前端测试，`make format-check` 检查格式，`make lint` 检查前端类型和代码规范。
 - 运行 `npm --prefix frontend run build` 一次构建公开站点和管理端，产物位于 `frontend/dist/`。
 - 冒烟测试：设置 `ML_SMOKE_API_URL`、`ML_SMOKE_ADMIN_USERNAME`、`ML_SMOKE_ADMIN_PASSWORD` 后执行 `bash scripts/smoke.sh`。
@@ -76,8 +77,9 @@ npm --prefix frontend run theme:build
 ## 项目结构
 
 - `cmd/`：API 服务与文档导出入口
-- `internal/`：应用生命周期、HTTP 基础设施及业务模块
-- `migrations/`：goose 数据库迁移 SQL
+- `internal/app/`：应用生命周期、依赖装配及 HTTP 入口
+- `internal/platform/`：配置、数据库、HTTP 协议、OpenAPI 和安全基础设施
+- `internal/modules/`：按认证、文章、动态、友链、站点、附件、用户等领域组织的后端业务模块
 - [`frontend/`](frontend/README.md) 包含公开站点、管理端及共享组件
 - `docs/`：部署、维护说明及生成的 OpenAPI 文档
 - `scripts/`：验证脚本

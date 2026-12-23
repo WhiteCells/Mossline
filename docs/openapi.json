@@ -85,7 +85,23 @@
         ],
         "type": "object"
       },
-      "mossline_internal_attachment_Attachment": {
+      "mossline_internal_app_HealthResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "database"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_attachment_Attachment": {
         "additionalProperties": false,
         "properties": {
           "created_at": {
@@ -105,7 +121,7 @@
           },
           "references": {
             "items": {
-              "$ref": "#/components/schemas/mossline_internal_attachment_Reference"
+              "$ref": "#/components/schemas/mossline_internal_modules_attachment_Reference"
             },
             "type": [
               "array",
@@ -140,12 +156,12 @@
         ],
         "type": "object"
       },
-      "mossline_internal_attachment_AttachmentPage": {
+      "mossline_internal_modules_attachment_AttachmentPage": {
         "additionalProperties": false,
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/mossline_internal_attachment_Attachment"
+              "$ref": "#/components/schemas/mossline_internal_modules_attachment_Attachment"
             },
             "type": [
               "array",
@@ -153,7 +169,7 @@
             ]
           },
           "pagination": {
-            "$ref": "#/components/schemas/mossline_internal_httpx_Pagination"
+            "$ref": "#/components/schemas/mossline_internal_platform_httpx_Pagination"
           }
         },
         "required": [
@@ -162,7 +178,39 @@
         ],
         "type": "object"
       },
-      "mossline_internal_attachment_Reference": {
+      "mossline_internal_modules_attachment_AttachmentView": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "mime_type",
+          "size"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_attachment_Reference": {
         "additionalProperties": false,
         "properties": {
           "id": {
@@ -187,7 +235,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_attachment_RenameRequest": {
+      "mossline_internal_modules_attachment_RenameRequest": {
         "additionalProperties": false,
         "properties": {
           "name": {
@@ -199,7 +247,34 @@
         ],
         "type": "object"
       },
-      "mossline_internal_auth_LoginRequest": {
+      "mossline_internal_modules_audit_Operation": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "operator": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "operator",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_auth_LoginRequest": {
         "additionalProperties": false,
         "properties": {
           "password": {
@@ -216,14 +291,14 @@
         ],
         "type": "object"
       },
-      "mossline_internal_auth_LoginResponse": {
+      "mossline_internal_modules_auth_LoginResponse": {
         "additionalProperties": false,
         "properties": {
           "token": {
             "type": "string"
           },
           "user": {
-            "$ref": "#/components/schemas/mossline_internal_auth_User"
+            "$ref": "#/components/schemas/mossline_internal_modules_auth_User"
           }
         },
         "required": [
@@ -232,7 +307,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_auth_LogoutRequest": {
+      "mossline_internal_modules_auth_LogoutRequest": {
         "additionalProperties": false,
         "properties": {
           "token": {
@@ -244,7 +319,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_auth_User": {
+      "mossline_internal_modules_auth_User": {
         "additionalProperties": false,
         "properties": {
           "avatar": {
@@ -310,69 +385,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_content_About": {
-        "additionalProperties": false,
-        "properties": {
-          "content": {
-            "type": "string"
-          },
-          "content_type": {
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "id": {
-            "format": "int32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "published_at": {
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "content",
-          "content_type",
-          "status",
-          "published_at",
-          "created_at",
-          "updated_at"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_AboutInput": {
-        "additionalProperties": false,
-        "properties": {
-          "attachment_relation_key": {
-            "type": "string"
-          },
-          "content": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "content"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_ActivateRequest": {
+      "mossline_internal_modules_blog_category_ActivateRequest": {
         "additionalProperties": false,
         "properties": {
           "activate": {
@@ -384,55 +397,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_content_AttachmentView": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "mime_type": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "size": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "url": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "url",
-          "mime_type",
-          "size"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_BatchIDsRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "ids": {
-            "items": {},
-            "type": [
-              "array",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "ids"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_Category": {
+      "mossline_internal_modules_blog_category_Category": {
         "additionalProperties": false,
         "properties": {
           "activate": {
@@ -490,84 +455,50 @@
         ],
         "type": "object"
       },
-      "mossline_internal_content_CategoryPage": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/mossline_internal_content_Category"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "pagination": {
-            "$ref": "#/components/schemas/mossline_internal_httpx_Pagination"
-          }
-        },
-        "required": [
-          "items",
-          "pagination"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_Friend": {
+      "mossline_internal_modules_blog_category_CategoryInput": {
         "additionalProperties": false,
         "properties": {
           "activate": {
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
-          "created_at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "desc": {
-            "type": "string"
-          },
-          "group": {
-            "type": "string"
-          },
-          "id": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "logo": {
-            "type": "string"
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parent_id": {},
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "sort": {
             "format": "int64",
-            "type": "integer"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "uri": {
-            "type": "string"
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
-        "required": [
-          "id",
-          "name",
-          "uri",
-          "sort",
-          "activate",
-          "created_at",
-          "updated_at"
-        ],
         "type": "object"
       },
-      "mossline_internal_content_FriendPage": {
+      "mossline_internal_modules_blog_category_CategoryPage": {
         "additionalProperties": false,
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/mossline_internal_content_Friend"
+              "$ref": "#/components/schemas/mossline_internal_modules_blog_category_Category"
             },
             "type": [
               "array",
@@ -575,7 +506,7 @@
             ]
           },
           "pagination": {
-            "$ref": "#/components/schemas/mossline_internal_httpx_Pagination"
+            "$ref": "#/components/schemas/mossline_internal_platform_httpx_Pagination"
           }
         },
         "required": [
@@ -584,120 +515,11 @@
         ],
         "type": "object"
       },
-      "mossline_internal_content_Moment": {
-        "additionalProperties": false,
-        "properties": {
-          "attachments": {
-            "items": {
-              "$ref": "#/components/schemas/mossline_internal_content_AttachmentView"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "content": {
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "id": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "published_at": {
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "visibility": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "content",
-          "status",
-          "visibility",
-          "attachments",
-          "published_at",
-          "created_at",
-          "updated_at"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_MomentInput": {
-        "additionalProperties": false,
-        "properties": {
-          "attachment_relation_key": {
-            "type": "string"
-          },
-          "content": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "published_at": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "status": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "visibility": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "type": "object"
-      },
-      "mossline_internal_content_MomentPage": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/mossline_internal_content_Moment"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "pagination": {
-            "$ref": "#/components/schemas/mossline_internal_httpx_Pagination"
-          }
-        },
-        "required": [
-          "items",
-          "pagination"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_Post": {
+      "mossline_internal_modules_blog_post_Post": {
         "additionalProperties": false,
         "properties": {
           "author": {
-            "$ref": "#/components/schemas/mossline_internal_content_UserSummary"
+            "$ref": "#/components/schemas/mossline_internal_modules_blog_post_UserSummary"
           },
           "category": {
             "$ref": "#/components/schemas/_PostCategoryStruct"
@@ -752,7 +574,7 @@
           },
           "tags": {
             "items": {
-              "$ref": "#/components/schemas/mossline_internal_content_Tag"
+              "$ref": "#/components/schemas/mossline_internal_modules_blog_tag_Tag"
             },
             "type": [
               "array",
@@ -790,7 +612,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_content_PostInput": {
+      "mossline_internal_modules_blog_post_PostInput": {
         "additionalProperties": false,
         "properties": {
           "attachment_relation_key": {
@@ -873,12 +695,12 @@
         },
         "type": "object"
       },
-      "mossline_internal_content_PostPage": {
+      "mossline_internal_modules_blog_post_PostPage": {
         "additionalProperties": false,
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/mossline_internal_content_Post"
+              "$ref": "#/components/schemas/mossline_internal_modules_blog_post_Post"
             },
             "type": [
               "array",
@@ -886,7 +708,7 @@
             ]
           },
           "pagination": {
-            "$ref": "#/components/schemas/mossline_internal_httpx_Pagination"
+            "$ref": "#/components/schemas/mossline_internal_platform_httpx_Pagination"
           }
         },
         "required": [
@@ -895,7 +717,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_content_PostStatusRequest": {
+      "mossline_internal_modules_blog_post_PostStatusRequest": {
         "additionalProperties": false,
         "properties": {
           "ids": {
@@ -915,7 +737,321 @@
         ],
         "type": "object"
       },
-      "mossline_internal_content_ResourceInput": {
+      "mossline_internal_modules_blog_post_UserSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "nickname"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_blog_tag_ActivateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "activate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activate"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_blog_tag_Tag": {
+        "additionalProperties": false,
+        "properties": {
+          "activate": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "post_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "activate",
+          "post_count",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_blog_tag_TagInput": {
+        "additionalProperties": false,
+        "properties": {
+          "activate": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "mossline_internal_modules_blog_tag_TagPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/mossline_internal_modules_blog_tag_Tag"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/mossline_internal_platform_httpx_Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_dashboard_Overview": {
+        "additionalProperties": false,
+        "properties": {
+          "recent_operations": {
+            "items": {
+              "$ref": "#/components/schemas/mossline_internal_modules_audit_Operation"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "recent_posts": {
+            "items": {
+              "$ref": "#/components/schemas/mossline_internal_modules_blog_post_Post"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/mossline_internal_modules_dashboard_Stats"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/mossline_internal_modules_dashboard_Storage"
+          },
+          "system": {
+            "$ref": "#/components/schemas/mossline_internal_modules_dashboard_System"
+          }
+        },
+        "required": [
+          "stats",
+          "recent_posts",
+          "recent_operations",
+          "storage",
+          "system"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_dashboard_Stats": {
+        "additionalProperties": false,
+        "properties": {
+          "attachments": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "categories": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "moments": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "posts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tags": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "users": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "users",
+          "posts",
+          "categories",
+          "tags",
+          "moments",
+          "attachments"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_dashboard_Storage": {
+        "additionalProperties": false,
+        "properties": {
+          "used": {
+            "description": "未删除附件的总大小，单位为字节",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_dashboard_System": {
+        "additionalProperties": false,
+        "properties": {
+          "api": {
+            "type": "string"
+          },
+          "cache": {
+            "type": "string"
+          },
+          "database": {
+            "type": "string"
+          },
+          "go": {
+            "type": "string"
+          },
+          "uptime": {
+            "description": "服务运行秒数",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "api",
+          "database",
+          "cache",
+          "uptime",
+          "go"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_friend_ActivateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "activate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activate"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_friend_Friend": {
+        "additionalProperties": false,
+        "properties": {
+          "activate": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "desc": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "logo": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sort": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "uri",
+          "sort",
+          "activate",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_friend_FriendInput": {
         "additionalProperties": false,
         "properties": {
           "activate": {
@@ -925,12 +1061,6 @@
             ]
           },
           "desc": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "description": {
             "type": [
               "string",
               "null"
@@ -954,13 +1084,6 @@
               "null"
             ]
           },
-          "parent_id": {},
-          "slug": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "sort": {
             "format": "int64",
             "type": [
@@ -977,7 +1100,212 @@
         },
         "type": "object"
       },
-      "mossline_internal_content_SiteAppearance": {
+      "mossline_internal_modules_friend_FriendPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/mossline_internal_modules_friend_Friend"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/mossline_internal_platform_httpx_Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_moment_Moment": {
+        "additionalProperties": false,
+        "properties": {
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/mossline_internal_modules_attachment_AttachmentView"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "published_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "content",
+          "status",
+          "visibility",
+          "attachments",
+          "published_at",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_moment_MomentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "attachment_relation_key": {
+            "type": "string"
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "visibility": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "mossline_internal_modules_moment_MomentPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/mossline_internal_modules_moment_Moment"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/mossline_internal_platform_httpx_Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_moment_StatusRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_site_About": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "published_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "content",
+          "content_type",
+          "status",
+          "published_at",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_site_AboutInput": {
+        "additionalProperties": false,
+        "properties": {
+          "attachment_relation_key": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_modules_site_SiteAppearance": {
         "additionalProperties": false,
         "properties": {
           "desktop_background_url": {
@@ -1005,7 +1333,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_content_SiteAppearanceInput": {
+      "mossline_internal_modules_site_SiteAppearanceInput": {
         "additionalProperties": false,
         "properties": {
           "attachment_relation_key": {
@@ -1050,894 +1378,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_content_StatusRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "status": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "status"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_Tag": {
-        "additionalProperties": false,
-        "properties": {
-          "activate": {
-            "type": "boolean"
-          },
-          "created_at": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "id": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "post_count": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "slug",
-          "activate",
-          "post_count",
-          "created_at",
-          "updated_at"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_TagPage": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/mossline_internal_content_Tag"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "pagination": {
-            "$ref": "#/components/schemas/mossline_internal_httpx_Pagination"
-          }
-        },
-        "required": [
-          "items",
-          "pagination"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_content_UserSummary": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "nickname": {
-            "type": "string"
-          },
-          "username": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "username",
-          "nickname"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpserver_HealthResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "database": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "status",
-          "database"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_BatchIDsRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "ids": {
-            "items": {
-              "format": "int64",
-              "minimum": 0,
-              "type": "integer"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "ids"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Pagination": {
-        "additionalProperties": false,
-        "properties": {
-          "has_more": {
-            "type": "boolean"
-          },
-          "page": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "size": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "total": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "total_pages": {
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "page",
-          "size",
-          "total",
-          "total_pages",
-          "has_more"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_interface_{}": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {},
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_map_stringinterface_{}": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "additionalProperties": {},
-            "type": "object"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_attachment_Attachment": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_attachment_Attachment"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_attachment_AttachmentPage": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_attachment_AttachmentPage"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_auth_LoginResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_auth_LoginResponse"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_auth_User": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_auth_User"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_About": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_About"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_Category": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_Category"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_CategoryPage": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_CategoryPage"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_Friend": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_Friend"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_FriendPage": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_FriendPage"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_Moment": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_Moment"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_MomentPage": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_MomentPage"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_Post": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_Post"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_PostPage": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_PostPage"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_SiteAppearance": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_SiteAppearance"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_Tag": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_Tag"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_content_TagPage": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_content_TagPage"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_user_User": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_user_User"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_httpx_Response_mossline_internal_user_UserPage": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "data": {
-            "$ref": "#/components/schemas/mossline_internal_user_UserPage"
-          },
-          "error_code": {
-            "type": "string"
-          },
-          "errors": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "msg": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "data",
-          "msg"
-        ],
-        "type": "object"
-      },
-      "mossline_internal_user_CreateRequest": {
+      "mossline_internal_modules_user_CreateRequest": {
         "additionalProperties": false,
         "properties": {
           "avatar": {
@@ -1973,7 +1414,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_user_StatusRequest": {
+      "mossline_internal_modules_user_StatusRequest": {
         "additionalProperties": false,
         "properties": {
           "status": {
@@ -1985,7 +1426,7 @@
         ],
         "type": "object"
       },
-      "mossline_internal_user_UpdateRequest": {
+      "mossline_internal_modules_user_UpdateRequest": {
         "additionalProperties": false,
         "properties": {
           "avatar": {
@@ -2039,7 +1480,7 @@
         },
         "type": "object"
       },
-      "mossline_internal_user_User": {
+      "mossline_internal_modules_user_User": {
         "additionalProperties": false,
         "properties": {
           "avatar": {
@@ -2088,12 +1529,12 @@
         ],
         "type": "object"
       },
-      "mossline_internal_user_UserPage": {
+      "mossline_internal_modules_user_UserPage": {
         "additionalProperties": false,
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/mossline_internal_user_User"
+              "$ref": "#/components/schemas/mossline_internal_modules_user_User"
             },
             "type": [
               "array",
@@ -2101,12 +1542,835 @@
             ]
           },
           "pagination": {
-            "$ref": "#/components/schemas/mossline_internal_httpx_Pagination"
+            "$ref": "#/components/schemas/mossline_internal_platform_httpx_Pagination"
           }
         },
         "required": [
           "items",
           "pagination"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_BatchIDsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Pagination": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "type": "boolean"
+          },
+          "page": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total_pages": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page",
+          "size",
+          "total",
+          "total_pages",
+          "has_more"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_ResourceIDsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {},
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_interface_{}": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {},
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_map_stringinterface_{}": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_Attachment": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_attachment_Attachment"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_AttachmentPage": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_attachment_AttachmentPage"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_auth_LoginResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_auth_LoginResponse"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_auth_User": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_auth_User"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_blog_category_Category"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_CategoryPage": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_blog_category_CategoryPage"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_blog_post_Post"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_PostPage": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_blog_post_PostPage"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_blog_tag_Tag"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_TagPage": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_blog_tag_TagPage"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_dashboard_Overview": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_dashboard_Overview"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_friend_Friend"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_FriendPage": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_friend_FriendPage"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_moment_Moment"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_MomentPage": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_moment_MomentPage"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_site_About": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_site_About"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_site_SiteAppearance": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_site_SiteAppearance"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_user_User"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ],
+        "type": "object"
+      },
+      "mossline_internal_platform_httpx_Response_mossline_internal_modules_user_UserPage": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/mossline_internal_modules_user_UserPage"
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "errors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
         ],
         "type": "object"
       }
@@ -2134,7 +2398,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_About"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_site_About"
                 }
               }
             },
@@ -2144,7 +2408,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2168,7 +2432,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_AboutInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_site_AboutInput"
               }
             }
           },
@@ -2179,7 +2443,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_About"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_site_About"
                 }
               }
             },
@@ -2189,7 +2453,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2215,7 +2479,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_dashboard_Overview"
                 }
               }
             },
@@ -2225,7 +2489,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2251,7 +2515,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_httpx_BatchIDsRequest"
+                "$ref": "#/components/schemas/mossline_internal_platform_httpx_BatchIDsRequest"
               }
             }
           },
@@ -2262,7 +2526,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -2272,7 +2536,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2367,7 +2631,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_UserPage"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_UserPage"
                 }
               }
             },
@@ -2377,7 +2641,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2400,7 +2664,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_user_CreateRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_user_CreateRequest"
               }
             }
           },
@@ -2411,7 +2675,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_User"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User"
                 }
               }
             },
@@ -2421,7 +2685,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2459,7 +2723,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -2469,7 +2733,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2504,7 +2768,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_User"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User"
                 }
               }
             },
@@ -2514,7 +2778,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2548,7 +2812,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_user_UpdateRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_user_UpdateRequest"
               }
             }
           },
@@ -2559,7 +2823,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_User"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User"
                 }
               }
             },
@@ -2569,7 +2833,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2605,7 +2869,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_user_StatusRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_user_StatusRequest"
               }
             }
           },
@@ -2616,7 +2880,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_user_User"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_user_User"
                 }
               }
             },
@@ -2626,7 +2890,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2651,7 +2915,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_httpx_BatchIDsRequest"
+                "$ref": "#/components/schemas/mossline_internal_platform_httpx_BatchIDsRequest"
               }
             }
           },
@@ -2662,7 +2926,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -2672,7 +2936,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2774,7 +3038,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_attachment_AttachmentPage"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_AttachmentPage"
                 }
               }
             },
@@ -2784,7 +3048,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2818,7 +3082,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_attachment_Attachment"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_Attachment"
                 }
               }
             },
@@ -2828,7 +3092,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2865,7 +3129,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -2875,7 +3139,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2910,7 +3174,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_attachment_Attachment"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_Attachment"
                 }
               }
             },
@@ -2920,7 +3184,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -2954,7 +3218,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_attachment_RenameRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_attachment_RenameRequest"
               }
             }
           },
@@ -2965,7 +3229,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_attachment_Attachment"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_attachment_Attachment"
                 }
               }
             },
@@ -2975,7 +3239,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3001,7 +3265,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+                "$ref": "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
               }
             }
           },
@@ -3012,7 +3276,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -3022,7 +3286,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3095,36 +3359,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "in": "query",
-            "name": "category",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "tag",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_from",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_to",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -3132,7 +3366,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_CategoryPage"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_CategoryPage"
                 }
               }
             },
@@ -3142,7 +3376,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3166,7 +3400,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_ResourceInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_category_CategoryInput"
               }
             }
           },
@@ -3177,7 +3411,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Category"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category"
                 }
               }
             },
@@ -3187,7 +3421,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3225,7 +3459,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -3235,7 +3469,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3270,7 +3504,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Category"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category"
                 }
               }
             },
@@ -3280,7 +3514,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3315,7 +3549,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_ResourceInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_category_CategoryInput"
               }
             }
           },
@@ -3326,7 +3560,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Category"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category"
                 }
               }
             },
@@ -3336,7 +3570,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3372,7 +3606,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_ActivateRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_category_ActivateRequest"
               }
             }
           },
@@ -3383,7 +3617,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Category"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_category_Category"
                 }
               }
             },
@@ -3393,7 +3627,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3419,7 +3653,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_dashboard_Overview"
                 }
               }
             },
@@ -3429,7 +3663,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3455,7 +3689,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+                "$ref": "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
               }
             }
           },
@@ -3466,7 +3700,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -3476,7 +3710,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3549,36 +3783,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "in": "query",
-            "name": "category",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "tag",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_from",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_to",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -3586,7 +3790,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_FriendPage"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_FriendPage"
                 }
               }
             },
@@ -3596,7 +3800,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3620,7 +3824,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_ResourceInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_friend_FriendInput"
               }
             }
           },
@@ -3631,7 +3835,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Friend"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend"
                 }
               }
             },
@@ -3641,7 +3845,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3679,7 +3883,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -3689,7 +3893,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3724,7 +3928,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Friend"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend"
                 }
               }
             },
@@ -3734,7 +3938,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3769,7 +3973,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_ResourceInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_friend_FriendInput"
               }
             }
           },
@@ -3780,7 +3984,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Friend"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend"
                 }
               }
             },
@@ -3790,7 +3994,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3826,7 +4030,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_ActivateRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_friend_ActivateRequest"
               }
             }
           },
@@ -3837,7 +4041,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Friend"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_friend_Friend"
                 }
               }
             },
@@ -3847,7 +4051,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3872,7 +4076,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_auth_LoginRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_auth_LoginRequest"
               }
             }
           },
@@ -3883,7 +4087,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_auth_LoginResponse"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_auth_LoginResponse"
                 }
               }
             },
@@ -3893,7 +4097,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3913,7 +4117,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_auth_LogoutRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_auth_LogoutRequest"
               }
             }
           }
@@ -3923,7 +4127,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -3933,7 +4137,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3960,7 +4164,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_auth_User"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_auth_User"
                 }
               }
             },
@@ -3970,7 +4174,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -3996,7 +4200,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+                "$ref": "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
               }
             }
           },
@@ -4007,7 +4211,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -4017,7 +4221,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4090,36 +4294,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "in": "query",
-            "name": "category",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "tag",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_from",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_to",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -4127,7 +4301,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_MomentPage"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_MomentPage"
                 }
               }
             },
@@ -4137,7 +4311,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4161,7 +4335,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_MomentInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_moment_MomentInput"
               }
             }
           },
@@ -4172,7 +4346,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Moment"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment"
                 }
               }
             },
@@ -4182,7 +4356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4220,7 +4394,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -4230,7 +4404,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4265,7 +4439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Moment"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment"
                 }
               }
             },
@@ -4275,7 +4449,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4310,7 +4484,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_MomentInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_moment_MomentInput"
               }
             }
           },
@@ -4321,7 +4495,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Moment"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment"
                 }
               }
             },
@@ -4331,7 +4505,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4367,7 +4541,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_StatusRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_moment_StatusRequest"
               }
             }
           },
@@ -4378,7 +4552,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Moment"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_moment_Moment"
                 }
               }
             },
@@ -4388,7 +4562,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4414,7 +4588,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+                "$ref": "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
               }
             }
           },
@@ -4425,7 +4599,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -4435,7 +4609,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4545,7 +4719,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_PostPage"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_PostPage"
                 }
               }
             },
@@ -4555,7 +4729,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4579,7 +4753,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_PostInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_post_PostInput"
               }
             }
           },
@@ -4590,7 +4764,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Post"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post"
                 }
               }
             },
@@ -4600,7 +4774,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4625,7 +4799,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_PostStatusRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_post_PostStatusRequest"
               }
             }
           },
@@ -4636,7 +4810,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -4646,7 +4820,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4682,7 +4856,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Post"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post"
                 }
               }
             },
@@ -4692,7 +4866,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4731,7 +4905,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -4741,7 +4915,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4775,7 +4949,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_PostInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_post_PostInput"
               }
             }
           },
@@ -4786,7 +4960,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Post"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post"
                 }
               }
             },
@@ -4796,7 +4970,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4830,7 +5004,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_PostInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_post_PostInput"
               }
             }
           },
@@ -4841,7 +5015,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Post"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_post_Post"
                 }
               }
             },
@@ -4851,7 +5025,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4877,7 +5051,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_SiteAppearance"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_site_SiteAppearance"
                 }
               }
             },
@@ -4887,7 +5061,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4905,7 +5079,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_SiteAppearanceInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_site_SiteAppearanceInput"
               }
             }
           },
@@ -4916,7 +5090,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_SiteAppearance"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_site_SiteAppearance"
                 }
               }
             },
@@ -4926,7 +5100,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -4952,7 +5126,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_BatchIDsRequest"
+                "$ref": "#/components/schemas/mossline_internal_platform_httpx_ResourceIDsRequest"
               }
             }
           },
@@ -4963,7 +5137,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -4973,7 +5147,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -5046,36 +5220,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "in": "query",
-            "name": "category",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "tag",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_from",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_to",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -5083,7 +5227,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_TagPage"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_TagPage"
                 }
               }
             },
@@ -5093,7 +5237,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -5117,7 +5261,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_ResourceInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_tag_TagInput"
               }
             }
           },
@@ -5128,7 +5272,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Tag"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag"
                 }
               }
             },
@@ -5138,7 +5282,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -5176,7 +5320,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_map_stringinterface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_map_stringinterface_{}"
                 }
               }
             },
@@ -5186,7 +5330,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -5221,7 +5365,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Tag"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag"
                 }
               }
             },
@@ -5231,7 +5375,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -5266,7 +5410,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_ResourceInput"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_tag_TagInput"
               }
             }
           },
@@ -5277,7 +5421,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Tag"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag"
                 }
               }
             },
@@ -5287,7 +5431,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -5323,7 +5467,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/mossline_internal_content_ActivateRequest"
+                "$ref": "#/components/schemas/mossline_internal_modules_blog_tag_ActivateRequest"
               }
             }
           },
@@ -5334,7 +5478,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_mossline_internal_content_Tag"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_mossline_internal_modules_blog_tag_Tag"
                 }
               }
             },
@@ -5344,7 +5488,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpx_Response_interface_{}"
+                  "$ref": "#/components/schemas/mossline_internal_platform_httpx_Response_interface_{}"
                 }
               }
             },
@@ -5370,7 +5514,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpserver_HealthResponse"
+                  "$ref": "#/components/schemas/mossline_internal_app_HealthResponse"
                 }
               }
             },
@@ -5380,7 +5524,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mossline_internal_httpserver_HealthResponse"
+                  "$ref": "#/components/schemas/mossline_internal_app_HealthResponse"
                 }
               }
             },

@@ -8,14 +8,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"mossline/internal/config"
-	"mossline/internal/httpserver"
+	"mossline/internal/app"
+	"mossline/internal/platform/config"
 )
 
 // main 仅注册路由和模型，将当前接口定义导出到 docs 目录
 func main() {
 	gin.SetMode(gin.ReleaseMode)
-	doc := httpserver.RegisterRoutes(gin.New(), nil, config.Config{}, time.Time{})
+	doc := app.RegisterRoutes(gin.New(), nil, config.Config{}, time.Time{})
 	jsonDoc, err := doc.JSON()
 	if err != nil {
 		log.Fatal(err)
