@@ -4,6 +4,10 @@
   gap: var(--spacing-2);
 }
 
+.editor-header {
+  width: 100%;
+}
+
 .editor-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem);

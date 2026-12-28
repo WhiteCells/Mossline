@@ -229,6 +229,7 @@ export function ResourceManager<T extends ManagedResource>({
     <>
       <DataTable
         {...tableProps}
+        title={`${singular}管理`}
         toolbarStart={
           <Button leftIcon={<Plus />} onClick={() => openEditor("new")}>
             {`新建${singular}`}

@@ -236,6 +236,7 @@ function PostEditorForm({
   return (
     <form onSubmit={submit} className="editor-page">
       <ContentEditorHeader
+        title={editing ? "编辑文章" : "新建文章"}
         backTo="/posts"
         saving={save.isPending}
         onPublish={publish}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
+import { PageHeader } from "../../../shared/ui/PageHeader";
 import { useAuth } from "../../auth/AuthContext";
 import { ConfirmDialog } from "../../../shared/ui/ConfirmDialog";
 import { EditorSection, MarkdownEditor } from "../../../shared/editor";
@@ -68,10 +69,13 @@ export function AboutPage() {
   });
   if (!canEdit)
     return (
-      <ErrorState
-        title="无法编辑关于页面"
-        description="仅管理员和编辑可管理关于页面。"
-      />
+      <VStack gap={3}>
+        <PageHeader title="关于页面" />
+        <ErrorState
+          title="无法编辑关于页面"
+          description="仅管理员和编辑可管理关于页面。"
+        />
+      </VStack>
     );
   if (page.data === undefined)
     return page.isError && !page.isFetching ? (
@@ -86,6 +90,7 @@ export function AboutPage() {
   return (
     <VStack className="editor-page">
       <ContentEditorHeader
+        title="关于页面"
         saveLabel="保存草稿"
         saving={save.isPending}
         onSave={() => {

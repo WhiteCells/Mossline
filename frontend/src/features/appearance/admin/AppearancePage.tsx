@@ -160,8 +160,8 @@ function AppearanceForm({
 
   return (
     <>
-      {canEdit ? (
-        <EditorHeader>
+      <EditorHeader title="外观设置">
+        {canEdit ? (
           <Button
             leftIcon={<Save aria-hidden="true" />}
             disabled={!dirty || hasTextError || busy}
@@ -178,12 +178,12 @@ function AppearanceForm({
           >
             保存设置
           </Button>
-        </EditorHeader>
-      ) : (
-        <Text type="supporting" role="status">
-          只有管理员可以修改外观设置。
-        </Text>
-      )}
+        ) : (
+          <Text type="supporting" role="status">
+            只有管理员可以修改外观设置。
+          </Text>
+        )}
+      </EditorHeader>
       <Grid
         columns={{ minWidth: 360, max: 2 }}
         gap={5}

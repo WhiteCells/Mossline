@@ -1,10 +1,10 @@
 import { AttachmentImage } from "../../shared/editor/AttachmentImage";
-import { FileInput } from "@astryxdesign/core/FileInput";
 import { DeleteSelection } from "../../shared/resources/DeleteSelection";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Copy, Eye, File, Link2, Pencil } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
+import { FileUploadButton } from "../../shared/ui/FileUploadButton";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "../../shared/ui/DataTable";
 import { TableFilter } from "../../shared/ui/TableFilter";
@@ -258,14 +258,12 @@ export function AttachmentsPage() {
       )}
       <DataTable
         {...tableProps}
+        title="附件管理"
         toolbarStart={
-          <FileInput
+          <FileUploadButton
             label="上传附件"
-            placeholder="上传附件"
-            isLabelHidden
             isMultiple
-            value={null}
-            onChange={(files) => void uploadFiles(files)}
+            onFiles={(files) => void uploadFiles(files)}
           />
         }
         toolbarEnd={

@@ -106,6 +106,7 @@ function MomentEditorForm({ id, moment }: { id?: string; moment?: Moment }) {
   return (
     <form className="editor-page" onSubmit={submit}>
       <ContentEditorHeader
+        title={id ? "编辑动态" : "新建动态"}
         backTo="/moments"
         saving={save.isPending}
         saveLabel={

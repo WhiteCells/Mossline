@@ -246,6 +246,7 @@ export function UsersPage() {
     <>
       <DataTable
         {...tableProps}
+        title="用户管理"
         toolbarStart={
           <Button leftIcon={<Plus />} onClick={() => open("new")}>
             新增用户

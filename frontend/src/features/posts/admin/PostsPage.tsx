@@ -274,6 +274,7 @@ export function PostsPage() {
     <>
       <DataTable
         {...tableProps}
+        title="文章管理"
         toolbarStart={
           <LinkButton to="/posts/new" leftIcon={<Plus aria-hidden="true" />}>
             新建文章

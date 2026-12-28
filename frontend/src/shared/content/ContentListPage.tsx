@@ -115,6 +115,7 @@ export function ContentListPage<T extends Identified>({
     <>
       <DataTable
         {...tableProps}
+        title={`${singular}管理`}
         toolbarStart={
           <LinkButton to={newPath} leftIcon={<Plus aria-hidden="true" />}>
             {`新增${singular}`}

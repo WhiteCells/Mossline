@@ -15,6 +15,7 @@ import {
   MetadataListItem,
 } from "@astryxdesign/core/MetadataList";
 import { usePowerSearchConfig } from "@astryxdesign/core/PowerSearch";
+import { Heading } from "@astryxdesign/core/Heading";
 import {
   Table,
   pixel,
@@ -53,6 +54,7 @@ export interface DataTableColumn<T> {
 }
 
 export interface DataTableProps<T> {
+  title?: string;
   columns: DataTableColumn<T>[];
   data: T[];
   rowKey: (row: T) => Key;
@@ -82,6 +84,7 @@ type Row<T> = T & Record<string, unknown>;
 
 /** 在保留业务列配置的前提下，用 Astryx Table 负责语义表格、选择与排序交互。 */
 export function DataTable<T extends object>({
+  title,
   columns,
   data,
   rowKey,
@@ -198,7 +201,7 @@ export function DataTable<T extends object>({
   });
   const sortable = columns.filter((column) => column.sortable);
   const toolbar =
-    toolbarStart || toolbarEnd ? (
+    title || toolbarStart || toolbarEnd ? (
       <HStack
         gap={2}
         align="center"
@@ -206,38 +209,51 @@ export function DataTable<T extends object>({
         wrap="wrap"
         className="ui-table-toolbar"
       >
-        {toolbarStart}
-        {compact && (
-          <HStack gap={0.5} align="center" wrap="wrap">
-            {search && <TableSearch {...search} />}
-            {Object.entries(headerActions ?? {}).map(([key, action]) => (
-              <Fragment key={key}>{action}</Fragment>
-            ))}
-            {onSortChange && sortable.length > 0 && (
-              <TableFilter
-                label="排序方式"
-                icon={ArrowUpDown}
-                value={sort ? `${sort.key}:${sort.direction}` : ""}
-                options={[
-                  { value: "", label: "默认排序" },
-                  ...sortable.flatMap(({ key, header }) => [
-                    { value: `${key}:desc`, label: `${header}降序` },
-                    { value: `${key}:asc`, label: `${header}升序` },
-                  ]),
-                ]}
-                onChange={(value) => {
-                  const [key, order] = value.split(":");
-                  onSortChange(
-                    key
-                      ? { key, direction: order === "asc" ? "asc" : "desc" }
-                      : undefined,
-                  );
-                }}
-              />
-            )}
-          </HStack>
+        {title && (
+          <Heading level={1} className="page-header__title">
+            {title}
+          </Heading>
         )}
-        {toolbarEnd}
+        <HStack
+          gap={2}
+          align="center"
+          justify="end"
+          wrap="wrap"
+          className="ui-table-toolbar__actions"
+        >
+          {toolbarStart}
+          {compact && (
+            <HStack gap={0.5} align="center" wrap="wrap">
+              {search && <TableSearch {...search} />}
+              {Object.entries(headerActions ?? {}).map(([key, action]) => (
+                <Fragment key={key}>{action}</Fragment>
+              ))}
+              {onSortChange && sortable.length > 0 && (
+                <TableFilter
+                  label="排序方式"
+                  icon={ArrowUpDown}
+                  value={sort ? `${sort.key}:${sort.direction}` : ""}
+                  options={[
+                    { value: "", label: "默认排序" },
+                    ...sortable.flatMap(({ key, header }) => [
+                      { value: `${key}:desc`, label: `${header}降序` },
+                      { value: `${key}:asc`, label: `${header}升序` },
+                    ]),
+                  ]}
+                  onChange={(value) => {
+                    const [key, order] = value.split(":");
+                    onSortChange(
+                      key
+                        ? { key, direction: order === "asc" ? "asc" : "desc" }
+                        : undefined,
+                    );
+                  }}
+                />
+              )}
+            </HStack>
+          )}
+          {toolbarEnd}
+        </HStack>
       </HStack>
     ) : null;
 
